@@ -2,54 +2,71 @@ import React, { useState, useEffect } from 'react';
 import { View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
+import { ServerIP } from "@/constants/Network";
+import axios from 'axios';
+
 
 import { titles } from '../src/menu/headers';
 import colors from '../src/utils/colors';
 import defaultImage from '../../assets/images/poxi.jpeg';
+import { useAuth } from '../src/context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
 const NewDogsInformation = () => {
-    const {
-      dogName = "פוקסי",
-      description = "פוקסי שלנו לא למסירה אבל היא הכי חמודה בעולם",
-      ageInNumbers = "8",
-      location = "פתח תקווה",
-      maleChecked = "true",
-      femaleChecked = "false",
-      houseChecked = "true",
-      gardenChecked = "false",
-      trainedChecked = "true",
-      untrainedChecked = "false",
-      vaccinatedChecked = "true",
-      notVaccinatedChecked = "false",
-      needsChecked = "true",
-      noNeedsChecked = "false",
-      largeChecked = "false",
-      mediumChecked = "true",
-      smallChecked = "false",
-      spayedChecked = "false",
-      notSpayedChecked = "true",
-      monthsChecked = "true",
-      yearsChecked = "false",
-      contactName = "מיטל",
-      contactPhoneNumber = "0522096672",
-      selectedBreeds = "מעורב, שנאוצר",
-      image = defaultImage
-    } = useLocalSearchParams(); // קבלת הפרמטרים מניווט
-  
-    const [menuClicked, setMenuClicked] = useState(false);
-    const router = useRouter();
-    const [dogs, setDogs] = useState([]);
 
-    const whenMenuClicked = () => {
-        setMenuClicked(!menuClicked);
-  };  
-  
-  const whenLikedClicked = () => {
-    //router.navigate('myLikedDogs/MyLikedDogs');
-  };  
-    
+  const { id } = useLocalSearchParams(); // קבלת הפרמטרים מניווט
+
+  const {user, setUser} = useAuth()
+  const [menuClicked, setMenuClicked] = useState(false);
+  const router = useRouter();
+  const [dog, setDog] = useState(undefined);
+
+
+  const whenMenuClicked = () => {
+    setMenuClicked(!menuClicked);
+  };
+
+  useEffect(() => {
+    const fetchDogs = async () => {
+      if(!id) return
+      try {
+        const response = await axios.get(`http://${ServerIP}:5000/api/dog/dogs`)
+        setDog(response.data.data.find(d => d._id === id))
+      } catch (error) {
+        console.error(error)
+
+      }
+
+    }
+    fetchDogs()
+  }, [id])
+
+  const returnToMainPage = () => {
+    router.navigate('swipepage/SwipePage');
+  }
+  const moveToSendMessage = () => {
+    router.push({pathname:"/newDogsInformation/SendMessage", params: {dogName: dog.name, ownerId:dog.owner}})
+  }
+  const whenLikedClicked = async () => {
+    try {
+      const response = await axios.post(`http://${ServerIP}:5000/api/dog/like/${dog._id}`)
+      const newUser = response.data.newUser
+      setUser(prevUser => ({
+        ...prevUser,
+        likes: [...(user?.likes || []), ...(newUser?.likes || [])],
+        dogs: [...(user?.dogs || []), ...(newUser?.dogs || [])]
+      }))
+      router.navigate({pathname:'src/menu/MyLikedDogs'});
+    } catch (e) {
+      Alert.alert("Error liking dog")
+    }
+  };
+
+  const whenMessegeClicked = () => {
+    moveToSendMessage();
+  };
+
   const handleMenuItemPress = (title) => {
     if (title === "יש לי כלב/ה למסור") {
       whenMenuClicked();
@@ -57,55 +74,40 @@ const NewDogsInformation = () => {
     }
     else if (title === "כלבים שסימנתי בלייק") {
       whenMenuClicked();
-    router.navigate('myLikedDogs/MyLikedDogs');
-  } 
-    
-  else if (title === "אודות") {
+    router.navigate('src/menu/MyLikedDogs');
+    }
+    else if (title === "אודות") {
     whenMenuClicked();
-  router.navigate('aboutPage/AboutPage');
-    } 
-    else if (title === "הפרופיל שלי") {
-      whenMenuClicked();
-    router.navigate('myProfile/MyProfile');
-    } 
-        
+    router.navigate('src/menu/AboutPage');
+  }
     
+    else if (title === "הפרופיל שלי") {
+  whenMenuClicked();
+router.navigate('src/menu/MyProfile');
+    } 
+      
+    else if (title === "צ'אט") {
+      whenMenuClicked();
+    router.navigate('src/menu/ChatHistory');
+    } 
+      
+    else if (title === "טיפים לאימוץ כלבים") {
+      whenMenuClicked();
+    router.navigate('src/menu/TipsForAdoption');
+    } 
+    else if (title === "צור קשר"||title === "אני בעל/ת עמותה" ) {
+      whenMenuClicked();
+    router.navigate('src/menu/ContactUs');
+    } 
     else {
       Alert.alert(`בחרת את הכותרת: ${title}`);
     }
   };
-    
-  if (!dogName || !description || !ageInNumbers || !location) {
-    return <Text>Some required information is missing.</Text>;
-  }
 
-  useEffect(() => {
-    addDog({
-      dogName, description, ageInNumbers, location, maleChecked, femaleChecked, houseChecked,
-      gardenChecked, trainedChecked, untrainedChecked, vaccinatedChecked, notVaccinatedChecked,
-      needsChecked, noNeedsChecked, largeChecked, mediumChecked, smallChecked, spayedChecked,
-      notSpayedChecked, monthsChecked, yearsChecked, contactName, contactPhoneNumber, selectedBreeds, image
-    });
-  }, [dogName, description, ageInNumbers, location, maleChecked, femaleChecked, houseChecked,
-    gardenChecked, trainedChecked, untrainedChecked, vaccinatedChecked, notVaccinatedChecked,
-    needsChecked, noNeedsChecked, largeChecked, mediumChecked, smallChecked, spayedChecked,
-    notSpayedChecked, monthsChecked, yearsChecked, contactName, contactPhoneNumber, selectedBreeds, image]);
 
-  const addDog = (newDog) => {
-    setDogs(prevDogs => [
-      ...prevDogs,
-      {
-        ...newDog,
-        image: newDog.image || defaultImage // הגדרת תמונת ברירת מחדל
-      }
-    ]);
-  };
+  return (
+    <ScrollView style={styles.container}>
 
-  const dog = dogs.length > 0 ? dogs[0] : null; // תיקון כדי להציג את המידע של הכלב הנוכחי
-
-    return (
-      <ScrollView style={styles.container}>
-            
       <View style={styles.header}>
         <Pressable onPress={whenMenuClicked} style={styles.menuIconContainer}>
           <Image
@@ -113,115 +115,124 @@ const NewDogsInformation = () => {
             style={styles.menuIcon}
           />
         </Pressable>
-        <View style={styles.searchContainer}>
-          <TextInput
-            style={styles.searchStyle}
-            placeholder={"search"}
-          />
-          <Pressable>
-            <Image
-              source={require('../../assets/images/searchIcon.png')}
-              style={styles.searchIcon}
-            />
-          </Pressable>
-        </View>
+       
       </View>
 
       {dog && (
         <View style={styles.card}>
-          <Image source={dog.image} style={styles.image} />
-          <Text style={styles.imageName}>❤️ {dog.dogName} ❤️</Text>
+          <Image source={{uri: dog.image}} style={styles.image}onError={console.log} />
+          <Text style={styles.imageName}>❤️ {dog.name} ❤️</Text>
           <Text style={styles.imageDescribe}>{dog.description}</Text>
 
           <View style={styles.tagsContainer}>
-            <Text style={styles.tagsContainerText}>גיל:   {dog.ageInNumbers} </Text>
-            {dog.monthsChecked === "true" ? (
-              <Text style={{fontSize: 16, paddingTop:10}}>חודשים</Text>
+            <Text style={styles.tagsContainerText}>גיל:   {dog.age} </Text>
+            {dog.puppy === "true" ? (
+              <Text style={{ fontSize: 16, paddingTop: 10 }}>חודשים</Text>
             ) : (
-              <Text style={{fontSize: 16, paddingTop:10}}>שנים</Text>
+              <Text style={{ fontSize: 16, paddingTop: 10 }}>שנים</Text>
             )}
-          
+
           </View>
           <View style={styles.tagsContainer}>
 
-          {dog.femaleChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>מין:  נקבה</Text>
-            ) : (
+            {dog.male ? (
               <Text style={styles.tagsContainerText}>מין:  זכר</Text>
+            ) : (
+              <Text style={styles.tagsContainerText}>מין:  נקבה </Text>
             )}
           </View>
 
           <View style={styles.tagsContainer}>
-            {dog.houseChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ מתאים לדירה</Text>
+            {dog.indoor ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מתאים לדירה" : "✔ מתאימה לדירה"} </Text>
             ) : (
-              <Text style={styles.tagsContainerText}>✔ מתאים לגינה בלבד</Text>
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מתאים לבית עם גינה" : "✔ מתאימה לבית עם גינה"}  </Text>
             )}
-            {dog.trainedChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ מאולף</Text>
+            {dog.trained ? (
+              <Text style={styles.tagsContainerText}> {dog.male ? "✔ מאולף" : "✔ מאולפת"}</Text>
             ) : (
-              <Text style={styles.tagsContainerText}>✔ לא מאולף</Text>
-            )}
-          </View>
-
-          <View style={styles.tagsContainer}>
-            {dog.vaccinatedChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ מחוסן</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>✔ לא מחוסן</Text>
-            )}
-            {dog.needsChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ מחונך לצרכים בחוץ</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>✔ לא חונך לצרכים בחוץ</Text>
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ לא מאולף" : "✔ לא מאולפת"}</Text>
             )}
           </View>
 
           <View style={styles.tagsContainer}>
-            {dog.spayedChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ מסורס</Text>
+            {dog.vaccinated ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מחוסן" : "✔ מחוסנת"}</Text>
             ) : (
-              <Text style={styles.tagsContainerText}>✔ לא מסורס</Text>
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ לא מחוסן" : "✔ לא מחוסנת"} </Text>
             )}
-            {dog.largeChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ גדול</Text>
-            ) : dog.mediumChecked === "true" ? (
-              <Text style={styles.tagsContainerText}>✔ בינוני</Text>
+            {dog.pottyTrained ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מחונך לצרכים בחוץ" : "✔ מחונכת לצרכים בחוץ"}</Text>
             ) : (
-              <Text style={styles.tagsContainerText}>✔ קטן</Text>
+              <Text style={styles.tagsContainerText}> {dog.male ? "✔ לא מחונך לצרכים בחוץ" : "✔ לא מחונכת לצרכים בחוץ"}</Text>
             )}
           </View>
-          <View style={{ alignSelf:'center'}}>
+          
 
-          <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
-          <Text style={styles.tagsContainerText}>גזע: {dog.selectedBreeds}</Text>
-          <Text style={styles.tagsContainerText}>שם איש קשר: {dog.contactName}</Text>
-                  <Text style={styles.tagsContainerText}>מספר טלפון של איש קשר: {dog.contactPhoneNumber}</Text>
-                
-                    </View>
-
-                    <View style={{ flexDirection: 'row' }}>
-                        <Pressable
-                            onPress={router.navigate('userProfile/UserProfile')}
-                        >
-                            <Image
-                                source={require('../../assets/images/messegeIkon.png')}
-                                style={styles.messegeIcon}
-                            />
-                        </Pressable>
-
-                        
-
-              <Pressable
-                  style={styles.likeButton}
-                  onPress={whenLikedClicked}
-              >
-                  <Text style={{ fontSize: 25}}> ❤️ </Text>
-              </Pressable>
+          <View style={styles.tagsContainer}>
+            {dog.hypoallergenic ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ היפואלרגני" : "✔  היפואלרגנית"}</Text>
+            ) : (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ לא היפואלרגני/ לא ידוע" : "✔ לא היפואלרגנית/ לא ידוע"} </Text>
+            )}
+           
           </View>
-              </View>
-          )}
-         
+
+
+
+          <View style={styles.tagsContainer}>
+            {dog.sterilized ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔מסורס" : "✔ מעוקרת  "}</Text>
+            ) : (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔  לא מסורס " : "✔  לא מעוקרת "}</Text>
+            )}
+            {dog.size === "large" ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ גדול " : "✔ גדולה  "}</Text>
+            ) : dog.size === "medium" ? (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ בינוני " : "✔ בינונית "}</Text>
+            ) : (
+              <Text style={styles.tagsContainerText}>{dog.male ? "✔ קטן  " : "✔ קטנה  "}</Text>
+            )}
+          </View>
+          <View style={{ alignSelf: 'center' }}>
+
+            <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
+            <Text style={styles.tagsContainerText}>גזע: {dog.breed}</Text>
+            <Text style={styles.tagsContainerText}>שם איש קשר: {dog.contactName}</Text>
+            <Text style={styles.tagsContainerText}>מספר טלפון של איש קשר: {dog.contactTel}</Text>
+
+          </View>
+          <Pressable
+          onPress={() => router.push({pathname: "/newDogsInformation/UserProfile", params: {userId: dog.owner}})} >
+          <Text style={styles.tagsContainerText}> בקר בפרופיל של הבעלים   </Text>
+        </Pressable>
+
+          <View style={{ flexDirection: 'row' }}>
+
+          <Pressable
+          onPress={returnToMainPage} >
+          <Text style={styles.X}> X  </Text>
+        </Pressable>
+
+            <Pressable onPress={whenMessegeClicked}>
+              <Image
+                source={require('../../assets/images/messegeIkon.png')}
+                style={styles.messegeIcon}
+              />
+            </Pressable>
+
+
+
+            <Pressable
+              style={styles.likeButton}
+              onPress={whenLikedClicked}
+            >
+              <Text style={{ fontSize: 25 }}> ❤️ </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
 
 
       {menuClicked && (
@@ -235,11 +246,11 @@ const NewDogsInformation = () => {
             </Pressable>
           ))}
         </View>
-          )}
-          
-         
+      )}
 
-          </ScrollView>
+
+
+    </ScrollView>
   );
 };
 
@@ -264,26 +275,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
   },
-  searchContainer: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    marginTop: 10,
-    marginLeft: 20,
-  },
-  searchStyle: {
-    height: 30,
-    width: 200,
-    backgroundColor: colors.white,
-    borderRadius: 20,
-    paddingHorizontal: 6,
-  },
-  searchIcon: {
-    width: 25,
-    height: 25,
-    marginLeft: 6,
-    },
-  
-  
+
   menu: {
     position: 'absolute',
     top: 0,
@@ -302,13 +294,13 @@ const styles = StyleSheet.create({
   },
   xStyleText: {
     fontSize: 20,
-color: colors.purpleIsh
+    color: colors.purpleIsh
 
   },
   menuText: {
     marginTop: 20,
     fontSize: 16,
-    paddingTop:20
+    paddingTop: 20
   },
   card: {
     padding: 10,
@@ -326,7 +318,7 @@ color: colors.purpleIsh
     fontSize: 24,
     fontWeight: 'bold',
     textAlign: 'center',
-    padding:10
+    padding: 10
   },
   imageDescribe: {
     fontSize: 16,
@@ -340,23 +332,30 @@ color: colors.purpleIsh
   },
   tagsContainerText: {
     fontSize: 16,
-      marginRight: 10,
-      textAlign:'center',
-    padding:10
-    },
-    messegeIcon: {
-        width: 35,
-        height: 35,
-        marginLeft:150,
-       marginTop:30
-      },
-  
-    likeButton: {
-        paddingVertical: 10,
-        marginBottom: 90,
-       margin:20
-    }
-    },
+    marginRight: 10,
+    textAlign: 'center',
+    padding: 10
+  },
+  messegeIcon: {
+    width: 35,
+    height: 35,
+    marginLeft: 15,
+    marginTop: 30
+  },
+  X: {
+    fontSize: 28,
+    textAlign: 'center',
+    color: colors.darkPurple,
+    paddingTop: 25,
+    paddingLeft:100
+  },
+
+  likeButton: {
+    paddingVertical: 10,
+    marginBottom: 90,
+    margin: 20
+  }
+},
 );
 
 export default NewDogsInformation;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import { getStoredString, removeStoredData, storeString } from "../utils/storage"
+import { getStoredString, removeStoredData, storeString } from '../utils/storage';
 import axios from "axios"
 import { ServerIP } from "@/constants/Network"
 

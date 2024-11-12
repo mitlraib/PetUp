@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Text, View, TextInput, StyleSheet, Image, Pressable, Alert } from 'react-native';
+import { Text, View,ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 
@@ -160,8 +160,7 @@ export const Registration = ({ }) => {
       console.error(error)
     }
 
-      router.navigate('/Login');
-
+      moveToLogin();
     }
 
     else {
@@ -180,12 +179,13 @@ export const Registration = ({ }) => {
 
 
   return (
-    <View style={styles.container}>
+    <ScrollView >
+
+    <View style={styles.container} >
       {!login ? (
         <>
-          <View>
 
-          <View style={{ flexDirection: 'row-reverse', alignSelf: 'flex-end', paddingRight: 15 }}>
+          <View style={{ flexDirection: 'row-reverse',  paddingRight: 15 }}>
             <Text onPress={hebrewPress}>עב </Text>
             <Text>  |</Text>
               <Pressable
@@ -331,15 +331,16 @@ export const Registration = ({ }) => {
                 <Text style={styles.login}> {hebrew?" התחברות לאזור האישי": "Login"}</Text>
               </Pressable>
             </View>
-              
-          </View>
+          
         </>
       ) : (
         <View>
           <Login />
         </View>
       )}
-    </View>
+      </View>
+      </ScrollView>
+
   );
 };
 

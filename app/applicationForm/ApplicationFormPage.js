@@ -9,6 +9,7 @@ import * as FileSystem from 'expo-file-system'
 import axios from 'axios';
 import { ServerIP } from '@/constants/Network';
 import { uploadImage } from '@/firebase/storage';
+import { useDogs } from '../swipepage/DogContext';
 
 export const ApplicationFormPage = () => {
 
@@ -39,6 +40,10 @@ export const ApplicationFormPage = () => {
   const [needsChecked, setNeedsChecked] = useState(false);
   const [noNeedsChecked, setNoNeedsChecked] = useState(false);
 
+  const [hypoallergenicChecked, setHypoallergenicChecked] = useState(false);
+  const [notHypoallergenicChecked, setNotHypoallergenicChecked] = useState(false);
+
+
   const [largeChecked, setLargeChecked] = useState(false);
   const [mediumChecked, setMediumChecked] = useState(false);
   const [smallChecked, setSmallChecked] = useState(false);
@@ -66,6 +71,7 @@ export const ApplicationFormPage = () => {
   const [trainedCheckedUnfil, setTrainedCheckedUnfil] = useState("");
   const [vaccinatedCheckedUnfil, setVaccinatedCheckedUnfil] = useState("");
   const [needsCheckedUnfil, setNeedsCheckedUnfil] = useState("");
+  const [hypoallergenicCheckedUnfil, setHypoallergenicCheckedUnfil] = useState("");
   const [sizeCheckedUnfil, setSizeCheckedUnfil] = useState("");
   const [spayedCheckedUnfil, setSpayedCheckedUnfil] = useState("");
   const [monthsCheckedUnfil, setMonthsCheckedUnfil] = useState("");
@@ -79,9 +85,14 @@ export const ApplicationFormPage = () => {
   const [isBreedDropdownVisible, setBreedDropdownVisible] = useState(false);
   const [selectedBreeds, setSelectedBreeds] = useState([]);
 
+  const [selectedTraits, setSelectedTraits] = useState([]); // רשימת התכונות שנבחרו
+  const traits = ["אנרגטי","אוהב לשחק", "שקט", "רגוע", "תוקפני", "אגרסיבי",
+    "חולמני", "נובח הרבה", "טריטוריאלי", "אוהב ללעוס",  "אוהב כלבים", "חברותי", "אוהב אנשים", "תלותי"];
+
 
   const [imageUri, setImageUri] = useState(null);
 
+  const {setDogs, dogs} = useDogs()
   const [descriptionCharectersCounter, setDescriptionCharectersCounter] = useState(0)
 
   const router = useRouter();
@@ -102,6 +113,23 @@ export const ApplicationFormPage = () => {
     } else {
       setSelectedBreeds([...selectedBreeds, breed]);
     }
+  };
+
+  const toggleTrait = (trait) => {
+    let updatedTraits;
+
+    if (selectedTraits.includes(trait)) {
+      updatedTraits = selectedTraits.filter(t => t !== trait);
+    } else {
+      updatedTraits = [...selectedTraits, trait];
+    }
+
+    setSelectedTraits(updatedTraits);
+    updateDescription(updatedTraits);
+  };
+
+  const updateDescription = (traits) => {
+    setDescription(traits.join(', '));
   };
 
 
@@ -134,79 +162,72 @@ export const ApplicationFormPage = () => {
         setSexCheckedUnfil("נא למלא את מין הכלב   ")
       }
 
-      else if ((dogName == "")) {
+       if ((dogName == "")) {
         setDogNameUnfil("נא למלא את שם הכלב")
       }
 
-      else if ((selectedBreeds.length === 0)) {
+       if ((selectedBreeds.length === 0)) {
         setBreedsUnfil("נא למלא את גזע הכלב")
       }
 
-      else if ((!trainedChecked) && (!untrainedChecked)) {
+       if ((!trainedChecked) && (!untrainedChecked)) {
         setTrainedCheckedUnfil("נא למלא את רמת אילוף הכלב")
       }
 
-      else if ((!vaccinatedChecked) && (!notVaccinatedChecked)) {
+       if ((!vaccinatedChecked) && (!notVaccinatedChecked)) {
         setVaccinatedCheckedUnfil("נא למלא את רמת חיסון הכלב")
       }
 
-      else if ((!spayedChecked) && (!notSpayedChecked)) {
+       if ((!spayedChecked) && (!notSpayedChecked)) {
         setSpayedCheckedUnfil("נא למלא את רמת סירוס הכלב")
       }
 
-      else if ((!largeChecked) && (!mediumChecked) && (!smallChecked)) {
+       if ((!largeChecked) && (!mediumChecked) && (!smallChecked)) {
         setSizeCheckedUnfil("נא למלא את גודל הכלב")
       }
 
-      else if ((!houseChecked) && (!gardenChecked)) {
+       if ((!houseChecked) && (!gardenChecked)) {
         setHouseCheckedUnfil("נא למלא את הרגלי הכלב")
       }
-      else if ((!needsChecked) && (!noNeedsChecked)) {
+       if ((!needsChecked) && (!noNeedsChecked)) {
         setNeedsCheckedUnfil("נא למלא את חינוך  הכלב")
       }
+       if ((!hypoallergenicChecked) && (!notHypoallergenicChecked)) {
+        setHypoallergenicCheckedUnfil("נא למלא האם הכלב היפואלרגני")
+      }
 
-      else if (!ageInNumbers) {
+       if (!ageInNumbers) {
         setAgeInNumbersUnfil("נא למלא את גיל הכלב")
       }
-      else if ((!yearsChecked) && (!monthsChecked)) {
+       if ((!yearsChecked) && (!monthsChecked)) {
         setMonthsCheckedUnfil("נא למלא את חודשי  הכלב")
       }
-      else if (description == "") {
+       if (description == "") {
         setDescriptionUnfil("נא למלא את תיאור הכלב")
       }
-      else if (location == "") {
+       if (location == "") {
         setLocationUnfil("נא למלא את מיקום הכלב")
       }
 
 
-      else if (contactName == "") {
+       if (contactName == "") {
         setContactNameUnfil("נא למלא את שם איש הקשר  ")
       }
 
-      else if (!contactPhoneNumber) {
+       if (!contactPhoneNumber) {
         setContactPhoneNumberUnfil("נא למלא את מספר הטלפון של איש הקשר ")
       }
 
-      else if (imageUri == null) {
-        setImageUnfil("נא למלא את תמונת הכלב")
+       if (imageUri == null) {
+        setImageUnfil("נא לעלות את תמונת הכלב")
       }
       else { setButtonSendValid(true) }
 
     }
 
     else {
-      if (largeChecked) {
-        setSize("large")
-      }
-      if (mediumChecked) {
-        setSize("medium")
-      }
-      if (smallChecked) {
-        setSize("small")
-      }
-
-      setButtonSendClicked(true);  // הגדר את הכפתור כ"לחוץ" כדי למנוע לחיצה כפולה
-      //לבדוק:
+   
+   
       insertDogInfo();
 
       setDogName(""); setDescription(""); setAgeInNumbers("");
@@ -217,11 +238,11 @@ export const ApplicationFormPage = () => {
       setLargeChecked(false); setMediumChecked(false); setSmallChecked(false);
       setSpayedChecked(false); setNotSpayedChecked(false); setMonthsChecked(false);
       setYearsChecked(false); setContactName(""); setContactPhoneNumber("");
-      setSelectedBreeds([]); setImageUri(null);
+      setSelectedBreeds([]); setImageUri(null); setHypoallergenicChecked(false); setNotHypoallergenicChecked(false)
       setDogNameUnfil(""); setDescriptionUnfil("");
       setAgeInNumbersUnfil(""); setLocationUnfil(""); setSexCheckedUnfil("");
       setHouseCheckedUnfil(""); setTrainedCheckedUnfil(""); setVaccinatedCheckedUnfil("");
-      setNeedsCheckedUnfil(""); setSizeCheckedUnfil(""); setSpayedCheckedUnfil("");
+      setNeedsCheckedUnfil(""); setSizeCheckedUnfil(""); setSpayedCheckedUnfil(""); setHypoallergenicCheckedUnfil("")
       setMonthsCheckedUnfil(""); setContactNameUnfil(""); setContactPhoneNumberUnfil("");
       setBreedsUnfil(""); setImageUnfil(""); setDescriptionCharectersCounter(0)
     }
@@ -234,7 +255,16 @@ export const ApplicationFormPage = () => {
 
   const insertDogInfo = async () => {
     try {
-      //לבדוק!
+      let size = "small"
+      if (largeChecked) {
+        size = "large"
+      }
+      if (mediumChecked) {
+        size = "medium"
+      }
+      if (smallChecked) {
+        size =  "small"
+      }
         // המרת התמונה ל-blob בעזרת fetch
       const response = await fetch(imageUri);
       const blob = await response.blob();
@@ -250,6 +280,7 @@ export const ApplicationFormPage = () => {
         trained: trainedChecked,
         vaccinated: vaccinatedChecked,
         pottyTrained: needsChecked,
+        hypoallergenic:hypoallergenicChecked,
         sterilized: spayedChecked,
         puppy: monthsChecked,
         breed: selectedBreeds,
@@ -260,7 +291,8 @@ export const ApplicationFormPage = () => {
       }
       const resposnt = await axios.post(`http://${ServerIP}:5000/api/dog/dog`, body)
       if (resposnt.status === 201) {
-        Alert.alert("הצלחה")
+        setDogs([...dogs, resposnt.data.data.newDog])
+        Alert.alert("פרטי הכלב נשמרו בהצלחה")
         router.navigate('swipepage/SwipePage');
       }
 
@@ -487,6 +519,29 @@ export const ApplicationFormPage = () => {
         </View>
         <Text style={styles.warningText}>{needsCheckedUnfil}</Text>
 
+        
+        
+        <View style={styles.row}>
+          {renderCheckbox(hypoallergenicChecked, () => {
+            setHypoallergenicChecked(!hypoallergenicChecked);
+            setNotHypoallergenicChecked(false);
+          })}
+
+
+          {maleChecked ? (<Text style={styles.optionText}> היפואלרגני</Text>) :
+            (<Text style={styles.optionText}>   היפואלרגנית</Text>)}
+
+
+          {renderCheckbox(notHypoallergenicChecked, () => {
+            setNotHypoallergenicChecked(!notHypoallergenicChecked);
+            setHypoallergenicChecked(false);
+          })}
+
+          <Text style={styles.optionText}> לא היפואלרגני\לא ידוע </Text>
+        </View>
+        <Text style={styles.warningText}>{hypoallergenicCheckedUnfil}</Text>
+
+
 
         <View style={styles.row}>
           {renderCheckbox(monthsChecked, () => {
@@ -528,7 +583,7 @@ export const ApplicationFormPage = () => {
         <Text style={styles.optionText}> תוים {descriptionCharectersCounter} </Text>
 
         <TextInput
-          style={[styles.textInput, { height: 120 }]}
+          style={[styles.textInput, { height: 120 ,marginBottom:-40}]}
           onChangeText={setDescription}
           placeholder=" ספרו לנו על הכלב\ה שלכם: (ב 500 תוים בלבד) "
           value={description}
@@ -537,6 +592,25 @@ export const ApplicationFormPage = () => {
         />
         <Text style={styles.warningText}>{descriptionUnfil}</Text>
 
+        <View style={{ flexDirection: "row-reverse", flexWrap: 'wrap', paddingBottom:70 }}>
+
+        <Text  style={{fontWeight:'bold', fontSize:16}}>בחר תכונות:</Text>
+      {traits.map((trait, index) => (
+        <TouchableOpacity
+          key={index}
+          onPress={() => toggleTrait(trait)}
+          style={{
+            flexDirection: 'row',
+            marginVertical: 5,
+          }}
+        >
+          <View
+            style={styles.traitsStyle}
+          />
+          <Text style={{paddingRight:15}}>{trait}</Text>
+        </TouchableOpacity>
+      ))}
+          </View>
 
         <TouchableOpacity style={styles.imageUploadButton} onPress={pickImage}>
           <Text style={styles.imageUploadText}>העלה תמונה</Text>
@@ -583,7 +657,8 @@ export const ApplicationFormPage = () => {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 10,
+    padding: 15,
+    paddingTop:50
   },
   backgroundImage: {
     flex: 1,
@@ -682,10 +757,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     marginBottom: 90,
-
-
-
-
   },
   submitButtonText: {
     color: colors.purpleIsh,
@@ -721,6 +792,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignSelf: 'center',
     marginBottom: 16,
+  },
+  traitsStyle: {
+      width: 20,
+      height: 20,
+      borderWidth: 1,
+      borderColor: 'black',
+      marginRight: 5,
+      marginLeft:15,
   },
 });
 

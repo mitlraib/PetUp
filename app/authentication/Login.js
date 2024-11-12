@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View, TextInput, StyleSheet, Image, Pressable, Alert } from 'react-native';
+import { Text, View, TextInput, StyleSheet,StatusBar,Platform, Image, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 
@@ -7,9 +7,9 @@ import axios from 'axios';
 import { Registration } from './Registration';
 import { colors } from '../src/utils/colors';
 import { spacing } from '../src/utils/sizes';
+import { fontSizes } from '../src/utils/sizes';
 import { storeData, storeString } from '../src/utils/storage';
 
-import { fontSizes } from '../src/utils/sizes';
 import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '../src/context/AuthContext';
@@ -130,8 +130,8 @@ export const Login = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    marginTop: spacing.lg,
-    alignItems: 'center',
+    paddingTop: spacing.lg,
+    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     backgroundColor: colors.purpleIsh
   },
   innerContainer: {

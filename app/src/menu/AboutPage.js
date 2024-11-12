@@ -1,13 +1,28 @@
-import { View,ScrollView, Text, Image, StyleSheet } from 'react-native'
+
 import React from 'react'
-import littlePoxi from '../../assets/images/poxi.jpeg';
-import bigPoxi from '../../assets/images/bigpoxi.jpeg';
-import colors from '../src/utils/colors';
+import { View,ScrollView, Text, Image, StyleSheet,Pressable } from 'react-native'
+import { useRouter } from 'expo-router';
+
+import littlePoxi from '../../../assets/images/poxi.jpeg';
+import bigPoxi from '../../../assets/images/bigpoxi.jpeg';
+import colors from '../utils/colors';
 
 
 export default function AboutPage() {
+  const router = useRouter();
+
+  const returnToMainPaige = () => {
+    router.navigate('swipepage/SwipePage');
+  }
+
   return (
     <ScrollView style={styles.container}>
+      
+      <Pressable
+          onPress={returnToMainPaige} >
+          <Text style={styles.X}> X חזור </Text>
+        </Pressable>
+          
 
       <Text style={styles.title} >אודות:</Text>
       <Text style={styles.text}  >היי! שמי מיטל לרנר.</Text>
@@ -70,5 +85,14 @@ const styles = StyleSheet.create({
     color: "black",
     padding:5
 
-  }
+  },
+  X: {
+    fontSize: 14,
+    textAlign: 'left',
+    color: colors.darkPurple,
+      paddingTop: 70,
+    paddingLeft: 40,
+    zIndex: 6,
+  
+  },
 })

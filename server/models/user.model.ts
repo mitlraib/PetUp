@@ -13,18 +13,22 @@ interface User {
     experience: string
     aboutYou: string
     dogs: Array<typeof DogModel | string>
-    comparePassword :(otherPass: string) => boolean
+    likes: Array<typeof DogModel | string>
+    comparePassword: (otherPass: string) => boolean
+    image: string
 }
 
 const UserSchema = new mongoose.Schema<User>({
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
-    dogs: [{type: Schema.Types.ObjectId, ref: "dogs"}],
+    dogs: [{ type: Schema.Types.ObjectId, ref: "dogs" }],
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    tel:{type:Number,required:true},
+    tel: { type: Number, required: true },
     experience: { type: String, required: true },
-    aboutYou: { type: String, required: true }
+    aboutYou: { type: String, required: true },
+    image: { type: String, required:false, default: "https://e7.pngegg.com/pngimages/178/595/png-clipart-user-profile-computer-icons-login-user-avatars-monochrome-black-thumbnail.png"},
+    likes: [{ type: Schema.Types.ObjectId, ref: "dogs" }]
 })
 UserSchema.pre('save', function () {
     if (this.isModified("password")) {

@@ -17,12 +17,11 @@ router.post('/dog',authMiddleware, async (req, res) => {
         const uid = (req as any).user._id
         const newDog = await DogModel.create({
             ...req.body,
-            size: "small",
             owner: uid
         })
         console.log(newDog)
         const user = await UserModel.findByIdAndUpdate(uid, { $push: { "dogs": newDog._id } })
-        .populate("dogs")
+        .populate("dogs").populate("likes")
         res.status(201).json({
             data: { newDog, newUser: user},
             error: null,
@@ -39,7 +38,29 @@ router.post('/dog',authMiddleware, async (req, res) => {
     }
 })
 
-
+router.post("/like/:dogId", authMiddleware, async (req, res) => {
+    try {
+        console.log("Reached")
+        const uid = (req as any).user._id
+        const dogId = req.params.dogId
+        const user = await UserModel.findByIdAndUpdate(uid, { $push: { "likes": dogId } })
+            .populate("dogs")
+            .populate("likes")
+        res.status(201).json({
+            data: {newUser: user},
+            error: null,
+            status: 201
+        })
+        
+    } catch (e: any) {
+        console.log(e)
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
 router.get("/dogs", async (req, res) => {
     
     try {

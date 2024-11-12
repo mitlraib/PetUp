@@ -1,79 +1,110 @@
 // SwipePage.js
 
-import React, { useState, useEffect } from 'react';
-import { View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+//1.Imports:
+// 1.1. React imports:
+
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  View, Image, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Platform,
+  Dimensions, Pressable, Alert} from 'react-native';
+import { useRouter } from  'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper
+import axios from 'axios';
+import {useAuth} from '../src/context/AuthContext'
 
+// 1.1. Local imports:
 import { titles } from '../src/menu/headers';
 import colors from '../src/utils/colors';
-import defaultImage from '../../assets/images/poxi.jpeg';
+import { fontSizes, spacing } from '../src/utils/sizes';
 import arrowImage from '../../assets/images/upArrow.png'; 
 import menuLineIconImage from '../../assets/images/menuLineIcon.jpg'; 
 import searchIconImage from '../../assets/images/searchIcon.png'; 
+import { ServerIP } from "@/constants/Network";
+import { useDogs } from './DogContext';
 
-
+//Functions:
 const { width, height } = Dimensions.get('window');
 
 const SwipePage = () => {
-  const {
-    dogName = "פוקסי",
-    description = "פוקסי שלנו לא למסירה אבל היא הכי חמודה בעולם",
-    ageInNumbers = "8",
-    location = "פתח תקווה",
-    maleChecked = "true",
-    femaleChecked = "false",
-    houseChecked = "true",
-    gardenChecked = "false",
-    trainedChecked = "true",
-    untrainedChecked = "false",
-    vaccinatedChecked = "true",
-    notVaccinatedChecked = "false",
-    needsChecked = "true",
-    noNeedsChecked = "false",
-    largeChecked = "false",
-    mediumChecked = "true",
-    smallChecked = "false",
-    spayedChecked = "false",
-    notSpayedChecked = "true",
-    monthsChecked = "true",
-    yearsChecked = "false",
-    contactName = "מיטל",
-    contactPhoneNumber = "0522096672",
-    selectedBreeds = "מעורב, שנאוצר",
-    image = defaultImage
-  } = useLocalSearchParams(); // קבלת הפרמטרים מניווט
-
+//States:
   const [menuClicked, setMenuClicked] = useState(false);
+  const [filterArrowIsPressed, setfilterArrowIsPressed] = useState(false);
+
+  const [filerMaleChecked, setFilerMaleChecked] = useState(false);
+  const [filerFemaleChecked, setFilerFemaleChecked] = useState(false);
+
+  const [filerIndoorChecked, setFilerIndoorChecked] = useState(false);
+  const [filerGardenChecked, setFilerGardenChecked] = useState(false);
+
+  const [filerTrainedChecked, setFilerTrainedChecked] = useState(false);
+  const [filerUnTrainedChecked, setFilerUnTrainedChecked] = useState(false);
+
+  const [filerVaccinatedChecked, setFilerVaccinatedChecked] = useState(false);
+  const [filerNotVaccinatedChecked, setFilerNotVaccinatedChecked] = useState(false);
+
+  const [filerSterilizedChecked, setFilerSterilizedChecked] = useState(false);
+  const [filerUnSterilizedChecked, setFilerUnSterilizedChecked] = useState(false);
+
+  const [filerPottyTrainedChecked, setFilerPottyTrainedChecked] = useState(false);
+  const [filerNotPottyTrainedChecked, setFilerNotPottyTrainedChecked] = useState(false);
+
+  const [filerHypoallergenicChecked, setFilerHypoallergenicChecked] = useState(false);
+  const [filerNotHypoallergenicChecked, setFilerNotHypoallergenicChecked] = useState(false);
+
+
+  // const [largeChecked, setLargeChecked] = useState(false);
+  // const [mediumChecked, setMediumChecked] = useState(false);
+  // const [smallChecked, setSmallChecked] = useState(false);
+
+  // const [size, setSize] = useState('');
+
+
+
+
   const router = useRouter();
-  const [dogs, setDogs] = useState([]);
+  const {dogs} = useDogs()
+ // const [dogsCopy,setDogsCopy] = useState([])
+  const [searchQuery,setSearchQuery] = useState("")
+
+  const { user, setUser, logout, token } = useAuth();
+
+ 
 
 
-  const handleArrowPress = () => {
-    
-    router.push({
-      pathname: 'newDogsInformation/NewDogsInformation',
-      params: {
-        dogName, description, ageInNumbers, location, maleChecked, femaleChecked,
-        houseChecked, gardenChecked, trainedChecked, untrainedChecked,
-        vaccinatedChecked, notVaccinatedChecked, needsChecked, noNeedsChecked,
-        largeChecked, mediumChecked, smallChecked, spayedChecked, notSpayedChecked, monthsChecked,
-        yearsChecked, contactName, contactPhoneNumber, selectedBreeds, image
-      }
-    });
+  //Getting dog info from data base:
+  /*
+  useEffect(() => {
+    setDogsCopy(dogs)
+}, [dogs])
+*/
 
+  //Navigating to a detailed page about the dog:
+  const handleArrowPress = (id) => {
+    router.navigate({pathname:'newDogsInformation/NewDogsInformation', params: {id}});
+  };
+  
+  //FilterArrowIsPressed function:
+  const filterArrowPress = () => {
+    setfilterArrowIsPressed(!filterArrowIsPressed)
   };
 
+
+//setMenuClicked:
   const whenMenuClicked = () => {
     setMenuClicked(!menuClicked);
   };
 
-  const whenLikedClicked = () => {
-    
+//renderCheckbox:
+  const renderCheckbox = (isChecked, onChange) => (
+    <TouchableOpacity
+      style={styles.checkbox}
+      onPress={onChange}>
+      {isChecked && <View style={styles.checked} />}
+    </TouchableOpacity>
+  );
 
-  };  
-
+//Menu:
   const handleMenuItemPress = (title) => {
     if (title === "יש לי כלב/ה למסור") {
       whenMenuClicked();
@@ -81,89 +112,170 @@ const SwipePage = () => {
     }
     else if (title === "כלבים שסימנתי בלייק") {
       whenMenuClicked();
-    router.navigate('myLikedDogs/MyLikedDogs');
+    router.navigate('src/menu/MyLikedDogs');
     }
     else if (title === "אודות") {
     whenMenuClicked();
-  router.navigate('aboutPage/AboutPage');
+  router.navigate('src/menu/AboutPage');
     }
     
     else if (title === "הפרופיל שלי") {
   whenMenuClicked();
-router.navigate('myProfile/MyProfile');
-} 
-    
+router.navigate('src/menu/MyProfile');
+    } 
+      
+    else if (title === "צ'אט") {
+      whenMenuClicked();
+    router.navigate('src/menu/ChatHistory');
+    } 
+      
+    else if (title === "טיפים לאימוץ כלבים") {
+      whenMenuClicked();
+    router.navigate('src/menu/TipsForAdoption');
+    }
+    else if (title === "צור קשר"||title === "אני בעל/ת עמותה" ) {
+      whenMenuClicked();
+    router.navigate('src/menu/ContactUs');
+    } 
+      
+    else if (title === "התנתק") {
+      whenMenuClicked();
+      whenLogOutClicked();
+    } 
+      
     else {
       Alert.alert(`בחרת את הכותרת: ${title}`);
     }
   };
 
-  if (!dogName || !description || !ageInNumbers || !location) {
-    return <Text>Some required information is missing.</Text>;
-  }
 
-
-  useEffect(() => {
-    addDog({
-      dogName, description, ageInNumbers, location, maleChecked, femaleChecked, houseChecked,
-      gardenChecked, trainedChecked, untrainedChecked, vaccinatedChecked, notVaccinatedChecked,
-      needsChecked, noNeedsChecked, largeChecked, mediumChecked, smallChecked, spayedChecked,
-      notSpayedChecked, monthsChecked, yearsChecked, contactName, contactPhoneNumber, selectedBreeds, image
-    });
-  }, [dogName, description, ageInNumbers, location, maleChecked, femaleChecked, houseChecked,
-    gardenChecked, trainedChecked, untrainedChecked, vaccinatedChecked, notVaccinatedChecked,
-    needsChecked, noNeedsChecked, largeChecked, mediumChecked, smallChecked, spayedChecked,
-    notSpayedChecked, monthsChecked, yearsChecked, contactName, contactPhoneNumber, selectedBreeds, image]);
-
-  const addDog = (newDog) => {
-    setDogs(prevDogs => [
-      ...prevDogs,
-      {
-        ...newDog,
-        image: newDog.image || defaultImage // הגדרת תמונת ברירת מחדל
-      }
-    ]);
-  };
-
+//Check if dog exist
   const renderCard = (dog) => {
     if (!dog) {
       return <Text>Dog data is not available.</Text>;
     }
+    console.log(dog)
 
     return (
       <View style={styles.card}>
-        <Image source={dog.image ? dog.image : defaultImage} style={styles.image} />
-        <Pressable style={styles.arrowButton} onPress={handleArrowPress}>
+        
+        {dog.image && isNaN(parseInt(dog.image)) && <Image source={{ uri: dog.image }} onError={console.log}
+          style={styles.image} />}
+        <Pressable style={styles.arrowButton} onPress={() => handleArrowPress(dog._id)}>
           <Image source={arrowImage} style={styles.arrowIcon} />
         </Pressable>
-        <Text style={styles.imageName}>❤️ {dog.dogName} ❤️</Text>
+        <Text style={[styles.imageName,{ fontSize: dog.name.length > 10 ? 20 : 24 }]}>❤️ {dog.name} ❤️</Text>
 
         <View style={styles.tagsContainer}>
-          <Text style={styles.tagsContainerText}>גיל: {dog.ageInNumbers}</Text>
-          {(dog.monthsChecked === "true") ? (<Text style={styles.tagsContainerText}>חודשים</Text>) : (<Text style={styles.tagsContainerText}>שנים</Text>)}
+          <Text style={styles.tagsContainerText}>גיל:  {dog.age}</Text>
+          {(dog.puppy === "true") ? (<Text style={styles.tagsContainerText}>חודשים</Text>) : (<Text style={styles.tagsContainerText}>שנים</Text>)}
         </View>
 
-        {(dog.femaleChecked === "true") ? (<Text style={styles.tagsContainerText}>מין:  נקבה</Text>) : (<Text style={styles.tagsContainerText}>מין:  זכר</Text>)}
+        {(!dog.male) ? (<Text style={styles.tagsContainerText}>מין:  נקבה</Text>) : (<Text style={styles.tagsContainerText}>מין:  זכר</Text>)}
 
         <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
-        <Text style={styles.tagsContainerText}>גזע: {dog.selectedBreeds}</Text>
+        <Text style={styles.tagsContainerText}>גזע: {dog.breed}</Text>
       
       </View>
     );
   };
 
+
+  
+
+  const dogsShown = useMemo(() => {
+    let dogsFiltered = dogs
+    if (filerMaleChecked) {
+      dogsFiltered = dogsFiltered.filter(d => d.male)
+    }
+    if ( filerFemaleChecked ) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.male)
+    }
+    if (filerGardenChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.indoor)
+    }
+    if (filerIndoorChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.indoor)
+    }
+
+    if (filerUnTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.trained)
+    }
+    if (filerTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.trained)
+    }
+
+    if (filerNotVaccinatedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.vaccinated)
+    }
+    if (filerVaccinatedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.vaccinated)
+    }
+
+    if (filerNotPottyTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.pottyTrained)
+    }
+    if (filerPottyTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.pottyTrained)
+    }
+
+    if (filerNotHypoallergenicChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.hypoallergenic)
+    }
+    if (filerHypoallergenicChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.hypoallergenic)
+    }
+
+    if (filerSterilizedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.sterilized)
+    }
+    if (filerUnSterilizedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.sterilized)
+    }
+    if (searchQuery) {
+      dogsFiltered = dogsFiltered.filter(d => d.name.toLowerCase().includes(searchQuery))
+    }
+  
+    return dogsFiltered
+  }, [dogs, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
+    filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
+  filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked])
+  
+
+  //logout:
+  useEffect(() => {
+    if (!user) {
+      router.navigate('authentication/Login');
+    } 
+  },[user])
+
+
+  const whenLogOutClicked = async () => {
+    await logout()
+  }
+  
+  //Display:
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+
+        {/* Menu: */}
         <Pressable onPress={whenMenuClicked} style={styles.menuIconContainer}>
           <Image
             source={menuLineIconImage}
             style={styles.menuIcon}
           />
         </Pressable>
+
+        {/* Search: */}
         <View style={styles.searchContainer}>
+        <Pressable style={{marginLeft: -35,  zIndex: 7,}} onPress={filterArrowPress}>
+            <Text style={styles.searchIcon}>🔽</Text>
+          </Pressable>
+
           <TextInput
             style={styles.searchStyle}
+            onChangeText={setSearchQuery}
             placeholder={"search"}
           />
           <Pressable>
@@ -174,9 +286,142 @@ router.navigate('myProfile/MyProfile');
           </Pressable>
         </View>
       </View>
+      
+       {/* Search filter: */}
 
+      {filterArrowIsPressed && (
+        <View style={styles.filerContainer}>
+               
+
+          <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerMaleChecked, () => {
+             setFilerMaleChecked(d => !d);
+             setFilerFemaleChecked(false);
+             console.log("Male")
+          })}
+          <Text style={styles.optionText}>   זכר   </Text>
+
+          {renderCheckbox(filerFemaleChecked, () => {
+            setFilerFemaleChecked(d => !d);
+            setFilerMaleChecked(false);
+            console.log("Female")
+          })}
+          <Text style={styles.optionText}>   נקבה        </Text>
+        </View>
+      
+          
+        <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerIndoorChecked, () => {
+             setFilerIndoorChecked(d => !d);
+             setFilerGardenChecked(false);
+             console.log("Indoor")
+          })}
+          <Text style={styles.optionText}>  מתאים לגידול בדירה    </Text>
+
+          {renderCheckbox(filerGardenChecked, () => {
+            setFilerGardenChecked(d => !d);
+            setFilerIndoorChecked(false);
+            console.log("Garden")
+          })}
+          <Text style={styles.optionText}>   מתאים לבית עם חצר  </Text>
+          </View>
+          
+
+        <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerTrainedChecked, () => {
+             setFilerTrainedChecked(d => !d);
+             setFilerUnTrainedChecked(false);
+             console.log("Trained")
+          })}
+          <Text style={styles.optionText}>   מאולף   </Text>
+
+          {renderCheckbox(filerUnTrainedChecked, () => {
+            setFilerUnTrainedChecked(d => !d);
+            setFilerTrainedChecked(false);
+            console.log("not trained")
+          })}
+          <Text style={styles.optionText}>   לא מאולף        </Text>
+        </View>
+      
+          
+        <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerVaccinatedChecked, () => {
+             setFilerVaccinatedChecked(d => !d);
+             setFilerNotVaccinatedChecked(false);
+             console.log("vaccinated")
+          })}
+          <Text style={styles.optionText}>  מחוסן   </Text>
+
+          {renderCheckbox(filerNotVaccinatedChecked, () => {
+            setFilerNotVaccinatedChecked(d => !d);
+            setFilerVaccinatedChecked(false);
+            console.log("not vaccinated")
+          })}
+          <Text style={styles.optionText}>  לא מחוסן </Text>
+          </View>
+          
+
+          <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerPottyTrainedChecked, () => {
+             setFilerPottyTrainedChecked(d => !d);
+             setFilerNotPottyTrainedChecked(false);
+             console.log("PottyTrained")
+          })}
+          <Text style={styles.optionText}>  מחונך לצרכים בחוץ   </Text>
+
+          {renderCheckbox(filerNotPottyTrainedChecked, () => {
+            setFilerNotPottyTrainedChecked(d => !d);
+            setFilerPottyTrainedChecked(false);
+            console.log("not PottyTrained")
+          })}
+          <Text style={styles.optionText}>  לא מחונך לצרכים בחוץ   </Text>
+          </View>
+
+
+
+          <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerHypoallergenicChecked, () => {
+             setFilerHypoallergenicChecked(d => !d);
+             setFilerNotHypoallergenicChecked(false);
+             console.log("Hypoallergenic")
+          })}
+          <Text style={styles.optionText}> היפואלרגני     </Text>
+
+          {renderCheckbox(filerNotHypoallergenicChecked, () => {
+            setFilerNotHypoallergenicChecked(d => !d);
+            setFilerHypoallergenicChecked(false);
+            console.log("Not hypoallergenic")
+          })}
+          <Text style={styles.optionText}>  לא היפואלרגני     </Text>
+          </View>
+
+          
+          
+          <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerSterilizedChecked, () => {
+             setFilerSterilizedChecked(d => !d);
+             setFilerUnSterilizedChecked(false);
+             console.log("Sterilized")
+          })}
+          <Text style={styles.optionText}> אחרי סירוס או עיקור   </Text>
+
+          {renderCheckbox(filerUnSterilizedChecked, () => {
+            setFilerUnSterilizedChecked(d => !d);
+            setFilerSterilizedChecked(false);
+            console.log("not Sterilized")
+          })}
+          <Text style={styles.optionText}>  לא עבר סירוס או עיקור     </Text>
+          </View>
+
+
+          </View>
+        
+      
+      )}
+
+{/* swipe card: */}
       <Swiper 
-        cards={dogs}
+        cards={dogsShown}
         renderCard={renderCard}
         onSwiped={(cardIndex) => { console.log('Swiped card at index:', cardIndex); }}
         onSwipedAll={() => { console.log('All cards swiped!'); }}
@@ -184,7 +429,7 @@ router.navigate('myProfile/MyProfile');
         backgroundColor={colors.purpleIsh}
         stackSize={3}
       />
-
+{/* Menu: */}
       {menuClicked && (
         <View style={styles.menu}>
           <Pressable onPress={whenMenuClicked}>
@@ -201,58 +446,76 @@ router.navigate('myProfile/MyProfile');
   );
 };
 
+// Styles:
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.purpleIsh,
+    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+
   },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 40,
+     marginTop: 2*(spacing.lg),
     paddingHorizontal: 6,
     zIndex: 6, // Make sure the header is above other components
   },
   menuIconContainer: {
-    width: 40,
-    height: 40,
+     width: spacing.cubeSize,
+     height: spacing.cubeSize,
   },
   menuIcon: {
-    width: 40,
-    height: 40,
+     width: spacing.cubeSize,
+     height: spacing.cubeSize,
   },
   searchContainer: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    marginTop: 10,
-    marginLeft:20
+    marginTop: spacing.sm,
+    marginLeft: spacing.lg
   },
   searchStyle: {
-    height: 30,
+    height: spacing.xxl,
     width: 200,
     backgroundColor: colors.white,
     borderRadius: 20,
     paddingHorizontal: 6,
   },
   searchIcon: {
-    width: 25,
-    height: 25,
+    width: spacing.xl,
+    height: spacing.xl,
     marginLeft: 6,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderWidth: 2,
+    borderColor: colors.text,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+    marginTop:spacing.lg 
+  },
+  checked: {
+    width: spacing.sm,
+    height: spacing.sm,
+    backgroundColor: "black",
+  },
+  optionText: {
+   paddingTop:fontSizes.lg
   },
   menu: {
     position: 'absolute',
-    top: 0,
     right: 0,
     width: width / 2,
     height: height,
     backgroundColor: 'white',
-    padding: 10,
+    padding: spacing.sm,
+    paddingTop:50,
     elevation: 5, // Add shadow for Android
     shadowColor: '#000', // Add shadow for iOS
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
     zIndex: 7, // Ensure the menu is on top of everything
   },
  
@@ -270,8 +533,8 @@ const styles = StyleSheet.create({
     width: 370,
     height:560,
     backgroundColor: colors.white,
-    borderRadius: 10,
-    padding: 10,
+    borderRadius: spacing.sm,
+    padding: spacing.sm,
     marginTop:60,
     alignItems: 'center',
   },
@@ -310,6 +573,19 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  filerContainer: {
+    backgroundColor:colors.pinkIsh,
+    width: 370,
+    height: 370,
+    padding: 10,
+    marginLeft:20,
+    zIndex: 2, 
+  },
+  filersText: {
+    fontSize: 22,
+    color:colors.darkBlue
+  },
+ 
 });
 
 export default SwipePage;

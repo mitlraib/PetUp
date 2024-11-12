@@ -1,6 +1,8 @@
 
 import express from 'express'
 import UserModel from '../models/user.model'
+import {MessageModel} from '../models/message.model'
+
 import { encryptJWT } from '../utils'
 import { authMiddleware } from '../middleware/auth.middleware'
 
@@ -51,6 +53,88 @@ router.post("/login", async (req, res) => {
     }
 })
 
+
+router.post("/message", async (req, res) => {
+    try {
+        const newMessage = await MessageModel.create(req.body)
+         res.status(201).json({
+            data: newMessage,
+            error: null,
+            status: 201
+        })
+    } 
+    catch (e: any) {
+         res.status(201).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+
+})
+
+
+router.put("/updateDetails", authMiddleware, async (req, res) => {
+    try {
+        const userId = (req as any).user._id
+        const userAfterUpdate = await UserModel
+                                        .findByIdAndUpdate(userId, req.body, { returnOriginal: false })
+                                        .populate("likes")
+                                        .populate("dogs")
+         res.status(201).json({
+            data: userAfterUpdate,
+            error: null,
+            status: 201
+        })
+    } 
+    catch (e: any) {
+         res.status(201).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
+
+router.get("/user/:uid", async (req, res) => {
+    try {
+        const uid = req.params.uid
+        const user = await UserModel.findById(uid).populate("dogs").populate("likes"); // שליפת כל ההודעות
+        console.log(user)
+        res.status(200).json({
+          data: user,
+          error: null,
+          status: 200,
+        });
+      } catch (e:any) {
+        res.status(500).json({
+          data: null,
+          error: e.message,
+          status: 500,
+        });
+      }
+})
+
+
+router.get("/messages",authMiddleware, async (req, res) => {
+    try {
+      const userId = (req as any).user._id
+      const messages = await MessageModel.find({$or: [{ recepient: userId}, {sender: userId}]}).populate("sender"); // שליפת כל ההודעות
+      res.status(200).json({
+        data: messages,
+        error: null,
+        status: 200,
+      });
+    } catch (e:any) {
+      res.status(500).json({
+        data: null,
+        error: e.message,
+        status: 500,
+      });
+    }
+  });
+  
+
 router.post("/register", async (req, res) => {
     try {
         const newUser = await UserModel.create(req.body)
@@ -74,7 +158,7 @@ router.get("/me", authMiddleware, async (req, res) => {
     try {
         
         const userId = (req as any).user._id
-        const user = await UserModel.findById(userId).populate("dogs")
+        const user = await UserModel.findById(userId).populate("dogs").populate("likes")
         res.status(200).json({
             data: user,
             status: 200,

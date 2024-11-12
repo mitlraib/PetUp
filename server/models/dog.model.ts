@@ -16,6 +16,7 @@ const DogSchema = new mongoose.Schema({
     trained: { type: Boolean, required: true },
     vaccinated: { type: Boolean, required: true },
     pottyTrained: { type: Boolean, required: true },
+    hypoallergenic:{type: Boolean, required: false},
     sterilized: { type: Boolean, required: true },
     puppy: { type: Boolean, required: true },
     breed:[ {type:String }],

@@ -7,6 +7,8 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { AuthContextProvider } from './src/context/AuthContext';
+import { DogContextProvider } from './swipepage/DogContext';
+
 import axios from 'axios';
 import { getStoredString } from './src/utils/storage';
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -38,13 +40,19 @@ export default function RootLayout() {
 
   return (
     <AuthContextProvider>
+      <DogContextProvider>
+
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="swipepage"  options={{ headerShown: false }} />
+        <Stack screenOptions={{
+          headerShown:false
+        }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }}  />
+           <Stack.Screen name="swipepage"  options={{ headerShown: false }} /> 
+           <Stack.Screen name="userProfile"  options={{ headerShown: false, presentation: 'modal' }} /> 
           <Stack.Screen name="+not-found" />
         </Stack>
-      </ThemeProvider>
+        </ThemeProvider>
+      </DogContextProvider>
     </AuthContextProvider>
   );
 }

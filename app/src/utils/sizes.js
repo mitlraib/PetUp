@@ -15,7 +15,8 @@ export const spacing  = {
   lg:20,
   xl: 25,
   xxl: 30,
-  xxxl: 35  
+  xxxl: 35,
+  cubeSize:40
 
 };
 
