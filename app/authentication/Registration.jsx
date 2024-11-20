@@ -44,7 +44,11 @@ export const Registration = ({ }) => {
     if (user) {
       router.navigate('/swipepage/SwipePage')
     }
-  },[user])
+  }, [user])
+  
+  const moveToLoginPage = () => {
+    router.navigate('/authentication/Login')
+    };
 
   const englishPress = () => {
     setEnglish(true);
@@ -160,7 +164,7 @@ export const Registration = ({ }) => {
       console.error(error)
     }
 
-      moveToLogin();
+    setLogin(true);
     }
 
     else {
@@ -171,11 +175,7 @@ export const Registration = ({ }) => {
     }
   };
 
-  const moveToLogin = () => {
-    if (!login) {
-      setLogin(true);
-    }
-  };
+ 
 
 
   return (
@@ -327,7 +327,7 @@ export const Registration = ({ }) => {
 
             <View style={{ flexDirection:hebrew? "row-reverse":"row", alignSelf:'center' }}>
               <Text style={styles.login}> {hebrew?"כבר יש לך חשבון אצלנו?": " Already have an account? "}  </Text> 
-              <Pressable onPress={moveToLogin} style={styles.loginButton}>
+              <Pressable onPress={moveToLoginPage} style={styles.loginButton}>
                 <Text style={styles.login}> {hebrew?" התחברות לאזור האישי": "Login"}</Text>
               </Pressable>
             </View>
@@ -335,7 +335,7 @@ export const Registration = ({ }) => {
         </>
       ) : (
         <View>
-          <Login />
+        {moveToLoginPage}
         </View>
       )}
       </View>

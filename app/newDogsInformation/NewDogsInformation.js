@@ -5,7 +5,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { ServerIP } from "@/constants/Network";
 import axios from 'axios';
 
-
 import { titles } from '../src/menu/headers';
 import colors from '../src/utils/colors';
 import defaultImage from '../../assets/images/poxi.jpeg';
@@ -35,9 +34,7 @@ const NewDogsInformation = () => {
         setDog(response.data.data.find(d => d._id === id))
       } catch (error) {
         console.error(error)
-
       }
-
     }
     fetchDogs()
   }, [id])
@@ -55,7 +52,6 @@ const NewDogsInformation = () => {
       setUser(prevUser => ({
         ...prevUser,
         likes: [...(user?.likes || []), ...(newUser?.likes || [])],
-        dogs: [...(user?.dogs || []), ...(newUser?.dogs || [])]
       }))
       router.navigate({pathname:'src/menu/MyLikedDogs'});
     } catch (e) {
@@ -300,8 +296,10 @@ const styles = StyleSheet.create({
   menuText: {
     marginTop: 20,
     fontSize: 16,
-    paddingTop: 20
+    paddingTop: 20,
+    textAlign: 'right'
   },
+
   card: {
     padding: 10,
     margin: 10,

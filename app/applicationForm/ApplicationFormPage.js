@@ -284,7 +284,7 @@ export const ApplicationFormPage = () => {
         sterilized: spayedChecked,
         puppy: monthsChecked,
         breed: selectedBreeds,
-        size,
+        // size,
         image: imageUrl.replace("localhost", ServerIP).replace("127.0.0.1",ServerIP ),
         contactName,
         contactTel: contactPhoneNumber,

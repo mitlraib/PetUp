@@ -29,12 +29,16 @@ export default function MyLikedDogs() {
 
   
   return (
-    <View>
-      <View>  
+    <ScrollView>
+      <View style={styles.container}>  
+        <View style={styles.buttonXStyle}>
       <Pressable
           onPress={returnToMainPaige} >
           <Text style={styles.X}> X חזור </Text>
         </Pressable>
+        </View>
+
+
         {(user && user.likes && user.likes.length) ? (
           <View>
             <Text style={styles.name}>{"שלום, " + user?.firstName + " !"}</Text>
@@ -50,14 +54,14 @@ export default function MyLikedDogs() {
               </View>
         )}
       </View>
-    </View>
+    </ScrollView>
   )
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.purpleIsh,
+marginBottom:100
   },
   name: {
     fontSize: 22,
@@ -78,6 +82,14 @@ const styles = StyleSheet.create({
   X: {
     fontSize: 14,
     textAlign: 'left',
+    color: colors.darkPurple,
+      paddingTop: 70,
+    paddingLeft: 40,
+    zIndex: 6,
+  
+  },
+  buttonXStyle: {
+    fontSize: 14,
     color: colors.darkPurple,
       paddingTop: 70,
     paddingLeft: 40,

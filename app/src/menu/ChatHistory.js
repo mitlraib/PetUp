@@ -1,4 +1,4 @@
-import { View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground } from 'react-native';
+import { View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground, DevToolsSettingsManager } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
@@ -50,6 +50,7 @@ useEffect(() => {
             <View key={index} style={styles.message}>
               <Text style={styles.imageName}>❤️מאת: {message.sender.firstName} ❤️</Text>
               <Text style={styles.tagsContainerText}>תוכן: {message.content}</Text>
+              <Text style={styles.tagsContainerText}>date: {new Date(message.date ?? new Date().getTime()).toLocaleDateString()}</Text>
             </View>
           ))
         ) : (

@@ -1,3 +1,3 @@
 
 
-export const ServerIP = "10.2.2.72" 
+export const ServerIP = "10.31.112.172" 

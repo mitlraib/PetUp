@@ -235,7 +235,8 @@ router.navigate('src/menu/MyProfile');
     if (searchQuery) {
       dogsFiltered = dogsFiltered.filter(d => d.name.toLowerCase().includes(searchQuery))
     }
-  
+    console.log('Filtered dogs:', dogsShown);
+
     return dogsFiltered
   }, [dogs, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
     filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
@@ -422,13 +423,16 @@ router.navigate('src/menu/MyProfile');
 {/* swipe card: */}
       <Swiper 
         cards={dogsShown}
-        renderCard={renderCard}
-        onSwiped={(cardIndex) => { console.log('Swiped card at index:', cardIndex); }}
+        renderCard={(dog) => renderCard(dog)}
+        onSwiped={(cardIndex) => console.log(`Swiped card at index: ${cardIndex}`)}
         onSwipedAll={() => { console.log('All cards swiped!'); }}
         cardIndex={0}
         backgroundColor={colors.purpleIsh}
         stackSize={3}
       />
+
+
+
 {/* Menu: */}
       {menuClicked && (
         <View style={styles.menu}>
@@ -474,14 +478,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     alignItems: 'center',
     marginTop: spacing.sm,
-    marginLeft: spacing.lg
+    marginLeft: spacing.lg,
   },
   searchStyle: {
     height: spacing.xxl,
     width: 200,
     backgroundColor: colors.white,
     borderRadius: 20,
-    paddingHorizontal: 6,
+    paddingHorizontal: spacing.sm,
+    paddingBottom:6,
+    paddingTop: 6,
+    
   },
   searchIcon: {
     width: spacing.xl,
@@ -527,7 +534,8 @@ const styles = StyleSheet.create({
   menuText: {
     fontSize: 18,
     marginVertical: 5,
-    paddingTop:20
+    paddingTop: 20,
+    textAlign: 'right'
   },
   card: {
     width: 370,

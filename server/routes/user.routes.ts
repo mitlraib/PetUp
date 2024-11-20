@@ -56,7 +56,10 @@ router.post("/login", async (req, res) => {
 
 router.post("/message", async (req, res) => {
     try {
-        const newMessage = await MessageModel.create(req.body)
+        const newMessage = await MessageModel.create({
+            ...req.body,
+            date: new Date().getTime()
+        })
          res.status(201).json({
             data: newMessage,
             error: null,

@@ -48,7 +48,6 @@ export default function RootLayout() {
         }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }}  />
            <Stack.Screen name="swipepage"  options={{ headerShown: false }} /> 
-           <Stack.Screen name="userProfile"  options={{ headerShown: false, presentation: 'modal' }} /> 
           <Stack.Screen name="+not-found" />
         </Stack>
         </ThemeProvider>

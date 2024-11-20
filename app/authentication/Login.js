@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 
 
-import { Registration } from './Registration';
 import { colors } from '../src/utils/colors';
 import { spacing } from '../src/utils/sizes';
 import { fontSizes } from '../src/utils/sizes';
@@ -46,6 +45,12 @@ export const Login = () => {
   const toggleShowPassword = () => {
     setShowPassword(!showPassword);
   };
+
+
+  
+  const moveToRegistration = () => {
+    router.navigate('/authentication/Registration')
+    };
 
 
   const englishPress = () => {
@@ -118,10 +123,9 @@ export const Login = () => {
               <Text style={styles.registerButtonText}> {hebrew ? "הירשמו!" : "Register here!"}</Text>
             </Pressable>
           </View>
-          
         </View>
       ) : (
-        <Registration />
+        {moveToRegistration}
       )}
     </View>
   );
