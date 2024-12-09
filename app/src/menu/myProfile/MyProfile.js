@@ -2,14 +2,14 @@ import {
   View, Image, Text, TextInput, StyleSheet, StatusBar, Platform,
   Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useAuth } from '../context/AuthContext'
-import ProfileImage from '../../../assets/images/ProfileImage.jpg'; 
-import axios from 'axios';
-import { ServerIP } from '../../../constants/Network'
+import { useAuth } from '../../context/AuthContext'
+import ProfileImage from '../../../../assets/images/ProfileImage.jpg'; 
+import { ServerIP } from '../../../../constants/Network';
 import { uploadImage } from '@/firebase/storage';
-import colors from '../utils/colors';
+import colors from '../../utils/colors';
 
 
 export default function MyProfile() {
@@ -90,12 +90,14 @@ export default function MyProfile() {
     };
   
 
-
+    const myPublishedDogs = () => {
+      router.navigate('src/menu/myProfile/PublishedDogs');
+    }
 
   return (
     <ScrollView>
        <Pressable
-          onPress={returnToMainPaige} >
+          onPress={() =>{returnToMainPaige()}} >
           <Text style={styles.X}> X חזור </Text>
         </Pressable>
           
@@ -186,11 +188,10 @@ export default function MyProfile() {
     />
   )}
 
-
           <Pressable
-      //onPress={ }
+      onPress={() =>{myPublishedDogs()} }
       >
-          <Text style={styles.menuHeader} >מחיקת מודעת כלב שפרסמתי  </Text>
+          <Text style={styles.menuHeader} >  כלבים שפרסמתי  </Text>
           </Pressable>
 
       

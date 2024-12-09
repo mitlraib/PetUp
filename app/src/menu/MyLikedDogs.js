@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import colors from '../utils/colors';
 import { ServerIP } from "@/constants/Network";
 import axios from 'axios';
+import { v4 } from 'uuid';
 
 export default function MyLikedDogs() {
 
@@ -43,9 +44,10 @@ export default function MyLikedDogs() {
           <View>
             <Text style={styles.name}>{"שלום, " + user?.firstName + " !"}</Text>
             <Text style={styles.name}>{"הנה כל הכלבים שסימנת בלייק : "}</Text>
-            {user.likes.map(liked => <Pressable onPress={() => whenDogClicked(liked._id)}>
+            {React.Children.toArray(user.likes.map(liked =>
+              <Pressable onPress={() => whenDogClicked(liked._id)}>
               <Text style={styles.menuHeader}>{liked?.name + " 💗"}</Text>
-            </Pressable>)}
+            </Pressable>))}
           </View>
         ) : (
             

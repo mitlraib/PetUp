@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
+import { v4 } from 'uuid';
 import * as FileSystem from 'expo-file-system'
 import axios from 'axios';
 import { ServerIP } from '@/constants/Network';
@@ -16,6 +17,7 @@ export const ApplicationFormPage = () => {
   // שדות פתוחים
   const [dogName, setDogName] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionTraits, setDescriptionTraits] = useState("");
   const [ageInNumbers, setAgeInNumbers] = useState("");
   const [location, setLocation] = useState("");
 
@@ -129,7 +131,7 @@ export const ApplicationFormPage = () => {
   };
 
   const updateDescription = (traits) => {
-    setDescription(traits.join(', '));
+    setDescriptionTraits(traits.join(', '));
   };
 
 
@@ -153,6 +155,8 @@ export const ApplicationFormPage = () => {
     // בצע פעולה כאשר `description` משתנה
   }, [description]);
 
+
+  
   const handleSend = () => {
 
     if (buttonSendClicked) return;  // אם הכפתור כבר נלחץ, אין לבצע שוב את השליחה
@@ -268,8 +272,10 @@ export const ApplicationFormPage = () => {
         // המרת התמונה ל-blob בעזרת fetch
       const response = await fetch(imageUri);
       const blob = await response.blob();
+      console.log("Sending")
+      const imageUrl = await uploadImage(blob, "dogImage" + (Math.random() * 300000).toFixed(3))
+      console.log("Sending2")
     
-      const imageUrl = await uploadImage(blob, "dogImage1")
       const body = {
         name: dogName,
         location,
@@ -284,7 +290,7 @@ export const ApplicationFormPage = () => {
         sterilized: spayedChecked,
         puppy: monthsChecked,
         breed: selectedBreeds,
-        // size,
+        size,
         image: imageUrl.replace("localhost", ServerIP).replace("127.0.0.1",ServerIP ),
         contactName,
         contactTel: contactPhoneNumber,
@@ -294,13 +300,11 @@ export const ApplicationFormPage = () => {
         setDogs([...dogs, resposnt.data.data.newDog])
         Alert.alert("פרטי הכלב נשמרו בהצלחה")
         router.navigate('swipepage/SwipePage');
-      }
+      } else { console.log("Unknown error ocurred"); console.log(resposnt.data); }
 
     } catch (error) {
-      console.log(error)
+      console.log(error.response.status)
     }
-
-
 
   };
 
@@ -350,12 +354,12 @@ export const ApplicationFormPage = () => {
 
         {isBreedDropdownVisible && (
           <View style={styles.breedDropdown}>
-            {['מעורב', 'אלסקן מלמוט', 'אמסטף', 'אקיטה', 'בולדוג', 'בולי', 'בורדר קולי', 'ביגל', 'גק ראסל טרייר', 'גולדן רטריבר',
-              'גרייהאונד', 'דוברמן', 'דלמטי', 'דני ענק', 'האסקי סיבירי', 'טרייר', 'יורקשייר טרייר',
-              'כלב כנעני', 'כלב מים פורטוגזי', 'כלב מלטזי', 'כלב ציד איטלקי', 'כלב ציד ארטואה', 'כלב ציד גרמני',
-              'לברדור', 'לברדור רטריבר', 'מסטיף', 'סמויד', 'ניופאונדלנד', 'סן ברנרד', 'ספינונה איטלקי',
-              'ספניאל', 'סקי טרייר', 'פאג', 'פודל', 'פיטבול', 'פינצר', 'פקינז', 'פומרניאן', 'צאו צאו', 'ציוואווה', 'קומונדור',
-              'רוטוויילר', 'רועה אוסטרלי', 'רועה בלגי', 'רועה', 'שי טסו', 'שיבה אינו', 'שנאוצר', 'שפיץ', 'תחש', 'אחר'
+            {[' מעורב ', ' אלסקן מלמוט ', ' אמסטף ', ' אקיטה ', ' בולדוג ', ' בולי ', ' בורדר קולי ', ' ביגל ', ' גק ראסל טרייר ', ' גולדן רטריבר ',
+              ' גרייהאונד ', ' דוברמן ', ' דלמטי ', '  דני ענק ', ' האסקי סיבירי ', ' טרייר ', ' יורקשייר טרייר ',
+              ' כלב כנעני ', ' כלב מים פורטוגזי ', ' כלב מלטזי ', ' כלב ציד איטלקי ', ' כלב ציד ארטואה ', ' כלב ציד גרמני ',
+              ' לברדור ', ' לברדור רטריבר ', ' מסטיף ', ' סמויד ', ' ניופאונדלנד ', ' סן ברנרד ', ' ספינונה איטלקי ',
+              ' ספניאל ', ' סקי טרייר ', ' פאג ', ' פודל ', ' פיטבול ', ' פינצר ', '  פקינז ', ' פומרניאן ', ' צאו צאו ', ' ציוואווה ', ' קומונדור ',
+              ' רוטוויילר ', ' רועה אוסטרלי ', ' רועה בלגי ', ' רועה ', ' שי טסו ', ' שיבה אינו ', ' שנאוצר ', ' שפיץ ', ' תחש ', ' אחר '
             ].map((breed) => (
               <TouchableOpacity
                 key={breed}
@@ -586,7 +590,7 @@ export const ApplicationFormPage = () => {
           style={[styles.textInput, { height: 120 ,marginBottom:-40}]}
           onChangeText={setDescription}
           placeholder=" ספרו לנו על הכלב\ה שלכם: (ב 500 תוים בלבד) "
-          value={description}
+          value={description + (" "  + (descriptionTraits ?? ""))}
           maxLength={500}
           multiline={true}
         />

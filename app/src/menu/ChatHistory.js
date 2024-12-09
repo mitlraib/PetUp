@@ -1,4 +1,7 @@
-import { View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground, DevToolsSettingsManager } from 'react-native';
+import {
+  View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable,
+  Alert, TouchableOpacity, ScrollView, ImageBackground, DevToolsSettingsManager
+} from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
@@ -40,23 +43,28 @@ useEffect(() => {
 
   
   return (
-    <View>
+    <ScrollView>
+
        <Pressable
           onPress={returnToMainPaige} >
           <Text style={styles.X}> X חזור </Text>
-        </Pressable>
+      </Pressable>
+      
+      <Text style={styles.header}>הודעות:</Text>
+
+
         {messages? (
           messages.map((message, index) => (
             <View key={index} style={styles.message}>
-              <Text style={styles.imageName}>❤️מאת: {message.sender.firstName} ❤️</Text>
+              <Text style={styles.tagsContainerText}>❤️מאת: {message.sender.firstName} ❤️</Text>
               <Text style={styles.tagsContainerText}>תוכן: {message.content}</Text>
-              <Text style={styles.tagsContainerText}>date: {new Date(message.date ?? new Date().getTime()).toLocaleDateString()}</Text>
+              <Text style={styles.tagsContainerText}>תאריך: {new Date(message.date ?? new Date().getTime()).toLocaleDateString()}</Text>
             </View>
           ))
         ) : (
-          <Text style={styles.noMessages}>אין לך הודעות</Text>
+          <Text style={styles.tagsContainerText}>אין לך הודעות</Text>
         )}
-    </View>
+    </ScrollView>
   )
 };
 
@@ -76,16 +84,16 @@ const styles = StyleSheet.create({
 
   },
 
-  name: {
-    fontSize: 22,
+  tagsContainerText: {
+    fontSize: 16,
     color: "black",
-    paddingTop: 60,
-    padding: 40,
-    alignSelf: 'center'
+    textAlign:'right',
+    padding: 5,
 
   },
   message:{
-  fontSize: 18,
+    fontSize: 18,
+    textAlign:'right',
   borderColor: "black",
   borderWidth: 2,
   color: "black",
@@ -94,13 +102,12 @@ const styles = StyleSheet.create({
   padding: 5
 },
 
-  menuHeader: {
-    fontSize: 18,
-    borderColor: "black",
-    borderWidth:2,
+  header: {
+    fontSize: 20,
+    textAlign:'right',
     color: "black",
-    marginTop:40,
-    backgroundColor:colors.lightBlue,
+    marginTop: 40,
+    fontWeight:'bold',
     padding: 5
   }
 })

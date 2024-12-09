@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import { ServerIP } from "@/constants/Network";
 import axios from 'axios';
+import _ from 'lodash';
 
 import { titles } from '../src/menu/headers';
 import colors from '../src/utils/colors';
@@ -22,10 +23,6 @@ const NewDogsInformation = () => {
   const [dog, setDog] = useState(undefined);
 
 
-  const whenMenuClicked = () => {
-    setMenuClicked(!menuClicked);
-  };
-
   useEffect(() => {
     const fetchDogs = async () => {
       if(!id) return
@@ -39,12 +36,6 @@ const NewDogsInformation = () => {
     fetchDogs()
   }, [id])
 
-  const returnToMainPage = () => {
-    router.navigate('swipepage/SwipePage');
-  }
-  const moveToSendMessage = () => {
-    router.push({pathname:"/newDogsInformation/SendMessage", params: {dogName: dog.name, ownerId:dog.owner}})
-  }
   const whenLikedClicked = async () => {
     try {
       const response = await axios.post(`http://${ServerIP}:5000/api/dog/like/${dog._id}`)
@@ -59,9 +50,35 @@ const NewDogsInformation = () => {
     }
   };
 
-  const whenMessegeClicked = () => {
+  
+
+  
+  const whenMenuClicked = _.debounce(() => {
+    setMenuClicked(!menuClicked);
+  }, 1000);
+
+  
+  const returnToMainPage = _.debounce(() => {
+
+    try {
+      router.navigate('swipepage/SwipePage');
+
+      // הפוקציה שאתה מפעיל כאשר לוחצים על כפתור ה-X
+    } catch (error) {
+      console.error("אירעה שגיאה בעת לחיצה על כפתור ה-X", error);
+    }
+    
+  }, 1000);
+
+
+  const moveToSendMessage = _.debounce(() => {
+    router.push({pathname:"/newDogsInformation/SendMessage", params: {dogName: dog.name, ownerId:dog.owner}})
+  }, 1000);
+
+  const whenMessegeClicked = _.debounce(() => {
     moveToSendMessage();
-  };
+  }, 1000);
+
 
   const handleMenuItemPress = (title) => {
     if (title === "יש לי כלב/ה למסור") {
@@ -79,8 +96,8 @@ const NewDogsInformation = () => {
     
     else if (title === "הפרופיל שלי") {
   whenMenuClicked();
-router.navigate('src/menu/MyProfile');
-    } 
+  router.navigate('src/menu/myProfile/MyProfile');
+} 
       
     else if (title === "צ'אט") {
       whenMenuClicked();
@@ -99,7 +116,6 @@ router.navigate('src/menu/MyProfile');
       Alert.alert(`בחרת את הכותרת: ${title}`);
     }
   };
-
 
   return (
     <ScrollView style={styles.container}>
@@ -175,7 +191,6 @@ router.navigate('src/menu/MyProfile');
           </View>
 
 
-
           <View style={styles.tagsContainer}>
             {dog.sterilized ? (
               <Text style={styles.tagsContainerText}>{dog.male ? "✔מסורס" : "✔ מעוקרת  "}</Text>
@@ -218,7 +233,6 @@ router.navigate('src/menu/MyProfile');
             </Pressable>
 
 
-
             <Pressable
               style={styles.likeButton}
               onPress={whenLikedClicked}
@@ -228,7 +242,6 @@ router.navigate('src/menu/MyProfile');
           </View>
         </View>
       )}
-
 
 
       {menuClicked && (
@@ -243,7 +256,6 @@ router.navigate('src/menu/MyProfile');
           ))}
         </View>
       )}
-
 
 
     </ScrollView>
@@ -357,3 +369,5 @@ const styles = StyleSheet.create({
 );
 
 export default NewDogsInformation;
+
+

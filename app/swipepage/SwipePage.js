@@ -12,6 +12,9 @@ import { useLocalSearchParams } from 'expo-router';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper
 import axios from 'axios';
 import {useAuth} from '../src/context/AuthContext'
+import _ from 'lodash';
+import Icon from 'react-native-vector-icons/Entypo';
+
 
 // 1.1. Local imports:
 import { titles } from '../src/menu/headers';
@@ -80,20 +83,21 @@ const SwipePage = () => {
 */
 
   //Navigating to a detailed page about the dog:
-  const handleArrowPress = (id) => {
+  const handleImagePress = _.debounce((id) => {
     router.navigate({pathname:'newDogsInformation/NewDogsInformation', params: {id}});
-  };
+  }, 1000);
   
   //FilterArrowIsPressed function:
-  const filterArrowPress = () => {
+  const filterArrowPress =  _.debounce(() => {
     setfilterArrowIsPressed(!filterArrowIsPressed)
-  };
+  } , 1000);
 
 
 //setMenuClicked:
-  const whenMenuClicked = () => {
+  const whenMenuClicked =  _.debounce(() => {
     setMenuClicked(!menuClicked);
-  };
+  }, 1000);
+
 
 //renderCheckbox:
   const renderCheckbox = (isChecked, onChange) => (
@@ -121,7 +125,7 @@ const SwipePage = () => {
     
     else if (title === "הפרופיל שלי") {
   whenMenuClicked();
-router.navigate('src/menu/MyProfile');
+router.navigate('src/menu/myProfile/MyProfile');
     } 
       
     else if (title === "צ'אט") {
@@ -159,19 +163,34 @@ router.navigate('src/menu/MyProfile');
     return (
       <View style={styles.card}>
         
-        {dog.image && isNaN(parseInt(dog.image)) && <Image source={{ uri: dog.image }} onError={console.log}
-          style={styles.image} />}
-        <Pressable style={styles.arrowButton} onPress={() => handleArrowPress(dog._id)}>
-          <Image source={arrowImage} style={styles.arrowIcon} />
-        </Pressable>
-        <Text style={[styles.imageName,{ fontSize: dog.name.length > 10 ? 20 : 24 }]}>❤️ {dog.name} ❤️</Text>
+        {dog.image && isNaN(parseInt(dog.image)) &&
+          <Pressable
+            style={styles.image}
+            onPress={() => handleImagePress(dog._id)}>
+
+            <Image
+              source={{ uri: dog.image }}
+              onError={console.log}
+              resizeMode="contain" // שומר על יחס הממדים של התמונה
+              style={styles.image} />
+                
+          </Pressable>}
+
+        <Text
+          style={[styles.imageName, { fontSize: dog.name.length > 10 ? 23 : 30 }]}
+        >🐾 {dog.name} 🐾</Text>
 
         <View style={styles.tagsContainer}>
           <Text style={styles.tagsContainerText}>גיל:  {dog.age}</Text>
-          {(dog.puppy === "true") ? (<Text style={styles.tagsContainerText}>חודשים</Text>) : (<Text style={styles.tagsContainerText}>שנים</Text>)}
+
+          {(dog.puppy === "true") ? (
+            <Text style={styles.tagsContainerText}>חודשים</Text>
+          ) : (<Text style={styles.tagsContainerText}>שנים</Text>)}
         </View>
 
-        {(!dog.male) ? (<Text style={styles.tagsContainerText}>מין:  נקבה</Text>) : (<Text style={styles.tagsContainerText}>מין:  זכר</Text>)}
+        {(!dog.male) ? (
+          <Text style={styles.tagsContainerText}>מין:  נקבה</Text>
+        ) : (<Text style={styles.tagsContainerText}>מין:  זכר</Text>)}
 
         <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
         <Text style={styles.tagsContainerText}>גזע: {dog.breed}</Text>
@@ -192,38 +211,38 @@ router.navigate('src/menu/MyProfile');
       dogsFiltered =  dogsFiltered.filter(d => !d.male)
     }
     if (filerGardenChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.indoor)
+      dogsFiltered =  dogsFiltered.filter(d => !d.indoor)
     }
     if (filerIndoorChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.indoor)
+      dogsFiltered =  dogsFiltered.filter(d => d.indoor)
     }
 
     if (filerUnTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.trained)
+      dogsFiltered =  dogsFiltered.filter(d => !d.trained)
     }
     if (filerTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.trained)
+      dogsFiltered =  dogsFiltered.filter(d => d.trained)
     }
 
     if (filerNotVaccinatedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.vaccinated)
+      dogsFiltered =  dogsFiltered.filter(d => !d.vaccinated)
     }
     if (filerVaccinatedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.vaccinated)
+      dogsFiltered =  dogsFiltered.filter(d => d.vaccinated)
     }
 
     if (filerNotPottyTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.pottyTrained)
+      dogsFiltered =  dogsFiltered.filter(d => !d.pottyTrained)
     }
     if (filerPottyTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.pottyTrained)
+      dogsFiltered =  dogsFiltered.filter(d => d.pottyTrained)
     }
 
     if (filerNotHypoallergenicChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.hypoallergenic)
+      dogsFiltered =  dogsFiltered.filter(d => !d.hypoallergenic)
     }
     if (filerHypoallergenicChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.hypoallergenic)
+      dogsFiltered =  dogsFiltered.filter(d => d.hypoallergenic)
     }
 
     if (filerSterilizedChecked) {
@@ -261,18 +280,24 @@ router.navigate('src/menu/MyProfile');
       <View style={styles.header}>
 
         {/* Menu: */}
-        <Pressable onPress={whenMenuClicked} style={styles.menuIconContainer}>
+        <Pressable
+          onPress={whenMenuClicked}
+          style={styles.menuIconContainer}>
+         
           <Image
             source={menuLineIconImage}
             style={styles.menuIcon}
           />
+
         </Pressable>
 
         {/* Search: */}
         <View style={styles.searchContainer}>
-        <Pressable style={{marginLeft: -35,  zIndex: 7,}} onPress={filterArrowPress}>
-            <Text style={styles.searchIcon}>🔽</Text>
-          </Pressable>
+          <Pressable
+            style={styles.filterIcon}
+            onPress={filterArrowPress}>
+        <Icon name="funnel" size={24} color="#800000" />
+        </Pressable>
 
           <TextInput
             style={styles.searchStyle}
@@ -426,9 +451,7 @@ router.navigate('src/menu/MyProfile');
         renderCard={(dog) => renderCard(dog)}
         onSwiped={(cardIndex) => console.log(`Swiped card at index: ${cardIndex}`)}
         onSwipedAll={() => { console.log('All cards swiped!'); }}
-        cardIndex={0}
         backgroundColor={colors.purpleIsh}
-        stackSize={3}
       />
 
 
@@ -495,6 +518,11 @@ const styles = StyleSheet.create({
     height: spacing.xl,
     marginLeft: 6,
   },
+  filterIcon: {
+    marginLeft: 5,
+    zIndex: 7,
+
+  },
   checkbox: {
     width: 18,
     height: 18,
@@ -538,8 +566,8 @@ const styles = StyleSheet.create({
     textAlign: 'right'
   },
   card: {
-    width: 370,
-    height:560,
+    width: 350,
+    height:540,
     backgroundColor: colors.white,
     borderRadius: spacing.sm,
     padding: spacing.sm,
@@ -552,12 +580,12 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   imageName: {
-    fontSize: 24,
+    marginTop:-50,
     fontWeight: 'bold',
     marginVertical: 5,
   },
   imageDescribe: {
-    fontSize: 16,
+    fontSize: 100,
     marginVertical: 5,
   },
   tagsContainer: {
@@ -566,7 +594,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tagsContainerText: {
-    fontSize: 14,
+    fontSize: 18,
     color: colors.textColor,
     margin: 5,
   },
@@ -576,6 +604,10 @@ const styles = StyleSheet.create({
     right: 10,
     width: 30,
     height: 30,
+  },
+  imageButton: {
+    width: 400,
+    height:600,
   },
   arrowIcon: {
     width: '100%',
