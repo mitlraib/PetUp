@@ -1,16 +1,17 @@
 import {
   View, Image, Text, TextInput, StyleSheet, StatusBar, Platform,
   Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useRouter,router } from 'expo-router';
+
 import { useAuth } from '../../context/AuthContext'
 import ProfileImage from '../../../../assets/images/ProfileImage.jpg'; 
 import { ServerIP } from '../../../../constants/Network';
 import { uploadImage } from '@/firebase/storage';
 import colors from '../../utils/colors';
-
+import SafePressable from '../../../../components/common/SafePressable';
 
 export default function MyProfile() {
   const {user,setUser, logout,token} = useAuth()
@@ -26,11 +27,31 @@ export default function MyProfile() {
   const [emailInput, setEmailInput] = useState('');
   const [describeMeInput, setDescribeMeInput] = useState('');
   const [detailsClicked, setDetailsClicked] = useState(false);
+  const [isNavigate,setIsNavigate]=useState(false)
 
 
-  const returnToMainPaige = () => {
-    router.navigate('swipepage/SwipePage');
-  }
+  const returnToMainPage = useCallback( () => {
+    if (isNavigate) return
+    try {
+      setIsNavigate(true)
+      router.replace('/swipepage/SwipePage');
+      router.push({
+        pathname: '/swipepage/SwipePage',
+        params: {
+          reset:true
+        }
+      })
+    } catch (error) {
+      console.log(error)
+    } finally {
+      setTimeout(() => {
+        setIsNavigate(false)
+      },500)
+    }
+     
+ 
+    
+  },[isNavigate])
 
 
   useEffect(() => {
@@ -92,13 +113,14 @@ export default function MyProfile() {
 
     const myPublishedDogs = () => {
       router.navigate('src/menu/myProfile/PublishedDogs');
-    }
+  }
+  
 
   return (
     <ScrollView>
-       <Pressable
-          onPress={() =>{returnToMainPaige()}} >
-          <Text style={styles.X}> X חזור </Text>
+       < Pressable
+          onPress={returnToMainPage}  disabled={isNavigate}>
+          <Text style={styles.X} > X חזור </Text>
         </Pressable>
           
           <Pressable onPress={whenProfileImage} style={styles.profileImage}>

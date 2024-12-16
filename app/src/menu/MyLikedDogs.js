@@ -1,5 +1,7 @@
-import { View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground } from 'react-native';
-import React, { useState, useEffect } from 'react';
+import {
+  View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert,
+  TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+import React, { useState, useEffect,useCallback } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
@@ -7,15 +9,41 @@ import colors from '../utils/colors';
 import { ServerIP } from "@/constants/Network";
 import axios from 'axios';
 import { v4 } from 'uuid';
+import SafePressable from '../../../components/common/SafePressable';
+
+
 
 export default function MyLikedDogs() {
 
   const {user, logout,token} = useAuth()
   const router = useRouter();
+    const [isNavigate,setIsNavigate]=useState(false)
+  
 
-  const returnToMainPaige = () => {
-    router.navigate('swipepage/SwipePage');
-  }
+   const returnToMainPaige = useCallback( () => {
+      if (isNavigate) return
+      try {
+        setIsNavigate(true)
+        router.replace('/swipepage/SwipePage');
+        router.push({
+          pathname: '/swipepage/SwipePage',
+          params: {
+            reset:true
+          }
+        })
+      } catch (error) {
+        console.log(error)
+      } finally {
+        setTimeout(() => {
+          setIsNavigate(false)
+        },500)
+      }
+       
+   
+      
+    },[isNavigate])
+  
+  
  
 
   const whenDogClicked = (id) => {
@@ -33,10 +61,10 @@ export default function MyLikedDogs() {
     <ScrollView>
       <View style={styles.container}>  
         <View style={styles.buttonXStyle}>
-      <Pressable
-          onPress={returnToMainPaige} >
-          <Text style={styles.X}> X חזור </Text>
-        </Pressable>
+      < Pressable
+               onPress={returnToMainPaige}  disabled={isNavigate}>
+               <Text style={styles.X} > X חזור </Text>
+             </Pressable>
         </View>
 
 

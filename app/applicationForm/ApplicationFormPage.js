@@ -1,7 +1,7 @@
 
 //ApplicationFormPage.js
 import colors from '@/app/src/utils/colors';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import axios from 'axios';
 import { ServerIP } from '@/constants/Network';
 import { uploadImage } from '@/firebase/storage';
 import { useDogs } from '../swipepage/DogContext';
+import SafePressable from '../../components/common/SafePressable';
 
 export const ApplicationFormPage = () => {
 
@@ -96,6 +97,7 @@ export const ApplicationFormPage = () => {
 
   const {setDogs, dogs} = useDogs()
   const [descriptionCharectersCounter, setDescriptionCharectersCounter] = useState(0)
+  const [isNavigate,setIsNavigate]=useState(false)
 
   const router = useRouter();
 
@@ -311,9 +313,29 @@ export const ApplicationFormPage = () => {
 
 
 
-  const returnToMainPaige = () => {
-    router.navigate('swipepage/SwipePage');
-  }
+  
+  const returnToMainPage = useCallback( () => {
+    if (isNavigate) return
+    try {
+      setIsNavigate(true)
+      router.replace('/swipepage/SwipePage');
+      router.push({
+        pathname: '/swipepage/SwipePage',
+        params: {
+          reset:true
+        }
+      })
+    } catch (error) {
+      console.log(error)
+    } finally {
+      setTimeout(() => {
+        setIsNavigate(false)
+      },500)
+    }
+     
+ 
+    
+  },[isNavigate])
 
 
   return (
@@ -323,11 +345,9 @@ export const ApplicationFormPage = () => {
     >
       <ScrollView style={styles.container}>
 
-        <Pressable
-          onPress={returnToMainPaige}
-        >
-
-          <Text style={styles.X}>חזרה לדף הראשי ללא שמירת הנתונים X  </Text>
+      < Pressable
+          onPress={returnToMainPage}  disabled={isNavigate}>
+          <Text style={styles.X} > X חזור </Text>
         </Pressable>
 
         <Text style={styles.title}>טופס מסירה</Text>

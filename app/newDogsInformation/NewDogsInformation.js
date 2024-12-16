@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
+import React, { useState, useEffect,useCallback } from 'react';
+import {
+  View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions,
+  Pressable, Alert} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import { ServerIP } from "@/constants/Network";
@@ -10,6 +12,8 @@ import { titles } from '../src/menu/headers';
 import colors from '../src/utils/colors';
 import defaultImage from '../../assets/images/poxi.jpeg';
 import { useAuth } from '../src/context/AuthContext';
+import SafePressable from '../../components/common/SafePressable';
+
 
 const { width, height } = Dimensions.get('window');
 
@@ -21,6 +25,7 @@ const NewDogsInformation = () => {
   const [menuClicked, setMenuClicked] = useState(false);
   const router = useRouter();
   const [dog, setDog] = useState(undefined);
+  const [isNavigate,setIsNavigate]=useState(false)
 
 
   useEffect(() => {
@@ -38,12 +43,14 @@ const NewDogsInformation = () => {
 
   const whenLikedClicked = async () => {
     try {
-      const response = await axios.post(`http://${ServerIP}:5000/api/dog/like/${dog._id}`)
-      const newUser = response.data.newUser
+      const currentDogId = id;
+      const response = await axios.post(`http://${ServerIP}:5000/api/dog/like/${dog._id}`);
+      const newUser = response.data.newUser;
       setUser(prevUser => ({
         ...prevUser,
         likes: [...(user?.likes || []), ...(newUser?.likes || [])],
-      }))
+      }));
+      setDog(undefined);
       router.navigate({pathname:'src/menu/MyLikedDogs'});
     } catch (e) {
       Alert.alert("Error liking dog")
@@ -58,17 +65,29 @@ const NewDogsInformation = () => {
   }, 1000);
 
   
-  const returnToMainPage = _.debounce(() => {
 
+  const returnToMainPage = useCallback( () => {
+    if (isNavigate) return
     try {
-      router.navigate('swipepage/SwipePage');
-
-      // הפוקציה שאתה מפעיל כאשר לוחצים על כפתור ה-X
+      setIsNavigate(true)
+      router.replace('/swipepage/SwipePage');
+      router.push({
+        pathname: '/swipepage/SwipePage',
+        params: {
+          reset:true
+        }
+      })
     } catch (error) {
-      console.error("אירעה שגיאה בעת לחיצה על כפתור ה-X", error);
+      console.log(error)
+    } finally {
+      setTimeout(() => {
+        setIsNavigate(false)
+      },500)
     }
+     
+ 
     
-  }, 1000);
+  },[isNavigate])
 
 
   const moveToSendMessage = _.debounce(() => {
@@ -220,9 +239,9 @@ const NewDogsInformation = () => {
 
           <View style={{ flexDirection: 'row' }}>
 
-          <Pressable
-          onPress={returnToMainPage} >
-          <Text style={styles.X}> X  </Text>
+          < Pressable
+          onPress={returnToMainPage}  disabled={isNavigate}>
+          <Text style={styles.X} > X  </Text>
         </Pressable>
 
             <Pressable onPress={whenMessegeClicked}>
@@ -239,6 +258,9 @@ const NewDogsInformation = () => {
             >
               <Text style={{ fontSize: 25 }}> ❤️ </Text>
             </Pressable>
+
+
+
           </View>
         </View>
       )}

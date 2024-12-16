@@ -2,9 +2,10 @@ import {
   View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable,
   Alert, TouchableOpacity, ScrollView, ImageBackground, DevToolsSettingsManager
 } from 'react-native';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
+import SafePressable from '../../../components/common/SafePressable';
 
 import colors from '../utils/colors';
 
@@ -17,12 +18,32 @@ export default function ChatHistory() {
   const router = useRouter();
   const [messages, setMessages] = useState([]);
   const [messagesCopy,setMessagesCopy] = useState([])
+  const [isNavigate,setIsNavigate]=useState(false)
 
 
   
-  const returnToMainPaige = () => {
-    router.navigate('swipepage/SwipePage');
-  }
+ const returnToMainPage = useCallback( () => {
+     if (isNavigate) return
+     try {
+       setIsNavigate(true)
+       router.replace('/swipepage/SwipePage');
+       router.push({
+         pathname: '/swipepage/SwipePage',
+         params: {
+           reset:true
+         }
+       })
+     } catch (error) {
+       console.log(error)
+     } finally {
+       setTimeout(() => {
+         setIsNavigate(false)
+       },500)
+     }
+      
+  
+     
+   },[isNavigate])
 
 //Getting messege info from data base:
 useEffect(() => {
@@ -45,10 +66,10 @@ useEffect(() => {
   return (
     <ScrollView>
 
-       <Pressable
-          onPress={returnToMainPaige} >
-          <Text style={styles.X}> X חזור </Text>
-      </Pressable>
+       < Pressable
+                onPress={returnToMainPage}  disabled={isNavigate}>
+                <Text style={styles.X} > X חזור </Text>
+              </Pressable>
       
       <Text style={styles.header}>הודעות:</Text>
 

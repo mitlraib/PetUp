@@ -3,7 +3,7 @@
 //1.Imports:
 // 1.1. React imports:
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo,useCallback } from 'react';
 import {
   View, Image, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Platform,
   Dimensions, Pressable, Alert} from 'react-native';
@@ -14,6 +14,7 @@ import axios from 'axios';
 import {useAuth} from '../src/context/AuthContext'
 import _ from 'lodash';
 import Icon from 'react-native-vector-icons/Entypo';
+import { Button } from 'react-native-paper';
 
 
 // 1.1. Local imports:
@@ -25,6 +26,7 @@ import menuLineIconImage from '../../assets/images/menuLineIcon.jpg';
 import searchIconImage from '../../assets/images/searchIcon.png'; 
 import { ServerIP } from "@/constants/Network";
 import { useDogs } from './DogContext';
+import SafePressable from '../../components/common/SafePressable';
 
 //Functions:
 const { width, height } = Dimensions.get('window');
@@ -71,6 +73,7 @@ const SwipePage = () => {
   const [searchQuery,setSearchQuery] = useState("")
 
   const { user, setUser, logout, token } = useAuth();
+  const [isNavigate,setIsNavigate]=useState(false)
 
  
 
@@ -86,6 +89,9 @@ const SwipePage = () => {
   const handleImagePress = _.debounce((id) => {
     router.navigate({pathname:'newDogsInformation/NewDogsInformation', params: {id}});
   }, 1000);
+
+
+  
   
   //FilterArrowIsPressed function:
   const filterArrowPress =  _.debounce(() => {
@@ -109,15 +115,16 @@ const SwipePage = () => {
   );
 
 //Menu:
-  const handleMenuItemPress = (title) => {
-    if (title === "יש לי כלב/ה למסור") {
-      whenMenuClicked();
-      router.navigate('applicationForm/ApplicationFormPage');
-    }
-    else if (title === "כלבים שסימנתי בלייק") {
-      whenMenuClicked();
+const handleMenuItemPress = (title) => {
+  // סגירת התפריט לפני הניוווט
+  setMenuClicked(false);
+
+  if (title === "יש לי כלב/ה למסור") {
+    router.navigate('applicationForm/ApplicationFormPage');
+  }
+  else if (title === "כלבים שסימנתי בלייק") {
     router.navigate('src/menu/MyLikedDogs');
-    }
+  }
     else if (title === "אודות") {
     whenMenuClicked();
   router.navigate('src/menu/AboutPage');
@@ -140,7 +147,12 @@ router.navigate('src/menu/myProfile/MyProfile');
     else if (title === "צור קשר"||title === "אני בעל/ת עמותה" ) {
       whenMenuClicked();
     router.navigate('src/menu/ContactUs');
-    } 
+  } 
+    
+  else if (title === "עמותות / אתרים " ) {
+    whenMenuClicked();
+  router.navigate('src/menu/AffiliatedOrganizations');
+  } 
       
     else if (title === "התנתק") {
       whenMenuClicked();
@@ -274,6 +286,13 @@ router.navigate('src/menu/myProfile/MyProfile');
     await logout()
   }
   
+
+  const heloo = () => {
+    
+    Alert.alert("אופס... נגמרו לנו הכלבים 🙈\n\nבקרוב נוסיף כלבים נוספים...");
+  }
+
+
   //Display:
   return (
     <View style={styles.container}>
@@ -439,7 +458,11 @@ router.navigate('src/menu/myProfile/MyProfile');
           <Text style={styles.optionText}>  לא עבר סירוס או עיקור     </Text>
           </View>
 
-
+          <View style={styles.endFilterButton}>
+        <TouchableOpacity onPress={filterArrowPress} style={styles.endFilterButton}>
+          <Text style={styles.endFilterButtonText}>סינון</Text>
+        </TouchableOpacity>
+      </View>
           </View>
         
       
@@ -450,7 +473,7 @@ router.navigate('src/menu/myProfile/MyProfile');
         cards={dogsShown}
         renderCard={(dog) => renderCard(dog)}
         onSwiped={(cardIndex) => console.log(`Swiped card at index: ${cardIndex}`)}
-        onSwipedAll={() => { console.log('All cards swiped!'); }}
+        onSwipedAll={() => heloo()} // קריאה לפונקציה
         backgroundColor={colors.purpleIsh}
       />
 
@@ -624,6 +647,19 @@ const styles = StyleSheet.create({
   filersText: {
     fontSize: 22,
     color:colors.darkBlue
+  },
+
+  endFilterButton: {
+    width: 70,
+    height: 35,
+    marginTop: 10,
+    alignSelf:'center',
+    backgroundColor:colors.purpleIsh
+  },
+  endFilterButtonText: {
+    fontSize: 18,
+    textAlign:'center',
+    color:colors.darkPurple
   },
  
 });

@@ -70,7 +70,7 @@ export const Login = () => {
   return (
     <View style={styles.container}>
 
-      {registered ? (
+   
 
         <View style={styles.innerContainer}>
 
@@ -119,14 +119,12 @@ export const Login = () => {
          {/* Register button: */}
           <View style={{flexDirection: hebrew? "row-reverse":"row", marginTop: spacing.lg, alignItems: 'center'}}>
             <Text style={styles.register}>{hebrew ? "לא רשומים עדיין לאפליקציה?" : "don't have an account yet?"}</Text>
-            <Pressable onPress={register} style={styles.registerButton}>
+            <Pressable onPress={moveToRegistration} style={styles.registerButton}>
               <Text style={styles.registerButtonText}> {hebrew ? "הירשמו!" : "Register here!"}</Text>
             </Pressable>
           </View>
         </View>
-      ) : (
-        {moveToRegistration}
-      )}
+ 
     </View>
   );
 };

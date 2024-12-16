@@ -1,5 +1,5 @@
 
-import React from 'react'
+import React, { useState, useEffect, useCallback } from 'react';
 import { View,ScrollView, Text, Image, StyleSheet,Pressable } from 'react-native'
 import { useRouter } from 'expo-router';
 
@@ -7,21 +7,40 @@ import littlePoxi from '../../../assets/images/poxi.jpeg';
 import bigPoxi from '../../../assets/images/bigpoxi.jpeg';
 import colors from '../utils/colors';
 
-
 export default function AboutPage() {
   const router = useRouter();
+  const [isNavigate,setIsNavigate]=useState(false)
 
-  const returnToMainPaige = () => {
-    router.navigate('swipepage/SwipePage');
-  }
-
+  const returnToMainPaige = useCallback( () => {
+     if (isNavigate) return
+     try {
+       setIsNavigate(true)
+       router.replace('/swipepage/SwipePage');
+       router.push({
+         pathname: '/swipepage/SwipePage',
+         params: {
+           reset:true
+         }
+       })
+     } catch (error) {
+       console.log(error)
+     } finally {
+       setTimeout(() => {
+         setIsNavigate(false)
+       },500)
+     }
+      
+  
+     
+   },[isNavigate])
+ 
   return (
     <ScrollView style={styles.container}>
       
-      <Pressable
-          onPress={returnToMainPaige} >
-          <Text style={styles.X}> X חזור </Text>
-        </Pressable>
+     < Pressable
+              onPress={returnToMainPaige}  disabled={isNavigate}>
+              <Text style={styles.X} > X חזור </Text>
+            </Pressable>
           
 
       <Text style={styles.title} >אודות:</Text>

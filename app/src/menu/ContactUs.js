@@ -1,10 +1,11 @@
-import { useState } from "react";
 import { View, ScrollView, Image, Text,Button, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import axios from "axios";
 import { useRouter } from 'expo-router';
 import { ServerIP } from "@/constants/Network";
 import { useLocalSearchParams } from "expo-router";
+import React, { useState, useEffect, useCallback } from 'react';
+import SafePressable from '../../../components/common/SafePressable';
 
 import colors from '../utils/colors';
 
@@ -14,19 +15,39 @@ export default function ContactUs() {
     const [message,setMessage] = useState("")    
     const { user } = useAuth()
     const router = useRouter();
+  const [isNavigate,setIsNavigate]=useState(false)
 
-
-    const returnToHomePage = () => {
-        router.navigate('swipepage/SwipePage');
-      }
+ const returnToMainPage = useCallback( () => {
+     if (isNavigate) return
+     try {
+       setIsNavigate(true)
+       router.replace('/swipepage/SwipePage');
+       router.push({
+         pathname: '/swipepage/SwipePage',
+         params: {
+           reset:true
+         }
+       })
+     } catch (error) {
+       console.log(error)
+     } finally {
+       setTimeout(() => {
+         setIsNavigate(false)
+       },500)
+     }
+      
+  
+     
+   },[isNavigate])
 
 
 
     return <View style={styles.container}>
 
-<Pressable onPress={returnToHomePage}  >
-                <Text style={styles.X}> X חזור לדף הבית ללא שליחת ההודעה </Text>
-           </Pressable>
+< Pressable
+                onPress={returnToMainPage}  disabled={isNavigate}>
+                <Text style={styles.X} > X חזור </Text>
+              </Pressable>
         {/*         <Text style={styles.header}>Send message to {dogName}'s owner:</Text> */}
         <Text style={styles.header}>  צור קשר :</Text>
         <TextInput placeholder="כתוב כאן את ההודעה..." onChangeText={setMessage} style={styles.textInput} />

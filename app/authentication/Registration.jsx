@@ -347,6 +347,9 @@ export const Registration = ({ }) => {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: colors.purpleIsh,
+    paddingTop: spacing.lg,
+    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+    flex: 1
   },
   welcomeText: {
     fontSize: fontSizes.xxl,
@@ -387,7 +390,9 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
   },
   login: {
-     paddingTop: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom:200,
+
     fontSize: 13,
     color: colors.white
   },

@@ -1,22 +1,43 @@
 import { View,ScrollView, Text, Image, StyleSheet,Pressable } from 'react-native'
-import React from 'react'
+import React, { useState, useEffect, useCallback } from 'react';
 import colors from '../utils/colors';
 import { useRouter } from 'expo-router';
+import SafePressable from '../../../components/common/SafePressable';
 
 
 export default function TipsForAdoption() {
   const router = useRouter();
+  const [isNavigate,setIsNavigate]=useState(false)
 
-  const returnToMainPaige = () => {
-    router.navigate('swipepage/SwipePage');
-  }
+ const returnToMainPage = useCallback( () => {
+     if (isNavigate) return
+     try {
+       setIsNavigate(true)
+       router.replace('/swipepage/SwipePage');
+       router.push({
+         pathname: '/swipepage/SwipePage',
+         params: {
+           reset:true
+         }
+       })
+     } catch (error) {
+       console.log(error)
+     } finally {
+       setTimeout(() => {
+         setIsNavigate(false)
+       },500)
+     }
+      
+  
+     
+   },[isNavigate])
 
   return (
     <ScrollView style={styles.container}>
-<Pressable
-          onPress={returnToMainPaige} >
-          <Text style={styles.X}> X חזור </Text>
-        </Pressable>
+ < Pressable
+                onPress={returnToMainPage}  disabled={isNavigate}>
+                <Text style={styles.X} > X חזור </Text>
+              </Pressable>
       <Text style={styles.title} >טיפים לאימוץ כלב :</Text>
       <Text style={styles.text}  >
         תהליך אימוץ כלב יכול להיות מרגש אך גם מאתגר.
