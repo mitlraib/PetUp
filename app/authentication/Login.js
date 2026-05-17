@@ -1,21 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View, TextInput, StyleSheet,StatusBar,Platform, Image, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import axios from 'axios';
 
-
-import { colors } from '../src/utils/colors';
-import { spacing } from '../src/utils/sizes';
-import { fontSizes } from '../src/utils/sizes';
-import { storeData, storeString } from '../src/utils/storage';
+import { colors } from '@/src/utils/colors';
+import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { useTypography } from '@/src/context/TypographyContext';
+import { getApiErrorMessage } from '@/src/utils/apiError';
 
 import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
-import { useAuth } from '../src/context/AuthContext';
+import { useAuth } from '@/src/context/AuthContext';
 
 
 
 export const Login = () => {
+  const { textScale } = useTypography();
+  const styles = useMemo(() => createLoginStyles(textScale), [textScale]);
+  const textInputFontSize = useMemo(
+    () => Math.round(16 * textScale * 10) / 10,
+    [textScale],
+  );
+
   const [english, setEnglish] = useState(false);
   const [hebrew, setHebrew] = useState(true);
 
@@ -23,22 +28,48 @@ export const Login = () => {
   const [password, setPassword] = useState('');
 
   const [showPassword, setShowPassword] = useState(false);
-  const [registered, setRegistered] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const router = useRouter()
-  const {login, user} = useAuth()
+  const { login, user } = useAuth()
 
 
   useEffect(() => {
     if (user) {
-      router.navigate('/swipepage/SwipePage')
+      router.replace('/swipepage/SwipePage')
     }
   },[user])
 
   const handleLogin = async () => {
+    const email = mail.trim()
+    if (!email || !password) {
+      Alert.alert(
+        hebrew ? 'חסר מידע' : 'Missing information',
+        hebrew ? 'נא למלא אימייל וסיסמה.' : 'Please enter email and password.'
+      )
+      return
+    }
     try {
-      await login(mail,password)
+      setSubmitting(true)
+      const result = await login(email, password)
+      if (!result.ok) {
+        Alert.alert(
+          hebrew ? 'התחברות נכשלה' : 'Login failed',
+          getApiErrorMessage(result.error, hebrew)
+        )
+        return
+      }
+      Alert.alert(
+        hebrew ? 'התחברת בהצלחה' : 'Logged in successfully',
+        hebrew ? 'מעבירים אותך לאפליקציה…' : 'Taking you to the app…',
+        [{ text: hebrew ? 'אישור' : 'OK' }]
+      )
     } catch (error) {
-      console.error(error)
+      Alert.alert(
+        hebrew ? 'התחברות נכשלה' : 'Login failed',
+        getApiErrorMessage(error, hebrew)
+      )
+    } finally {
+      setSubmitting(false)
     }
   };
 
@@ -63,10 +94,6 @@ export const Login = () => {
     setEnglish(false);
   };
 
-  const register = () => {
-    setRegistered(!registered);
-  };
-
   return (
     <View style={styles.container}>
 
@@ -87,7 +114,10 @@ export const Login = () => {
 
           {/* Mail */}
           <TextInput
-            style={[styles.textInput, { textAlign: hebrew? "right" :"left"}]}
+            style={[
+              styles.textInput,
+              { textAlign: hebrew ? 'right' : 'left', fontSize: textInputFontSize },
+            ]}
             onChangeText={setMail}
             placeholder={hebrew ? ":אימייל" : "mail:"}
             value={mail}
@@ -97,7 +127,10 @@ export const Login = () => {
           {/* Password: */}
           <View style={{ flexDirection: 'row', paddingLeft: 25 }}>
          <TextInput
-              style={[styles.textInput, { textAlign: hebrew? "right" :"left"}]}
+              style={[
+                styles.textInput,
+                { textAlign: hebrew ? 'right' : 'left', fontSize: textInputFontSize },
+              ]}
               onChangeText={setPassword}
               placeholder={hebrew ? ":סיסמה" : "password:"}
               secureTextEntry={!showPassword}
@@ -111,8 +144,14 @@ export const Login = () => {
 
           {/* Login button: */}
 
-          <Pressable onPress={handleLogin} style={styles.button}>
-            <Text style={styles.buttonText}>{hebrew ? "התחבר" : "Login"}</Text>
+          <Pressable
+            onPress={handleLogin}
+            disabled={submitting}
+            style={[styles.button, submitting && { opacity: 0.65 }]}
+          >
+            <Text style={styles.buttonText}>
+              {submitting ? (hebrew ? 'מתחברת…' : 'Signing in…') : (hebrew ? 'התחבר' : 'Login')}
+            </Text>
           </Pressable>
 
           
@@ -129,7 +168,11 @@ export const Login = () => {
   );
 };
 
-const styles = StyleSheet.create({
+function createLoginStyles(textScale) {
+  const fs = buildScaledFontSizes(textScale);
+  const sz = (n) => Math.round(n * textScale * 10) / 10;
+
+  return StyleSheet.create({
   container: {
     flex: 1,
     paddingTop: spacing.lg,
@@ -150,7 +193,6 @@ const styles = StyleSheet.create({
     width: 320,
     height: 40,
     paddingHorizontal: 10,
-
   },
   passwordContainer: {
     flexDirection: 'row',
@@ -174,11 +216,11 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: colors.purple,
-    fontSize: 22,
+    fontSize: sz(22),
   },
   
   register: {
-    fontSize: fontSizes.md,
+    fontSize: fs.md,
     color: colors.white,
   },
   registerButton: {
@@ -186,13 +228,14 @@ const styles = StyleSheet.create({
   },
   registerButtonText: {
     color: colors.white,
-    fontSize: 14,
+    fontSize: sz(14),
   },
   welcomeText: {
-    fontSize: fontSizes.xxl,
+    fontSize: fs.xxl,
     marginBottom: spacing.lg,
     paddingTop: spacing.lg
   },
 });
+}
 
 export default Login;

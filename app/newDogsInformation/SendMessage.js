@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View, ScrollView, Image, Text,Button, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
-import { useAuth } from "../src/context/AuthContext";
+import { useAuth } from "@/src/context/AuthContext";
 import axios from "axios";
 import { useRouter } from 'expo-router';
-import { ServerIP } from "@/constants/Network";
-import colors from '../src/utils/colors';
+import { getApiBaseUrl } from "@/constants/Network";
+import colors from '@/src/utils/colors';
 
 export default function SendMessage() {
 
@@ -34,7 +34,7 @@ export default function SendMessage() {
             content
         }
         try {
-            const response = await axios.post(`http://${ServerIP}:5000/api/users/message`, body)
+            const response = await axios.post(`${getApiBaseUrl()}/api/users/message`, body)
             Alert.alert("message sent")
           } catch (error) {
             console.error(error)

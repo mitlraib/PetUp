@@ -1,6 +1,6 @@
 import { View,ScrollView, Text, Image, StyleSheet,Pressable } from 'react-native'
 import React, { useState, useEffect, useCallback } from 'react';
-import colors from '../utils/colors';
+import colors from '@/src/utils/colors';
 import { useRouter } from 'expo-router';
 import SafePressable from '../../../components/common/SafePressable';
 

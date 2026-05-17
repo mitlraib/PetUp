@@ -4,7 +4,7 @@ import {
     View, Image, Text, TextInput, StyleSheet, StatusBar, Platform,
     Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter,router } from 'expo-router';
-import colors from '../../src/utils/colors';
+import colors from '@/src/utils/colors';
 
 import SafePressable from '../../../components/common/SafePressable';
 

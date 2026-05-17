@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import {Text, View, StyleSheet, SafeAreaView,Platform, StatusBar, Button } from 'react-native';
 import Contacts from 'expo-constants';
-import { colors } from './src/utils/colors';
+import { colors } from '@/src/utils/colors';
 import { Login } from './authentication/Login';
 import { useRouter } from 'expo-router';
 import  ApplicationFormPage from './applicationForm/ApplicationFormPage'

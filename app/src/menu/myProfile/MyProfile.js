@@ -4,15 +4,13 @@ import {
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter,router } from 'expo-router';
+import { useRouter } from 'expo-router';
 
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '@/src/context/AuthContext'
 import ProfileImage from '../../../../assets/images/ProfileImage.jpg'; 
-import { ServerIP } from '../../../../constants/Network';
+import { getApiBaseUrl } from '../../../../constants/Network';
 import { uploadImage } from '@/firebase/storage';
-import colors from '../../utils/colors';
-import SafePressable from '../../../../components/common/SafePressable';
-
+import colors from '@/src/utils/colors';
 export default function MyProfile() {
   const {user,setUser, logout,token} = useAuth()
   const router = useRouter();
@@ -59,6 +57,7 @@ export default function MyProfile() {
       router.navigate('authentication/Login');
     } else {
       setImage(user.image)
+      setPickedImage(false)
     }
   },[user])
 
@@ -78,7 +77,7 @@ export default function MyProfile() {
     if (describeMeInput) {
       fields.aboutYou = describeMeInput
     }
-    if (image) { // if image was picked
+    if (pickedImage && image) { // upload image only when user picked a new one now
         // המרת התמונה ל-blob בעזרת fetch
         const response = await fetch(image);
         const blob = await response.blob();
@@ -86,9 +85,10 @@ export default function MyProfile() {
         fields.image = imageUrl
     }
     try {
-      const response = await axios.put(`http://${ServerIP}:5000/api/users/updateDetails`, fields)
+      const response = await axios.put(`${getApiBaseUrl()}/api/users/updateDetails`, fields)
       const userAfterUpdate = response.data.data
       setUser(userAfterUpdate)
+      Alert.alert("הפרטים עודכנו בהצלחה")
     } catch (e) {
       Alert.alert(e.message)
     }
@@ -107,6 +107,7 @@ export default function MyProfile() {
   
       if (!result.canceled) {
         setImage(result.assets[0].uri);
+        setPickedImage(true)
       }
     };
   
@@ -117,7 +118,7 @@ export default function MyProfile() {
   
 
   return (
-    <ScrollView>
+    <ScrollView contentContainerStyle={styles.scrollContent}>
        < Pressable
           onPress={returnToMainPage}  disabled={isNavigate}>
           <Text style={styles.X} > X חזור </Text>
@@ -219,7 +220,7 @@ export default function MyProfile() {
       
 
           <Pressable
-      //onPress={ }
+      onPress={() => router.navigate('src/menu/DislikedDogsHistory')}
       >
           <Text style={styles.menuHeader} >הסטורית כלבים שלא אהבתי  </Text>
           </Pressable>
@@ -240,15 +241,20 @@ const styles = StyleSheet.create({
     paddingTop: 15,
     marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+    alignItems: 'stretch',
+  },
 
   X: {
   fontSize: 14,
-  textAlign: 'left',
+  textAlign: 'right',
   color: colors.darkPurple,
     paddingTop: 70,
-  paddingLeft: 40,
+  paddingRight: 8,
   zIndex: 6,
-
+  width: '100%',
 },
 
   profileImage: {
@@ -263,8 +269,9 @@ const styles = StyleSheet.create({
     color: "black",
     paddingTop:60,
     padding: 40,
-    alignSelf:'center'
-
+    alignSelf:'stretch',
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   image: {
     width: 200,
@@ -281,21 +288,26 @@ const styles = StyleSheet.create({
     color: "black",
     marginTop:40,
     backgroundColor:colors.lightBlue,
-    padding: 5
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    width: '100%',
+    alignSelf: 'stretch',
   },
   saveDataStyle: {
     fontSize: 18,
     textAlign: 'center',
-    width: 100,
+    minWidth: 140,
     borderRadius: 15,
-    alignSelf:'center',
+    alignSelf: 'flex-end',
     borderColor: "black",
     borderWidth:2,
     marginTop: 40,
     marginBottom:40,
     backgroundColor:colors.lightBlue,
-    padding: 5
-    
+    paddingVertical: 10,
+    paddingHorizontal: 16,
   },
   textInput: {
     borderColor: colors.text,
@@ -315,6 +327,10 @@ const styles = StyleSheet.create({
     marginTop:12,
     fontSize: 16,
     backgroundColor: 'white',
-
+    textAlign: 'right',
+    textAlignVertical: 'top',
+    writingDirection: 'rtl',
+    width: '100%',
+    alignSelf: 'stretch',
   },
 })

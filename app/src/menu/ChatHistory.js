@@ -1,16 +1,16 @@
 import {
   View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable,
-  Alert, TouchableOpacity, ScrollView, ImageBackground, DevToolsSettingsManager
+  Alert, TouchableOpacity, ScrollView, ImageBackground
 } from 'react-native';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'expo-router';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '@/src/context/AuthContext';
 import SafePressable from '../../../components/common/SafePressable';
 
-import colors from '../utils/colors';
+import colors from '@/src/utils/colors';
 
 import axios from 'axios';
-import { ServerIP } from "@/constants/Network"
+import { getApiBaseUrl } from "@/constants/Network"
 
 export default function ChatHistory() {
   const { width, height } = Dimensions.get('window');
@@ -49,9 +49,10 @@ export default function ChatHistory() {
 useEffect(() => {
   const fetchMessage = async () => {
     try {
-      const response = await axios.get(`http://${ServerIP}:5000/api/users/messages`)
-      setMessages(response.data.data)
-      setMessagesCopy(response.data.data)
+      const response = await axios.get(`${getApiBaseUrl()}/api/users/messages`)
+      const list = Array.isArray(response.data?.data) ? response.data.data : []
+      setMessages(list)
+      setMessagesCopy(list)
   } catch (error) {
     console.error(error)
     }
@@ -73,17 +74,16 @@ useEffect(() => {
       
       <Text style={styles.header}>הודעות:</Text>
 
-
-        {messages? (
+        {messages.length > 0 ? (
           messages.map((message, index) => (
-            <View key={index} style={styles.message}>
-              <Text style={styles.tagsContainerText}>❤️מאת: {message.sender.firstName} ❤️</Text>
+            <View key={message._id || index} style={styles.message}>
+              <Text style={styles.tagsContainerText}>❤️מאת: {message.sender?.firstName ?? '—'} ❤️</Text>
               <Text style={styles.tagsContainerText}>תוכן: {message.content}</Text>
               <Text style={styles.tagsContainerText}>תאריך: {new Date(message.date ?? new Date().getTime()).toLocaleDateString()}</Text>
             </View>
           ))
         ) : (
-          <Text style={styles.tagsContainerText}>אין לך הודעות</Text>
+          <Text style={styles.emptyMessages}>אין כרגע הודעות. כשתתקב הודעה — היא תופיע כאן.</Text>
         )}
     </ScrollView>
   )
@@ -130,5 +130,12 @@ const styles = StyleSheet.create({
     marginTop: 40,
     fontWeight:'bold',
     padding: 5
+  },
+  emptyMessages: {
+    fontSize: 18,
+    color: '#444',
+    textAlign: 'center',
+    padding: 24,
+    marginTop: 20,
   }
 })

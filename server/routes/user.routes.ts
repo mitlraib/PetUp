@@ -81,9 +81,10 @@ router.put("/updateDetails", authMiddleware, async (req, res) => {
     try {
         const userId = (req as any).user._id
         const userAfterUpdate = await UserModel
-                                        .findByIdAndUpdate(userId, req.body, { returnOriginal: false })
+                                        .findByIdAndUpdate(userId, req.body, { new: true })
                                         .populate("likes")
                                         .populate("dogs")
+                                        .populate("dislikes")
          res.status(201).json({
             data: userAfterUpdate,
             error: null,
@@ -102,7 +103,7 @@ router.put("/updateDetails", authMiddleware, async (req, res) => {
 router.get("/user/:uid", async (req, res) => {
     try {
         const uid = req.params.uid
-        const user = await UserModel.findById(uid).populate("dogs").populate("likes"); // שליפת כל ההודעות
+        const user = await UserModel.findById(uid).populate("dogs").populate("likes").populate("dislikes"); // שליפת כל ההודעות
         console.log(user)
         res.status(200).json({
           data: user,
@@ -148,7 +149,7 @@ router.post("/register", async (req, res) => {
         })
     } 
     catch (e: any) {
-         res.status(201).json({
+         res.status(400).json({
             data: null,
             error: e.message,
             status: 400
@@ -161,7 +162,7 @@ router.get("/me", authMiddleware, async (req, res) => {
     try {
         
         const userId = (req as any).user._id
-        const user = await UserModel.findById(userId).populate("dogs").populate("likes")
+        const user = await UserModel.findById(userId).populate("dogs").populate("likes").populate("dislikes")
         res.status(200).json({
             data: user,
             status: 200,

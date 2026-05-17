@@ -1,13 +1,11 @@
 import { View, ScrollView, Image, Text,Button, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
-import { useAuth } from '../../src/context/AuthContext';
-import axios from "axios";
+import { useAuth } from '@/src/context/AuthContext';
 import { useRouter } from 'expo-router';
-import { ServerIP } from "@/constants/Network";
 import { useLocalSearchParams } from "expo-router";
 import React, { useState, useEffect, useCallback } from 'react';
 import SafePressable from '../../../components/common/SafePressable';
 
-import colors from '../utils/colors';
+import colors from '@/src/utils/colors';
 
 export default function ContactUs() {
 

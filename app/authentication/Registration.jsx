@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Text, View,ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import axios from 'axios';
 
-import { colors } from '../src/utils/colors';
-import { fontSizes, spacing } from '../src/utils/sizes';
-import { Login } from './Login';
+import { colors } from '@/src/utils/colors';
+import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { useTypography } from '@/src/context/TypographyContext';
+import { getApiErrorMessage } from '@/src/utils/apiError';
 import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
-import { useAuth } from '../src/context/AuthContext';
+import { useAuth } from '@/src/context/AuthContext';
 
 
 export const Registration = ({ }) => {
@@ -29,12 +29,13 @@ export const Registration = ({ }) => {
   const [telMessage, setTelMessage] = useState('');
 
 
-  const [login, setLogin] = useState(false);
-  const [registered, setRegistered] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const router = useRouter();
-  const {register: _register, user} = useAuth()
+  const { register: _register, user } = useAuth();
+  const { textScale } = useTypography();
+  const styles = useMemo(() => createRegistrationStyles(textScale), [textScale]);
 
   const toggleShowPassword = () => {
     setShowPassword(!showPassword);
@@ -103,7 +104,7 @@ export const Registration = ({ }) => {
       if (password.length > 30) {
         { hebrew ? (setPasswordMessage('אופסס.. הסתחררנו... לסיסמה שלך יש יותר מדי ספרות...')) :
           (setPasswordMessage('Your password is too long!'))}
-    }
+      }
     }
     
     
@@ -138,40 +139,57 @@ export const Registration = ({ }) => {
   }
 
   const register = async (e) => {
-    e.preventDefault()
-  
-    console.log(validateFields())
-    if (validateFields()) {
-    if (!registered) {
-      setRegistered(true);
+    if (typeof e?.preventDefault === 'function') {
+      e.preventDefault()
     }
-   
-    try {
-      await _register({
-        firstName,
-        lastName,
-        password,
-        email:mail,
-        tel,
-        experience,
-        aboutYou
-      })
-      setRegistered(true)
+
+    const isValid = validateFields()
+    if (isValid) {
+      try {
+        setSubmitting(true)
+        const result = await _register({
+          firstName,
+          lastName,
+          password,
+          email: mail,
+          tel,
+          experience,
+          aboutYou
+        })
+        if (!result.ok) {
+          Alert.alert(
+            hebrew ? 'הרשמה נכשלה' : 'Registration failed',
+            getApiErrorMessage(result.error, hebrew)
+          )
+          return
+        }
+        Alert.alert(
+          hebrew ? 'נרשמת בהצלחה' : 'Registration successful',
+          hebrew
+            ? 'עכשיו אפשר להתחבר עם האימייל והסיסמה.'
+            : 'You can now sign in with your email and password.',
+          [
+            {
+              text: hebrew ? 'מעבר לכניסה' : 'Go to login',
+              onPress: () => router.replace('/authentication/Login')
+            }
+          ]
+        )
+      } catch (error) {
+        Alert.alert(
+          hebrew ? 'הרשמה נכשלה' : 'Registration failed',
+          getApiErrorMessage(error, hebrew)
+        )
+      } finally {
+        setSubmitting(false)
+      }
+    } else {
       Alert.alert(
-        hebrew ?"הצלחה":"Success"
+        hebrew ? 'שגיאה בטופס' : 'Form error',
+        hebrew
+          ? 'נא לתקן את השדות המסומנים למטה.'
+          : 'Please fix the fields marked below.'
       )
-    } catch (error) {
-      console.error(error)
-    }
-
-    setLogin(true);
-    }
-
-    else {
-      alert("nooo!");
-
-      errorMessagesFields();
-
     }
   };
 
@@ -179,10 +197,9 @@ export const Registration = ({ }) => {
 
 
   return (
-    <ScrollView >
+    <ScrollView keyboardShouldPersistTaps="handled">
 
     <View style={styles.container} >
-      {!login ? (
         <>
 
           <View style={{ flexDirection: 'row-reverse',  paddingRight: 15 }}>
@@ -313,10 +330,11 @@ export const Registration = ({ }) => {
             <View style={{ paddingLeft: hebrew? 150 : 100 }}>
               <Pressable
                 onPress={register}
-                  style={[styles.button, { width: hebrew? 75 :85}]}
+                disabled={submitting}
+                  style={[styles.button, { width: hebrew? 75 :85}, submitting && { opacity: 0.6 }]}
               >
                 <Text style={styles.registerText}
-                > {hebrew ? "הרשם!" : "Register!"} </Text>
+                > {submitting ? (hebrew ? 'שולחת...' : 'Sending...') : (hebrew ? "הרשם!" : "Register!")} </Text>
               </Pressable>
             </View>
 
@@ -333,18 +351,17 @@ export const Registration = ({ }) => {
             </View>
           
         </>
-      ) : (
-        <View>
-        {moveToLoginPage}
-        </View>
-      )}
       </View>
       </ScrollView>
 
   );
 };
 
-const styles = StyleSheet.create({
+function createRegistrationStyles(textScale) {
+  const fs = buildScaledFontSizes(textScale);
+  const sz = (n) => Math.round(n * textScale * 10) / 10;
+
+  return StyleSheet.create({
   container: {
     backgroundColor: colors.purpleIsh,
     paddingTop: spacing.lg,
@@ -352,14 +369,14 @@ const styles = StyleSheet.create({
     flex: 1
   },
   welcomeText: {
-    fontSize: fontSizes.xxl,
+    fontSize: fs.xxl,
     textAlign: 'center',
     marginBottom: 25
   },
   textInput: {
     marginTop: spacing.sm,
     width: 200,
-    fontSize: 12,
+    fontSize: sz(12),
     textAlign: 'right',
     borderColor: 'black',
     borderWidth: 1,
@@ -369,13 +386,12 @@ const styles = StyleSheet.create({
   },
   textInput_wrapper: {
     marginTop: spacing.sm,
-    fontSize: 12,
     alignItems:'center'
   },
   password: {
     marginTop: spacing.md,
       width: 200,
-      fontSize: 12,
+      fontSize: sz(12),
     textAlign: 'right',
       borderColor: 'black',
       borderWidth: 1,
@@ -384,7 +400,7 @@ const styles = StyleSheet.create({
   marginLeft:30
   },
   messageText: {
-    fontSize: 12,
+    fontSize: sz(12),
     color: 'red',
     textAlign: 'right',
     flexWrap: 'nowrap',
@@ -393,12 +409,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom:200,
 
-    fontSize: 13,
+    fontSize: sz(13),
     color: colors.white
   },
   registerText: {
     color: "purple",
-    fontSize: 17,
+    fontSize: sz(17),
     textAlign: 'center' 
   },
   button: {
@@ -411,5 +427,6 @@ const styles = StyleSheet.create({
  
  
 });
+}
 
 export default Registration;

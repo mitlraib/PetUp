@@ -4,11 +4,8 @@ import {
 import React, { useState, useEffect,useCallback } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { useRouter } from 'expo-router';
-import { useAuth } from '../context/AuthContext';
-import colors from '../utils/colors';
-import { ServerIP } from "@/constants/Network";
-import axios from 'axios';
-import { v4 } from 'uuid';
+import { useAuth } from '@/src/context/AuthContext';
+import colors from '@/src/utils/colors';
 import SafePressable from '../../../components/common/SafePressable';
 
 
@@ -50,6 +47,13 @@ export default function MyLikedDogs() {
     router.navigate({ pathname: 'newDogsInformation/NewDogsInformation', params: { id } });
   };
 
+  const likedDogs = (user?.likes || [])
+    .map((liked) => {
+      if (liked && typeof liked === 'object') return liked
+      return { _id: String(liked), name: 'כלב' }
+    })
+    .filter((liked) => liked?._id)
+
   useEffect(() => {
     if (!user) {
       router.navigate('authentication/Login');
@@ -68,12 +72,12 @@ export default function MyLikedDogs() {
         </View>
 
 
-        {(user && user.likes && user.likes.length) ? (
+        {(likedDogs.length > 0) ? (
           <View>
             <Text style={styles.name}>{"שלום, " + user?.firstName + " !"}</Text>
             <Text style={styles.name}>{"הנה כל הכלבים שסימנת בלייק : "}</Text>
-            {React.Children.toArray(user.likes.map(liked =>
-              <Pressable onPress={() => whenDogClicked(liked._id)}>
+            {React.Children.toArray(likedDogs.map(liked =>
+              <Pressable key={liked._id} onPress={() => whenDogClicked(liked._id)}>
               <Text style={styles.menuHeader}>{liked?.name + " 💗"}</Text>
             </Pressable>))}
           </View>

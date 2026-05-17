@@ -1,17 +1,14 @@
 
 //ApplicationFormPage.js
-import colors from '@/app/src/utils/colors';
+import colors from '@/src/utils/colors';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground, KeyboardAvoidingView, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { v4 } from 'uuid';
-import * as FileSystem from 'expo-file-system'
 import axios from 'axios';
-import { ServerIP } from '@/constants/Network';
-import { uploadImage } from '@/firebase/storage';
-import { useDogs } from '../swipepage/DogContext';
-import SafePressable from '../../components/common/SafePressable';
+import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
+import { useDogs } from '@/src/context/DogContext';
+import { getApiErrorMessage } from '@/src/utils/apiError';
 
 export const ApplicationFormPage = () => {
 
@@ -22,9 +19,8 @@ export const ApplicationFormPage = () => {
   const [ageInNumbers, setAgeInNumbers] = useState("");
   const [location, setLocation] = useState("");
 
-  // כפתור נלחץ 
+  // כפתור נשלח כרגע
   const [buttonSendClicked, setButtonSendClicked] = useState(false);
-  const [buttonSendValid, setButtonSendValid] = useState(false);
 
 
   // מצבי צ'קבוקסים
@@ -139,7 +135,7 @@ export const ApplicationFormPage = () => {
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
@@ -159,99 +155,65 @@ export const ApplicationFormPage = () => {
 
 
   
-  const handleSend = () => {
+  const handleSend = async () => {
+    if (buttonSendClicked) return;
 
-    if (buttonSendClicked) return;  // אם הכפתור כבר נלחץ, אין לבצע שוב את השליחה
+    const hasSex = femaleChecked || maleChecked
+    const hasBreeds = selectedBreeds.length > 0
+    const hasTrain = trainedChecked || untrainedChecked
+    const hasVacc = vaccinatedChecked || notVaccinatedChecked
+    const hasSter = spayedChecked || notSpayedChecked
+    const hasSize = largeChecked || mediumChecked || smallChecked
+    const hasHome = houseChecked || gardenChecked
+    const hasPotty = needsChecked || noNeedsChecked
+    const hasHypo = hypoallergenicChecked || notHypoallergenicChecked
+    const hasAgeUnit = yearsChecked || monthsChecked
+    const hasImage = imageUri != null
 
-    if (!buttonSendValid) {
-      if ((!femaleChecked) && (!maleChecked)) {
-        setSexCheckedUnfil("נא למלא את מין הכלב   ")
-      }
+    setSexCheckedUnfil(hasSex ? "" : "נא למלא את מין הכלב   ")
+    setDogNameUnfil(dogName ? "" : "נא למלא את שם הכלב")
+    setBreedsUnfil(hasBreeds ? "" : "נא למלא את גזע הכלב")
+    setTrainedCheckedUnfil(hasTrain ? "" : "נא למלא את רמת אילוף הכלב")
+    setVaccinatedCheckedUnfil(hasVacc ? "" : "נא למלא את רמת חיסון הכלב")
+    setSpayedCheckedUnfil(hasSter ? "" : "נא למלא את רמת סירוס הכלב")
+    setSizeCheckedUnfil(hasSize ? "" : "נא למלא את גודל הכלב")
+    setHouseCheckedUnfil(hasHome ? "" : "נא למלא את הרגלי הכלב")
+    setNeedsCheckedUnfil(hasPotty ? "" : "נא למלא את חינוך  הכלב")
+    setHypoallergenicCheckedUnfil(hasHypo ? "" : "נא למלא האם הכלב היפואלרגני")
+    setAgeInNumbersUnfil(ageInNumbers ? "" : "נא למלא את גיל הכלב")
+    setMonthsCheckedUnfil(hasAgeUnit ? "" : "נא למלא את חודשי  הכלב")
+    setDescriptionUnfil(description ? "" : "נא למלא את תיאור הכלב")
+    setLocationUnfil(location ? "" : "נא למלא את מיקום הכלב")
+    setContactNameUnfil(contactName ? "" : "נא למלא את שם איש הקשר  ")
+    setContactPhoneNumberUnfil(contactPhoneNumber ? "" : "נא למלא את מספר הטלפון של איש הקשר ")
+    setImageUnfil(hasImage ? "" : "נא לעלות את תמונת הכלב")
 
-       if ((dogName == "")) {
-        setDogNameUnfil("נא למלא את שם הכלב")
-      }
+    const isValid = hasSex && dogName && hasBreeds && hasTrain && hasVacc && hasSter && hasSize && hasHome && hasPotty &&
+      hasHypo && ageInNumbers && hasAgeUnit && description && location && contactName && contactPhoneNumber && hasImage
+    if (!isValid) return
 
-       if ((selectedBreeds.length === 0)) {
-        setBreedsUnfil("נא למלא את גזע הכלב")
-      }
+    setButtonSendClicked(true)
+    const didSave = await insertDogInfo()
+    setButtonSendClicked(false)
+    if (!didSave) return
 
-       if ((!trainedChecked) && (!untrainedChecked)) {
-        setTrainedCheckedUnfil("נא למלא את רמת אילוף הכלב")
-      }
-
-       if ((!vaccinatedChecked) && (!notVaccinatedChecked)) {
-        setVaccinatedCheckedUnfil("נא למלא את רמת חיסון הכלב")
-      }
-
-       if ((!spayedChecked) && (!notSpayedChecked)) {
-        setSpayedCheckedUnfil("נא למלא את רמת סירוס הכלב")
-      }
-
-       if ((!largeChecked) && (!mediumChecked) && (!smallChecked)) {
-        setSizeCheckedUnfil("נא למלא את גודל הכלב")
-      }
-
-       if ((!houseChecked) && (!gardenChecked)) {
-        setHouseCheckedUnfil("נא למלא את הרגלי הכלב")
-      }
-       if ((!needsChecked) && (!noNeedsChecked)) {
-        setNeedsCheckedUnfil("נא למלא את חינוך  הכלב")
-      }
-       if ((!hypoallergenicChecked) && (!notHypoallergenicChecked)) {
-        setHypoallergenicCheckedUnfil("נא למלא האם הכלב היפואלרגני")
-      }
-
-       if (!ageInNumbers) {
-        setAgeInNumbersUnfil("נא למלא את גיל הכלב")
-      }
-       if ((!yearsChecked) && (!monthsChecked)) {
-        setMonthsCheckedUnfil("נא למלא את חודשי  הכלב")
-      }
-       if (description == "") {
-        setDescriptionUnfil("נא למלא את תיאור הכלב")
-      }
-       if (location == "") {
-        setLocationUnfil("נא למלא את מיקום הכלב")
-      }
-
-
-       if (contactName == "") {
-        setContactNameUnfil("נא למלא את שם איש הקשר  ")
-      }
-
-       if (!contactPhoneNumber) {
-        setContactPhoneNumberUnfil("נא למלא את מספר הטלפון של איש הקשר ")
-      }
-
-       if (imageUri == null) {
-        setImageUnfil("נא לעלות את תמונת הכלב")
-      }
-      else { setButtonSendValid(true) }
-
-    }
-
-    else {
-   
-   
-      insertDogInfo();
-
-      setDogName(""); setDescription(""); setAgeInNumbers("");
-      setLocation(""); setButtonSendClicked(false); setButtonSendValid(false);
-      setMaleChecked(false); setFemaleChecked(false); setHouseChecked(false); setGardenChecked(false);
-      setTrainedChecked(false); setUntrainedChecked(false); setVaccinatedChecked(false);
-      setNotVaccinatedChecked(false); setNeedsChecked(false); setNoNeedsChecked(false);
-      setLargeChecked(false); setMediumChecked(false); setSmallChecked(false);
-      setSpayedChecked(false); setNotSpayedChecked(false); setMonthsChecked(false);
-      setYearsChecked(false); setContactName(""); setContactPhoneNumber("");
-      setSelectedBreeds([]); setImageUri(null); setHypoallergenicChecked(false); setNotHypoallergenicChecked(false)
-      setDogNameUnfil(""); setDescriptionUnfil("");
-      setAgeInNumbersUnfil(""); setLocationUnfil(""); setSexCheckedUnfil("");
-      setHouseCheckedUnfil(""); setTrainedCheckedUnfil(""); setVaccinatedCheckedUnfil("");
-      setNeedsCheckedUnfil(""); setSizeCheckedUnfil(""); setSpayedCheckedUnfil(""); setHypoallergenicCheckedUnfil("")
-      setMonthsCheckedUnfil(""); setContactNameUnfil(""); setContactPhoneNumberUnfil("");
-      setBreedsUnfil(""); setImageUnfil(""); setDescriptionCharectersCounter(0)
-    }
+    setDogName(""); setDescription(""); setAgeInNumbers("");
+    setLocation("");
+    setMaleChecked(false); setFemaleChecked(false); setHouseChecked(false); setGardenChecked(false);
+    setTrainedChecked(false); setUntrainedChecked(false); setVaccinatedChecked(false);
+    setNotVaccinatedChecked(false); setNeedsChecked(false); setNoNeedsChecked(false);
+    setLargeChecked(false); setMediumChecked(false); setSmallChecked(false);
+    setSpayedChecked(false); setNotSpayedChecked(false); setMonthsChecked(false);
+    setYearsChecked(false); setContactName(""); setContactPhoneNumber("");
+    setSelectedBreeds([]); setImageUri(null); setHypoallergenicChecked(false); setNotHypoallergenicChecked(false)
+    setDogNameUnfil(""); setDescriptionUnfil("");
+    setAgeInNumbersUnfil(""); setLocationUnfil(""); setSexCheckedUnfil("");
+    setHouseCheckedUnfil(""); setTrainedCheckedUnfil(""); setVaccinatedCheckedUnfil("");
+    setNeedsCheckedUnfil(""); setSizeCheckedUnfil(""); setSpayedCheckedUnfil(""); setHypoallergenicCheckedUnfil("")
+    setMonthsCheckedUnfil(""); setContactNameUnfil(""); setContactPhoneNumberUnfil("");
+    setBreedsUnfil(""); setImageUnfil(""); setDescriptionCharectersCounter(0)
+    setSelectedTraits([])
+    setDescriptionTraits('')
   };
 
 
@@ -271,17 +233,34 @@ export const ApplicationFormPage = () => {
       if (smallChecked) {
         size =  "small"
       }
-        // המרת התמונה ל-blob בעזרת fetch
-      const response = await fetch(imageUri);
-      const blob = await response.blob();
-      console.log("Sending")
-      const imageUrl = await uploadImage(blob, "dogImage" + (Math.random() * 300000).toFixed(3))
-      console.log("Sending2")
+      const formData = new FormData()
+      const fileName = imageUri.split('/').pop() || `dog-${Date.now()}.jpg`
+      const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : 'jpg'
+      const mimeType = ext === 'png' ? 'image/png' : 'image/jpeg'
+      formData.append('file', {
+        uri: imageUri,
+        name: fileName,
+        type: mimeType,
+      })
+      console.log("Uploading image to local server")
+      const uploadRes = await axios.post(`${getApiBaseUrl()}/api/upload`, formData, {
+        timeout: 30000,
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      const imageUrl = resolveApiAssetUrl(uploadRes?.data?.data)
+      if (!imageUrl) {
+        throw new Error('Image upload returned empty URL')
+      }
     
+      const traitsLine = selectedTraits.length
+        ? `\n\nתכונות: ${selectedTraits.join(', ')}`
+        : ''
+      const fullDescription = `${(description || '').trim()}${traitsLine}`.trim()
+
       const body = {
         name: dogName,
         location,
-        description,
+        description: fullDescription,
         age: ageInNumbers,
         male: maleChecked,
         indoor: houseChecked,
@@ -293,19 +272,23 @@ export const ApplicationFormPage = () => {
         puppy: monthsChecked,
         breed: selectedBreeds,
         size,
-        image: imageUrl.replace("localhost", ServerIP).replace("127.0.0.1",ServerIP ),
+        image: imageUrl,
         contactName,
         contactTel: contactPhoneNumber,
       }
-      const resposnt = await axios.post(`http://${ServerIP}:5000/api/dog/dog`, body)
-      if (resposnt.status === 201) {
-        setDogs([...dogs, resposnt.data.data.newDog])
+      const apiResponse = await axios.post(`${getApiBaseUrl()}/api/dog/dog`, body)
+      if (apiResponse.status === 201) {
+        setDogs([...dogs, apiResponse.data.data.newDog])
         Alert.alert("פרטי הכלב נשמרו בהצלחה")
         router.navigate('swipepage/SwipePage');
-      } else { console.log("Unknown error ocurred"); console.log(resposnt.data); }
+      } else { console.log("Unknown error ocurred"); console.log(apiResponse.data); }
+      return true
 
     } catch (error) {
-      console.log(error.response.status)
+      const status = error?.response?.status
+      console.log('[insertDogInfo] failed', status, error?.message)
+      Alert.alert('שליחה נכשלה', getApiErrorMessage(error))
+      return false
     }
 
   };
@@ -343,7 +326,17 @@ export const ApplicationFormPage = () => {
       source={{ uri: 'https://marketplace.canva.com/EAFKY9-Frd0/1/0/900w/canva-purple-cute-dog%27s-paw-and-bone-seamless-phone-wallpaper-U_g_N0rsOTw.jpg' }}
       style={styles.backgroundImage}
     >
-      <ScrollView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoid}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+      >
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
 
       < Pressable
           onPress={returnToMainPage}  disabled={isNavigate}>
@@ -610,10 +603,15 @@ export const ApplicationFormPage = () => {
           style={[styles.textInput, { height: 120 ,marginBottom:-40}]}
           onChangeText={setDescription}
           placeholder=" ספרו לנו על הכלב\ה שלכם: (ב 500 תוים בלבד) "
-          value={description + (" "  + (descriptionTraits ?? ""))}
+          value={description}
           maxLength={500}
           multiline={true}
         />
+        {selectedTraits.length > 0 ? (
+          <Text style={styles.traitsPreview}>
+            תכונות שנבחרו: {selectedTraits.join(', ')}
+          </Text>
+        ) : null}
         <Text style={styles.warningText}>{descriptionUnfil}</Text>
 
         <View style={{ flexDirection: "row-reverse", flexWrap: 'wrap', paddingBottom:70 }}>
@@ -629,7 +627,10 @@ export const ApplicationFormPage = () => {
           }}
         >
           <View
-            style={styles.traitsStyle}
+            style={[
+              styles.traitsStyle,
+              selectedTraits.includes(trait) && styles.traitsStyleSelected,
+            ]}
           />
           <Text style={{paddingRight:15}}>{trait}</Text>
         </TouchableOpacity>
@@ -675,14 +676,22 @@ export const ApplicationFormPage = () => {
 
 
       </ScrollView>
+      </KeyboardAvoidingView>
     </ImageBackground>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  keyboardAvoid: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
     padding: 15,
-    paddingTop:50
+    paddingTop: 50,
+    paddingBottom: 320,
   },
   backgroundImage: {
     flex: 1,
@@ -780,7 +789,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     alignSelf: 'center',
-    marginBottom: 90,
+    marginBottom: 24,
   },
   submitButtonText: {
     color: colors.purpleIsh,
@@ -824,6 +833,17 @@ const styles = StyleSheet.create({
       borderColor: 'black',
       marginRight: 5,
       marginLeft:15,
+  },
+  traitsStyleSelected: {
+    backgroundColor: colors.darkPurple,
+  },
+  traitsPreview: {
+    fontSize: 15,
+    color: colors.darkPurple,
+    textAlign: 'right',
+    marginTop: 8,
+    marginBottom: 8,
+    paddingHorizontal: 4,
   },
 });
 

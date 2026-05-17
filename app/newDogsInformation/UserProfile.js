@@ -4,11 +4,11 @@ import {
 import React, { useState, useEffect } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useAuth } from '../src/context/AuthContext';
-import colors from '../src/utils/colors';
+import { useAuth } from '@/src/context/AuthContext';
+import colors from '@/src/utils/colors';
 import ProfileImage from '../../assets/images/ProfileImage.jpg'; 
 import axios from 'axios';
-import {ServerIP} from '../../constants/Network'
+import { getApiBaseUrl } from '../../constants/Network'
 
 export default function UserProfile() {
   const { userId } = useLocalSearchParams()
@@ -23,7 +23,7 @@ export default function UserProfile() {
     if (userId) {
       const fetchUser = async () => {
         try {
-          const response = await axios.get(`http://${ServerIP}:5000/api/users/user/${userId}`)
+          const response = await axios.get(`${getApiBaseUrl()}/api/users/user/${userId}`)
           const u = response.data.data
           setUserOther(u)
         } catch (E) {

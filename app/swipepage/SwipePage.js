@@ -10,28 +10,31 @@ import {
 import { useRouter } from  'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper
-import axios from 'axios';
-import {useAuth} from '../src/context/AuthContext'
+import {useAuth} from '@/src/context/AuthContext'
 import _ from 'lodash';
 import Icon from 'react-native-vector-icons/Entypo';
 import { Button } from 'react-native-paper';
 
 
 // 1.1. Local imports:
-import { titles } from '../src/menu/headers';
-import colors from '../src/utils/colors';
-import { fontSizes, spacing } from '../src/utils/sizes';
+import { titles } from '@/src/menu/headers';
+import colors from '@/src/utils/colors';
+import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { useTypography } from '@/src/context/TypographyContext';
 import arrowImage from '../../assets/images/upArrow.png'; 
 import menuLineIconImage from '../../assets/images/menuLineIcon.jpg'; 
 import searchIconImage from '../../assets/images/searchIcon.png'; 
-import { ServerIP } from "@/constants/Network";
-import { useDogs } from './DogContext';
+import { useDogs } from '@/src/context/DogContext';
 import SafePressable from '../../components/common/SafePressable';
+import { resolveApiAssetUrl } from '@/constants/Network';
 
 //Functions:
 const { width, height } = Dimensions.get('window');
 
 const SwipePage = () => {
+  const { textScale } = useTypography();
+  const styles = useMemo(() => createSwipePageStyles(textScale), [textScale]);
+
 //States:
   const [menuClicked, setMenuClicked] = useState(false);
   const [filterArrowIsPressed, setfilterArrowIsPressed] = useState(false);
@@ -71,6 +74,7 @@ const SwipePage = () => {
   const {dogs} = useDogs()
  // const [dogsCopy,setDogsCopy] = useState([])
   const [searchQuery,setSearchQuery] = useState("")
+  const [failedImageIds, setFailedImageIds] = useState({})
 
   const { user, setUser, logout, token } = useAuth();
   const [isNavigate,setIsNavigate]=useState(false)
@@ -85,10 +89,10 @@ const SwipePage = () => {
 }, [dogs])
 */
 
-  //Navigating to a detailed page about the dog:
-  const handleImagePress = _.debounce((id) => {
-    router.navigate({pathname:'newDogsInformation/NewDogsInformation', params: {id}});
-  }, 1000);
+  // מעבר לפרטי כלב — בלי debounce ארוך (היה 1000ms וגרם להמתנה מורגשת)
+  const handleImagePress = useCallback((dogId) => {
+    router.push({ pathname: '/newDogsInformation/NewDogsInformation', params: { id: String(dogId) } });
+  }, [router]);
 
 
   
@@ -100,9 +104,9 @@ const SwipePage = () => {
 
 
 //setMenuClicked:
-  const whenMenuClicked =  _.debounce(() => {
-    setMenuClicked(!menuClicked);
-  }, 1000);
+  const whenMenuClicked = () => {
+    setMenuClicked((prev) => !prev);
+  };
 
 
 //renderCheckbox:
@@ -149,10 +153,14 @@ router.navigate('src/menu/myProfile/MyProfile');
     router.navigate('src/menu/ContactUs');
   } 
     
-  else if (title === "עמותות / אתרים " ) {
+    else if (title === "עמותות / אתרים " ) {
     whenMenuClicked();
   router.navigate('src/menu/AffiliatedOrganizations');
-  } 
+  }
+    else if (title === "הגדרות") {
+      whenMenuClicked();
+      router.navigate('src/menu/SettingsPage');
+    }
       
     else if (title === "התנתק") {
       whenMenuClicked();
@@ -175,21 +183,36 @@ router.navigate('src/menu/myProfile/MyProfile');
     return (
       <View style={styles.card}>
         
-        {dog.image && isNaN(parseInt(dog.image)) &&
+        {dog.image && isNaN(parseInt(dog.image)) && !failedImageIds[dog._id] &&
           <Pressable
             style={styles.image}
             onPress={() => handleImagePress(dog._id)}>
 
             <Image
-              source={{ uri: dog.image }}
-              onError={console.log}
+              source={{ uri: resolveApiAssetUrl(dog.image) }}
+              onError={() => {
+                const fixed = resolveApiAssetUrl(dog.image)
+                console.log('[Dog image failed]', fixed)
+                setFailedImageIds(prev => ({ ...prev, [dog._id]: true }))
+              }}
               resizeMode="contain" // שומר על יחס הממדים של התמונה
               style={styles.image} />
                 
           </Pressable>}
+        {(!dog.image || failedImageIds[dog._id]) && (
+          <View style={[styles.image, styles.imageFallback]}>
+            <Text style={styles.imageFallbackText}>אין תמונה זמינה</Text>
+          </View>
+        )}
 
         <Text
-          style={[styles.imageName, { fontSize: dog.name.length > 10 ? 23 : 30 }]}
+          style={[
+            styles.imageName,
+            {
+              fontSize:
+                Math.round((dog.name.length > 10 ? 23 : 30) * textScale * 10) / 10,
+            },
+          ]}
         >🐾 {dog.name} 🐾</Text>
 
         <View style={styles.tagsContainer}>
@@ -496,8 +519,11 @@ router.navigate('src/menu/myProfile/MyProfile');
   );
 };
 
-// Styles:
-const styles = StyleSheet.create({
+function createSwipePageStyles(textScale) {
+  const fs = buildScaledFontSizes(textScale);
+  const sz = (n) => Math.round(n * textScale * 10) / 10;
+
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.purpleIsh,
@@ -562,7 +588,7 @@ const styles = StyleSheet.create({
     backgroundColor: "black",
   },
   optionText: {
-   paddingTop:fontSizes.lg
+   paddingTop: fs.lg,
   },
   menu: {
     position: 'absolute',
@@ -579,11 +605,11 @@ const styles = StyleSheet.create({
  
   xStyleText: {
     color: "purple",
-    fontSize: 22,
+    fontSize: sz(22),
     marginLeft:10
   },
   menuText: {
-    fontSize: 18,
+    fontSize: sz(18),
     marginVertical: 5,
     paddingTop: 20,
     textAlign: 'right'
@@ -608,7 +634,7 @@ const styles = StyleSheet.create({
     marginVertical: 5,
   },
   imageDescribe: {
-    fontSize: 100,
+    fontSize: sz(100),
     marginVertical: 5,
   },
   tagsContainer: {
@@ -617,7 +643,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tagsContainerText: {
-    fontSize: 18,
+    fontSize: sz(18),
     color: colors.textColor,
     margin: 5,
   },
@@ -632,6 +658,15 @@ const styles = StyleSheet.create({
     width: 400,
     height:600,
   },
+  imageFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ECECEC',
+  },
+  imageFallbackText: {
+    color: '#666',
+    fontSize: sz(16),
+  },
   arrowIcon: {
     width: '100%',
     height: '100%',
@@ -645,7 +680,7 @@ const styles = StyleSheet.create({
     zIndex: 2, 
   },
   filersText: {
-    fontSize: 22,
+    fontSize: sz(22),
     color:colors.darkBlue
   },
 
@@ -657,12 +692,13 @@ const styles = StyleSheet.create({
     backgroundColor:colors.purpleIsh
   },
   endFilterButtonText: {
-    fontSize: 18,
+    fontSize: sz(18),
     textAlign:'center',
     color:colors.darkPurple
   },
  
 });
+}
 
 export default SwipePage;
 

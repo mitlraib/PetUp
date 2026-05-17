@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react"
 import { getStoredString, removeStoredData, storeString } from '../utils/storage';
 import axios from "axios"
-import { ServerIP } from "@/constants/Network"
+import { getApiBaseUrl } from "@/constants/Network"
+
+/** מקסימום זמן המתנה לתשובת השרת — בלי זה הבקשה יכולה להיתקע ללא סוף */
+const HTTP_TIMEOUT_MS = 20000
 
 export interface User {
     _id: string
@@ -12,6 +15,8 @@ export interface User {
     tel: number
     experience: string
     aboutYou: string
+    likes?: any[]
+    dislikes?: any[]
 }
 
 export interface RegisterForm {
@@ -24,6 +29,9 @@ export interface RegisterForm {
     aboutYou:string
 }
 
+/** תוצאת login/register — בלי throw כדי שלא יופיע שגיאת מסך אדום ב-LogBox */
+export type AuthActionResult = { ok: true } | { ok: false; error: unknown }
+
 export interface IAuthContext {
     loading: boolean
     setUser: (user: User | undefined | null) => void
@@ -31,8 +39,8 @@ export interface IAuthContext {
     token: string | undefined
     user: User | undefined | null,
     setLoading: (loading: boolean) => void
-    login: (email: string, password: string) => Promise<void>
-    register: (registerForm: RegisterForm) => Promise<void>
+    login: (email: string, password: string) => Promise<AuthActionResult>
+    register: (registerForm: RegisterForm) => Promise<AuthActionResult>
     logout: () => Promise<void>
 }
 
@@ -66,7 +74,8 @@ export function AuthContextProvider({ children }: { children: React.ReactNode })
             try {
                 if (token) {
                     console.log("fetching..")
-                    const response = await axios.get(`http://${ServerIP}:5000/api/users/me`, {
+                    const response = await axios.get(`${getApiBaseUrl()}/api/users/me`, {
+                        timeout: HTTP_TIMEOUT_MS,
                         headers: {
                             'Content-Type': "application/json",
                             'Authorization': `Bearer ${token}`,
@@ -84,6 +93,8 @@ export function AuthContextProvider({ children }: { children: React.ReactNode })
             } catch (e: any) {
                 console.log(e.response?.data || e.message)
                 setError(e)
+            } finally {
+                setLoading(false)
             }
         }
         if (token) {
@@ -91,31 +102,35 @@ export function AuthContextProvider({ children }: { children: React.ReactNode })
         }
     }, [token])
 
-    const login = async (email: string, password: string) => {
+    const login = async (email: string, password: string): Promise<AuthActionResult> => {
         try {
             setLoading(true)
-            const response = await axios.post(`http://${ServerIP}:5000/api/users/login`, {
+            setError(undefined)
+            const response = await axios.post(`${getApiBaseUrl()}/api/users/login`, {
                 email,
                 password,
-            })
+            }, { timeout: HTTP_TIMEOUT_MS })
             const idToken = response.data.data.access_token
             await storeString("token", idToken)
             setToken(idToken)
-        } catch (e: any) {
+            return { ok: true }
+        } catch (e: unknown) {
             setError(e)
-            throw e
+            return { ok: false, error: e }
         } finally {
             setLoading(false)
         }
     }
 
-    const register = async (registerForm: RegisterForm) => {
+    const register = async (registerForm: RegisterForm): Promise<AuthActionResult> => {
         try {
             setLoading(true)
-            await axios.post(`http://${ServerIP}:5000/api/users/register`, registerForm)
-        } catch (e: any) {
+            setError(undefined)
+            await axios.post(`${getApiBaseUrl()}/api/users/register`, registerForm, { timeout: HTTP_TIMEOUT_MS })
+            return { ok: true }
+        } catch (e: unknown) {
             setError(e)
-            throw e
+            return { ok: false, error: e }
         } finally {
             setLoading(false)
         }

@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet,Pressable,FlatList ,Platform,StatusBar,Alert } from 'react-native'
 import React from 'react'
-import { colors } from '../../utils/colors';
+import { colors } from '@/src/utils/colors';
 import { useRouter } from 'expo-router';
 
 export default function PublishedDogs() {

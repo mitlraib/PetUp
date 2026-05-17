@@ -1,15 +1,17 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { View,ScrollView, Text, Image, StyleSheet,Pressable } from 'react-native'
+import React, { useState, useCallback } from 'react';
+import { View,ScrollView, Text, Image, StyleSheet,Pressable, Platform } from 'react-native'
 import { useRouter } from 'expo-router';
 
 import littlePoxi from '../../../assets/images/poxi.jpeg';
 import bigPoxi from '../../../assets/images/bigpoxi.jpeg';
-import colors from '../utils/colors';
+import colors from '@/src/utils/colors';
+import { useBackgroundMusic } from '@/src/context/BackgroundMusicContext';
 
 export default function AboutPage() {
   const router = useRouter();
   const [isNavigate,setIsNavigate]=useState(false)
+  const { muted, toggleMute } = useBackgroundMusic()
 
   const returnToMainPaige = useCallback( () => {
      if (isNavigate) return
@@ -57,61 +59,98 @@ export default function AboutPage() {
 
         
       <Text style={styles.text}>הכירו את פוקסי הקטנה: </Text>
-      <Text></Text>
-
       <Image source={littlePoxi} style={styles.image} />
-
-      <Text></Text>
 
       <Text style={styles.text}>מאז עברה כבר שנה , בה גידלנו את פוקסי והיא הפכה כבר לחלק מהמשפחה שלנו ..
         ביחד עם פוקסי הכרנו חלק קטן מעולם הגדול של הכלבים , הלכנו לגינות כלבים והכרנו עוד המון בעלי כלבים 
         ולכל אחד סיפור האימוץ שלו... הבנתי שיש צורך ממשי באפליקציה נוחה ונגישה, שתוכל לעשות לכם את החיים יותר קלים בדרך אל החבר הכי טוב שלכם. מקווה שתהנו ותמצאו את אשר חפצה נפשכם ❤️
       </Text>
-      <Text></Text>
-      <Text></Text>
-      <Text>אגב, הנה פוקסי הגדולה:</Text>
-      <Text></Text>
+      <Text style={styles.text}>אגב, הנה פוקסי הגדולה:</Text>
 
       <Image source={bigPoxi} style={styles.image} />
 
-      <Text></Text>
-      <Text></Text>
-      <Text></Text>
-      <Text></Text>
+      {Platform.OS !== 'web' ? (
+        <View style={styles.musicBlock}>
+          <Text style={styles.musicCredit}>
+            מוזיקת רקע: &quot;Happy Alley&quot; מאת Kevin MacLeod (incompetech.com), רישיון Creative Commons BY 4.0
+          </Text>
+          <Pressable onPress={toggleMute} style={styles.musicToggle}>
+            <Text style={styles.musicToggleText}>
+              {muted ? 'הפעלת מוזיקת רקע' : 'השתקת מוזיקת רקע'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </ScrollView>
   )
 }
 const styles = StyleSheet.create({
   container: {
     backgroundColor: colors.purpleIsh,
-
+    paddingHorizontal: 16,
+    paddingBottom: 40,
   },
   image: {
     width: 200,
     height: 200,
-    alignSelf:'center',
-    padding:20
+    alignSelf: 'flex-end',
+    marginVertical: 12,
+    marginRight: 4,
+    borderRadius: 8,
   },
   title: {
     fontSize: 18,
     color: "black",
-    padding: 20,
-    fontWeight:'bold'
-
+    paddingVertical: 16,
+    fontWeight:'bold',
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    width: '100%',
   },
   text: {
-      fontSize: 14,
+    fontSize: 14,
     color: "black",
-    padding:5
-
+    paddingVertical: 6,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    width: '100%',
   },
   X: {
     fontSize: 14,
-    textAlign: 'left',
+    textAlign: 'right',
     color: colors.darkPurple,
-      paddingTop: 70,
-    paddingLeft: 40,
+    paddingTop: 70,
+    paddingRight: 16,
     zIndex: 6,
-  
+    width: '100%',
+  },
+  musicBlock: {
+    marginTop: 24,
+    marginBottom: 32,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  musicCredit: {
+    fontSize: 11,
+    color: '#222',
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    lineHeight: 16,
+    marginBottom: 10,
+  },
+  musicToggle: {
+    alignSelf: 'flex-end',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.darkPurple,
+    backgroundColor: colors.white,
+  },
+  musicToggleText: {
+    fontSize: 14,
+    color: colors.darkPurple,
+    textAlign: 'right',
   },
 })

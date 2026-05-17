@@ -4,52 +4,67 @@ import {
   Pressable, Alert} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
-import { ServerIP } from "@/constants/Network";
+import { getApiBaseUrl, resolveApiAssetUrl } from "@/constants/Network";
 import axios from 'axios';
 import _ from 'lodash';
 
-import { titles } from '../src/menu/headers';
-import colors from '../src/utils/colors';
-import defaultImage from '../../assets/images/poxi.jpeg';
-import { useAuth } from '../src/context/AuthContext';
-import SafePressable from '../../components/common/SafePressable';
-
+import { titles } from '@/src/menu/headers';
+import colors from '@/src/utils/colors';
+import { useAuth } from '@/src/context/AuthContext';
+import { useDogs } from '@/src/context/DogContext';
 
 const { width, height } = Dimensions.get('window');
 
 const NewDogsInformation = () => {
 
-  const { id } = useLocalSearchParams(); // קבלת הפרמטרים מניווט
+  const params = useLocalSearchParams();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
 
   const {user, setUser} = useAuth()
+  const { dogs } = useDogs()
   const [menuClicked, setMenuClicked] = useState(false);
   const router = useRouter();
   const [dog, setDog] = useState(undefined);
   const [isNavigate,setIsNavigate]=useState(false)
 
 
+  /** מיידי: כלב שכבר נטען ל־DogContext (מסך דפדוף) — בלי המתנה לרשת */
   useEffect(() => {
-    const fetchDogs = async () => {
-      if(!id) return
+    if (!id) return
+    const dogId = String(id)
+    const fromCache = dogs.find((d) => String(d._id) === dogId)
+    if (fromCache) {
+      setDog(fromCache)
+    }
+  }, [id, dogs])
+
+  /** רקע: רענון מהשרת לפי id (לא תלוי בזהות המערך dogs) */
+  useEffect(() => {
+    if (!id) return
+    const dogId = String(id)
+    let cancelled = false
+    const fetchDog = async () => {
       try {
-        const response = await axios.get(`http://${ServerIP}:5000/api/dog/dogs`)
-        setDog(response.data.data.find(d => d._id === id))
+        const response = await axios.get(`${getApiBaseUrl()}/api/dog/dogs`)
+        const found = (response.data?.data || []).find((d) => String(d._id) === dogId)
+        if (!cancelled && found) {
+          setDog(found)
+        }
       } catch (error) {
         console.error(error)
       }
     }
-    fetchDogs()
+    fetchDog()
+    return () => { cancelled = true }
   }, [id])
 
   const whenLikedClicked = async () => {
     try {
-      const currentDogId = id;
-      const response = await axios.post(`http://${ServerIP}:5000/api/dog/like/${dog._id}`);
-      const newUser = response.data.newUser;
-      setUser(prevUser => ({
-        ...prevUser,
-        likes: [...(user?.likes || []), ...(newUser?.likes || [])],
-      }));
+      const response = await axios.post(`${getApiBaseUrl()}/api/dog/like/${dog._id}`);
+      const newUser = response?.data?.data?.newUser;
+      if (newUser) {
+        setUser(newUser);
+      }
       setDog(undefined);
       router.navigate({pathname:'src/menu/MyLikedDogs'});
     } catch (e) {
@@ -60,23 +75,33 @@ const NewDogsInformation = () => {
   
 
   
-  const whenMenuClicked = _.debounce(() => {
-    setMenuClicked(!menuClicked);
-  }, 1000);
+  const whenMenuClicked = () => {
+    setMenuClicked((prev) => !prev);
+  };
 
   
 
-  const returnToMainPage = useCallback( () => {
+  const returnToMainPage = useCallback(async () => {
     if (isNavigate) return
     try {
       setIsNavigate(true)
-      router.replace('/swipepage/SwipePage');
-      router.push({
-        pathname: '/swipepage/SwipePage',
-        params: {
-          reset:true
-        }
-      })
+      const isLiked = (user?.likes || []).some((likedDog) =>
+        String(likedDog?._id || likedDog) === String(dog?._id || id)
+      )
+      if (isLiked && (dog?._id || id)) {
+        const response = await axios.post(`${getApiBaseUrl()}/api/dog/dislike/${dog?._id || id}`)
+        const newUser = response?.data?.data?.newUser
+        if (newUser) setUser(newUser)
+        router.replace('/src/menu/DislikedDogsHistory')
+      } else {
+        router.replace('/swipepage/SwipePage');
+        router.push({
+          pathname: '/swipepage/SwipePage',
+          params: {
+            reset:true
+          }
+        })
+      }
     } catch (error) {
       console.log(error)
     } finally {
@@ -87,16 +112,15 @@ const NewDogsInformation = () => {
      
  
     
-  },[isNavigate])
+  },[isNavigate, dog, id, user, router])
 
 
-  const moveToSendMessage = _.debounce(() => {
+  const moveToSendMessage = useCallback(() => {
+    if (!dog) return
     router.push({pathname:"/newDogsInformation/SendMessage", params: {dogName: dog.name, ownerId:dog.owner}})
-  }, 1000);
+  }, [dog, router]);
 
-  const whenMessegeClicked = _.debounce(() => {
-    moveToSendMessage();
-  }, 1000);
+  const whenMessegeClicked = moveToSendMessage;
 
 
   const handleMenuItemPress = (title) => {
@@ -136,10 +160,20 @@ const NewDogsInformation = () => {
     }
   };
 
+  const goBackToSwipe = useCallback(() => {
+    if (isNavigate) return
+    setIsNavigate(true)
+    router.replace('/swipepage/SwipePage')
+    setTimeout(() => setIsNavigate(false), 400)
+  }, [isNavigate, router])
+
   return (
     <ScrollView style={styles.container}>
 
       <View style={styles.header}>
+        <Pressable onPress={goBackToSwipe} disabled={isNavigate} style={styles.backToSwipeBtn}>
+          <Text style={styles.backToSwipeText}>← חזרה לדפדוף</Text>
+        </Pressable>
         <Pressable onPress={whenMenuClicked} style={styles.menuIconContainer}>
           <Image
             source={require('../../assets/images/menuLineIcon.jpg')}
@@ -149,9 +183,13 @@ const NewDogsInformation = () => {
        
       </View>
 
+      {!dog && id ? (
+        <Text style={styles.loadingText}>טוענת פרטים…</Text>
+      ) : null}
+
       {dog && (
         <View style={styles.card}>
-          <Image source={{uri: dog.image}} style={styles.image}onError={console.log} />
+          <Image source={{ uri: resolveApiAssetUrl(dog.image) }} style={styles.image} onError={console.log} />
           <Text style={styles.imageName}>❤️ {dog.name} ❤️</Text>
           <Text style={styles.imageDescribe}>{dog.description}</Text>
 
@@ -296,6 +334,21 @@ const styles = StyleSheet.create({
     marginTop: 40,
     paddingHorizontal: 6,
     zIndex: 6,
+  },
+  backToSwipeBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  backToSwipeText: {
+    fontSize: 16,
+    color: colors.darkPurple,
+    fontWeight: '600',
+  },
+  loadingText: {
+    textAlign: 'center',
+    marginTop: 24,
+    fontSize: 16,
+    color: '#444',
   },
   menuIconContainer: {
     width: 40,
