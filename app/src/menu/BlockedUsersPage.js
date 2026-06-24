@@ -63,7 +63,7 @@ export default function BlockedUsersPage() {
       Alert.alert('החסימה הוסרה', 'אפשר שוב לראות וליצור קשר עם המשתמש.');
     } catch (error) {
       console.error(error);
-      Alert.alert('לא הצלחנו להסיר את החסימה', error?.response?.data?.error || 'נסי שוב מאוחר יותר');
+      Alert.alert('לא הצלחנו להסיר את החסימה', error?.response?.data?.error || 'נסו שוב מאוחר יותר');
     }
   };
 

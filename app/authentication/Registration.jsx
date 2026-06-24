@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Text, View,ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert } from 'react-native';
+import { Text, View,ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { colors } from '@/src/utils/colors';
@@ -9,6 +9,7 @@ import { getApiErrorMessage } from '@/src/utils/apiError';
 import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
+import { PRIVACY_POLICY_URL } from '@/constants/Legal';
 
 
 export const Registration = ({ }) => {
@@ -59,6 +60,14 @@ export const Registration = ({ }) => {
     setHebrew(true);
     setEnglish(false);  };
 
+  const openPrivacyPolicy = () => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
+      Alert.alert(
+        hebrew ? 'לא הצלחנו לפתוח את הקישור' : 'Could not open the link'
+      );
+    });
+  };
+
   // הפיכת מספר הטלפון למספרים בלבד:
   const handleTelChange = (text) => {
     const numericText = text.replace(/[^0-9]/g, '');
@@ -78,7 +87,7 @@ export const Registration = ({ }) => {
         {hebrew ? (setFirstNameMessage('נא למלא שם פרטי ')):(setFirstNameMessage( 'Please fill your first name!')) }
       }
       if (0<firstName.length < 2) {
-        {hebrew ? (setFirstNameMessage('השם הפרטי שלך קצר מדי!')):(setFirstNameMessage( 'Your first name is too short!')) }
+        {hebrew ? (setFirstNameMessage('השם הפרטי קצר מדי!')):(setFirstNameMessage( 'Your first name is too short!')) }
       }
     }
 
@@ -90,7 +99,7 @@ export const Registration = ({ }) => {
         {hebrew ? (setLastNameMessage('נא למלא שם משפחה ')):(setLastNameMessage( 'Please fill your last name!')) }
       }
       if (0<lastName.length < 2) {
-        {hebrew ? (setLastNameMessage('השם משפחה שלך קצר מדי!')):(setLastNameMessage( 'Your last name is too short!')) }
+        {hebrew ? (setLastNameMessage('שם המשפחה קצר מדי!')):(setLastNameMessage( 'Your last name is too short!')) }
       }
     }
 
@@ -102,7 +111,7 @@ export const Registration = ({ }) => {
           (setPasswordMessage('Password must include more than 6 charecters...'))}
       }
       if (password.length > 30) {
-        { hebrew ? (setPasswordMessage('אופסס.. הסתחררנו... לסיסמה שלך יש יותר מדי ספרות...')) :
+        { hebrew ? (setPasswordMessage('אופסס.. הסתחררנו... לסיסמה יש יותר מדי ספרות...')) :
           (setPasswordMessage('Your password is too long!'))}
       }
     }
@@ -111,7 +120,7 @@ export const Registration = ({ }) => {
   // ולידציה של מייל:
   if (!(mail.includes("@"))) {
     isValid = false
-    {hebrew ? (setMailMessage('אופס.. נראה לנו שהמייל שלך לא תקין...')) :
+    {hebrew ? (setMailMessage('אופס.. נראה שהמייל לא תקין...')) :
       setMailMessage('Your mail is unvalid!')}
   }
 
@@ -326,6 +335,17 @@ export const Registration = ({ }) => {
 
             {/* כפתור שליחה */}
 
+            <View style={[styles.privacyRow, { flexDirection: hebrew ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.privacyText}>
+                {hebrew ? 'בהרשמה מתבקשת הסכמה ל' : 'By registering I agree to the '}
+              </Text>
+              <Pressable onPress={openPrivacyPolicy}>
+                <Text style={styles.privacyLink}>
+                  {hebrew ? 'מדיניות הפרטיות' : 'Privacy Policy'}
+                </Text>
+              </Pressable>
+            </View>
+
         
             <View style={{ paddingLeft: hebrew? 150 : 100 }}>
               <Pressable
@@ -334,7 +354,7 @@ export const Registration = ({ }) => {
                   style={[styles.button, { width: hebrew? 75 :85}, submitting && { opacity: 0.6 }]}
               >
                 <Text style={styles.registerText}
-                > {submitting ? (hebrew ? 'שולחת...' : 'Sending...') : (hebrew ? "הרשם!" : "Register!")} </Text>
+                > {submitting ? (hebrew ? 'שולח...' : 'Sending...') : (hebrew ? "הירשמו" : "Register!")} </Text>
               </Pressable>
             </View>
 
@@ -411,6 +431,26 @@ function createRegistrationStyles(textScale) {
 
     fontSize: sz(13),
     color: colors.white
+  },
+  privacyRow: {
+    alignSelf: 'center',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+    paddingHorizontal: 16,
+  },
+  privacyText: {
+    fontSize: sz(12),
+    color: colors.white,
+    textAlign: 'center',
+  },
+  privacyLink: {
+    fontSize: sz(12),
+    color: colors.white,
+    textDecorationLine: 'underline',
+    fontWeight: '600',
   },
   registerText: {
     color: "purple",

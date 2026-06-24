@@ -52,11 +52,11 @@ export default function ModerationReportsPage() {
       const list = Array.isArray(response.data?.data) ? response.data.data : [];
       setReports(list.map((item) => ({ ...item, draftNotes: item.adminNotes || '' })));
     } catch (error) {
-      console.error(error);
       if (error?.response?.status === 403) {
         setAccessDenied(true);
       } else {
-        Alert.alert('לא הצלחנו לטעון דיווחים', error?.response?.data?.error || 'נסי שוב מאוחר יותר');
+        console.error(error);
+        Alert.alert('לא הצלחנו לטעון דיווחים', error?.response?.data?.error || 'נסו שוב מאוחר יותר');
       }
     } finally {
       setLoading(false);
@@ -102,7 +102,7 @@ export default function ModerationReportsPage() {
       Alert.alert('הדיווח עודכן');
     } catch (error) {
       console.error(error);
-      Alert.alert('לא הצלחנו לעדכן את הדיווח', error?.response?.data?.error || 'נסי שוב מאוחר יותר');
+      Alert.alert('לא הצלחנו לעדכן את הדיווח', error?.response?.data?.error || 'נסו שוב מאוחר יותר');
     }
   };
 
@@ -119,7 +119,10 @@ export default function ModerationReportsPage() {
 
       {loading ? <Text style={styles.emptyText}>טוען דיווחים...</Text> : null}
       {!loading && accessDenied ? (
-        <Text style={styles.emptyText}>לחשבון הזה אין כרגע הרשאת מנהל לדוחות.</Text>
+        <Text style={styles.emptyText}>
+          לחשבון הזה אין הרשאת מנהל לדוחות.{'\n'}
+          וודאו שהאימייל מופיע ב־ADMIN_EMAILS בשרת (מקומי או Render).
+        </Text>
       ) : null}
       {!loading && !accessDenied && reports.length === 0 ? (
         <Text style={styles.emptyText}>אין כרגע דיווחים.</Text>

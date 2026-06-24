@@ -58,62 +58,65 @@ const NewDogsInformation = () => {
     return () => { cancelled = true }
   }, [id])
 
+  const getCurrentDogId = useCallback(() => String(dog?._id || id), [dog, id]);
+
+  const isDogInUserList = useCallback((list) => {
+    const dogId = getCurrentDogId();
+    return (list || []).some((item) => String(item?._id || item) === dogId);
+  }, [getCurrentDogId]);
+
+  const isLiked = isDogInUserList(user?.likes);
+  const isDisliked = isDogInUserList(user?.dislikes);
+
   const whenLikedClicked = async () => {
+    const dogId = getCurrentDogId();
+    if (!dogId) return;
+
     try {
-      const response = await axios.post(`${getApiBaseUrl()}/api/dog/like/${dog._id}`);
+      const endpoint = isLiked
+        ? `${getApiBaseUrl()}/api/dog/unlike/${dogId}`
+        : `${getApiBaseUrl()}/api/dog/like/${dogId}`;
+      const response = await axios.post(endpoint);
       const newUser = response?.data?.data?.newUser;
       if (newUser) {
         setUser(newUser);
       }
-      setDog(undefined);
-      router.navigate({pathname:'src/menu/MyLikedDogs'});
+      Alert.alert(
+        isLiked ? 'הוסר מהלייקים' : 'נוסף ללייקים',
+        isLiked ? 'הכלב הוסר מרשימת הלייקים.' : 'הכלב נוסף לרשימת הלייקים.'
+      );
     } catch (e) {
-      Alert.alert("Error liking dog")
+      Alert.alert('שגיאה', 'לא הצלחנו לעדכן את הלייק.');
     }
   };
 
-  
+  const whenDislikeClicked = async () => {
+    const dogId = getCurrentDogId();
+    if (!dogId) return;
 
-  
+    try {
+      const endpoint = isDisliked
+        ? `${getApiBaseUrl()}/api/dog/undislike/${dogId}`
+        : `${getApiBaseUrl()}/api/dog/dislike/${dogId}`;
+      const response = await axios.post(endpoint);
+      const newUser = response?.data?.data?.newUser;
+      if (newUser) {
+        setUser(newUser);
+      }
+      Alert.alert(
+        isDisliked ? 'הוסר מהדיסלייקים' : 'נוסף לדיסלייקים',
+        isDisliked ? 'הכלב הוסר מרשימת הדיסלייקים.' : 'הכלב נוסף לרשימת הדיסלייקים.'
+      );
+    } catch (e) {
+      Alert.alert('שגיאה', 'לא הצלחנו לעדכן את הדירוג.');
+    }
+  };
+
   const whenMenuClicked = () => {
     setMenuClicked((prev) => !prev);
   };
 
   
-
-  const returnToMainPage = useCallback(async () => {
-    if (isNavigate) return
-    try {
-      setIsNavigate(true)
-      const isLiked = (user?.likes || []).some((likedDog) =>
-        String(likedDog?._id || likedDog) === String(dog?._id || id)
-      )
-      if (isLiked && (dog?._id || id)) {
-        const response = await axios.post(`${getApiBaseUrl()}/api/dog/dislike/${dog?._id || id}`)
-        const newUser = response?.data?.data?.newUser
-        if (newUser) setUser(newUser)
-        router.replace('/src/menu/DislikedDogsHistory')
-      } else {
-        router.replace('/swipepage/SwipePage');
-        router.push({
-          pathname: '/swipepage/SwipePage',
-          params: {
-            reset:true
-          }
-        })
-      }
-    } catch (error) {
-      console.log(error)
-    } finally {
-      setTimeout(() => {
-        setIsNavigate(false)
-      },500)
-    }
-     
- 
-    
-  },[isNavigate, dog, id, user, router])
-
 
   const moveToSendMessage = useCallback(() => {
     if (!dog) return
@@ -128,7 +131,7 @@ const NewDogsInformation = () => {
       whenMenuClicked();
       router.navigate('applicationForm/ApplicationFormPage');
     }
-    else if (title === "כלבים שסימנתי בלייק") {
+    else if (title === "כלבים שסומנו בלייק") {
       whenMenuClicked();
     router.navigate('src/menu/MyLikedDogs');
     }
@@ -184,7 +187,7 @@ const NewDogsInformation = () => {
       </View>
 
       {!dog && id ? (
-        <Text style={styles.loadingText}>טוענת פרטים…</Text>
+        <Text style={styles.loadingText}>טוען פרטים…</Text>
       ) : null}
 
       {dog && (
@@ -277,9 +280,8 @@ const NewDogsInformation = () => {
 
           <View style={{ flexDirection: 'row' }}>
 
-          < Pressable
-          onPress={returnToMainPage}  disabled={isNavigate}>
-          <Text style={styles.X} > X  </Text>
+          <Pressable onPress={whenDislikeClicked} disabled={isNavigate}>
+          <Text style={[styles.X, isDisliked && styles.activeDislike]}>X</Text>
         </Pressable>
 
             <Pressable onPress={whenMessegeClicked}>
@@ -294,7 +296,7 @@ const NewDogsInformation = () => {
               style={styles.likeButton}
               onPress={whenLikedClicked}
             >
-              <Text style={{ fontSize: 25 }}> ❤️ </Text>
+              <Text style={{ fontSize: 25 }}>{isLiked ? '❤️' : '🤍'}</Text>
             </Pressable>
 
 
@@ -433,6 +435,10 @@ const styles = StyleSheet.create({
     color: colors.darkPurple,
     paddingTop: 25,
     paddingLeft:100
+  },
+  activeDislike: {
+    color: '#c62828',
+    fontWeight: 'bold',
   },
 
   likeButton: {

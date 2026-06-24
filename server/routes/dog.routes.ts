@@ -43,7 +43,11 @@ router.post("/like/:dogId", authMiddleware, async (req, res) => {
         console.log("Reached")
         const uid = (req as any).user._id
         const dogId = req.params.dogId
-        const user = await UserModel.findByIdAndUpdate(uid, { $addToSet: { "likes": dogId } }, { new: true })
+        const user = await UserModel.findByIdAndUpdate(
+            uid,
+            { $addToSet: { likes: dogId }, $pull: { dislikes: dogId } },
+            { new: true }
+        )
             .populate("dogs")
             .populate("likes")
             .populate("dislikes")
@@ -89,6 +93,58 @@ router.post("/dislike/:dogId", authMiddleware, async (req, res) => {
         })
     }
 })
+router.post("/unlike/:dogId", authMiddleware, async (req, res) => {
+    try {
+        const uid = (req as any).user._id
+        const dogId = req.params.dogId
+        const user = await UserModel.findByIdAndUpdate(
+            uid,
+            { $pull: { likes: dogId } },
+            { new: true }
+        )
+            .populate("dogs")
+            .populate("likes")
+            .populate("dislikes")
+        res.status(200).json({
+            data: { newUser: user },
+            error: null,
+            status: 200,
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400,
+        })
+    }
+})
+
+router.post("/undislike/:dogId", authMiddleware, async (req, res) => {
+    try {
+        const uid = (req as any).user._id
+        const dogId = req.params.dogId
+        const user = await UserModel.findByIdAndUpdate(
+            uid,
+            { $pull: { dislikes: dogId } },
+            { new: true }
+        )
+            .populate("dogs")
+            .populate("likes")
+            .populate("dislikes")
+        res.status(200).json({
+            data: { newUser: user },
+            error: null,
+            status: 200,
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400,
+        })
+    }
+})
+
 router.get("/dogs", async (req, res) => {
     
     try {

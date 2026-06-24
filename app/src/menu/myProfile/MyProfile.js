@@ -8,14 +8,21 @@ import { useRouter } from 'expo-router';
 
 import { useAuth } from '@/src/context/AuthContext'
 import ProfileImage from '../../../../assets/images/ProfileImage.jpg'; 
-import { getApiBaseUrl } from '../../../../constants/Network';
-import { uploadImage } from '@/firebase/uploadImage';
+import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
 import colors from '@/src/utils/colors';
+
+function profileImageUri(rawUrl) {
+  if (!rawUrl) return null;
+  if (rawUrl.startsWith('file://') || rawUrl.startsWith('content://')) return rawUrl;
+  return resolveApiAssetUrl(rawUrl) || rawUrl;
+}
+
 export default function MyProfile() {
   const {user,setUser, logout,token} = useAuth()
   const router = useRouter();
   const [image, setImage] = useState(null);
   const [pickedImage,setPickedImage] = useState(false)
+  const [savingImage, setSavingImage] = useState(false);
   const [updateFirstNameClicked, setUpdateFirstNameClicked] = useState(false);
   const [updateLastNameClicked, setUpdateLastNameClicked] = useState(false);
   const [updateEmailClicked, setUpdateEmailClicked] = useState(false);
@@ -56,58 +63,123 @@ export default function MyProfile() {
     if (!user) {
       router.navigate('authentication/Login');
     } else {
-      setImage(user.image)
-      setPickedImage(false)
+      setImage(profileImageUri(user.image));
+      setPickedImage(false);
     }
   },[user])
 
 
+  const uploadProfileImage = async (localUri) => {
+    const formData = new FormData();
+    const fileName = localUri.split('/').pop() || `profile-${user._id}.jpg`;
+    const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : 'jpg';
+    const mimeType = ext === 'png' ? 'image/png' : 'image/jpeg';
+    formData.append('file', {
+      uri: localUri,
+      name: fileName,
+      type: mimeType,
+    });
+
+    const uploadRes = await axios.post(`${getApiBaseUrl()}/api/upload`, formData, {
+      timeout: 30000,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const imageUrl = resolveApiAssetUrl(uploadRes?.data?.data);
+    if (!imageUrl) {
+      throw new Error('העלאת התמונה נכשלה');
+    }
+    return imageUrl;
+  };
+
+  const saveProfileImage = async (localUri) => {
+    try {
+      setSavingImage(true);
+      const imageUrl = await uploadProfileImage(localUri);
+      const response = await axios.put(`${getApiBaseUrl()}/api/users/updateDetails`, { image: imageUrl });
+      if (response.data?.error || !response.data?.data) {
+        throw new Error(response.data?.error || 'שמירת התמונה נכשלה');
+      }
+      setUser(response.data.data);
+      setImage(profileImageUri(imageUrl));
+      setPickedImage(false);
+      Alert.alert('התמונה נשמרה');
+    } catch (e) {
+      Alert.alert('שגיאה', e?.message || 'לא הצלחנו לשמור את התמונה');
+    } finally {
+      setSavingImage(false);
+    }
+  };
+
   const updateData = async () => {
-    const fields = {  } // New Fields you want to update
+    const fields = {};
     if (emailInput) {
-      fields.email = emailInput
+      fields.email = emailInput;
     }
     if (firstNameInput) {
-      fields.firstName = firstNameInput
+      fields.firstName = firstNameInput;
     }
     if (lastNameInput) {
-      fields.lastName = lastNameInput
+      fields.lastName = lastNameInput;
     }
 
     if (describeMeInput) {
-      fields.aboutYou = describeMeInput
+      fields.aboutYou = describeMeInput;
     }
-    if (pickedImage && image) { // upload image only when user picked a new one now
-        // המרת התמונה ל-blob בעזרת fetch
-        const response = await fetch(image);
-        const blob = await response.blob();
-        const imageUrl = await uploadImage(blob, `userImage/${user._id}`)
-        fields.image = imageUrl
+    if (pickedImage && image) {
+      try {
+        fields.image = await uploadProfileImage(image);
+      } catch (e) {
+        Alert.alert('שגיאה', e?.message || 'העלאת התמונה נכשלה');
+        return;
+      }
+    }
+    if (Object.keys(fields).length === 0) {
+      Alert.alert('אין שינויים לשמירה');
+      return;
     }
     try {
-      const response = await axios.put(`${getApiBaseUrl()}/api/users/updateDetails`, fields)
-      const userAfterUpdate = response.data.data
-      setUser(userAfterUpdate)
-      Alert.alert("הפרטים עודכנו בהצלחה")
+      const response = await axios.put(`${getApiBaseUrl()}/api/users/updateDetails`, fields);
+      if (response.data?.error || !response.data?.data) {
+        throw new Error(response.data?.error || 'עדכון הפרטים נכשל');
+      }
+      const userAfterUpdate = response.data.data;
+      setUser(userAfterUpdate);
+      setImage(profileImageUri(userAfterUpdate.image));
+      setPickedImage(false);
+      setFirstNameInput('');
+      setLastNameInput('');
+      setEmailInput('');
+      setDescribeMeInput('');
+      Alert.alert('הפרטים עודכנו בהצלחה');
     } catch (e) {
-      Alert.alert(e.message)
+      Alert.alert('שגיאה', e?.message || 'לא הצלחנו לשמור');
     }
-  }
+  };
   
 
   
 
     const whenProfileImage = async () => {
+      if (savingImage) return;
+
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('אין הרשאה', 'יש לאשר גישה לגלריה כדי לבחור תמונה.');
+        return;
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
-        aspect: [4, 3],
-        quality: 1,
+        aspect: [1, 1],
+        quality: 0.8,
       });
   
       if (!result.canceled) {
-        setImage(result.assets[0].uri);
-        setPickedImage(true)
+        const uri = result.assets[0].uri;
+        setImage(uri);
+        setPickedImage(true);
+        await saveProfileImage(uri);
       }
     };
   
@@ -124,11 +196,14 @@ export default function MyProfile() {
           <Text style={styles.X} > X חזור </Text>
         </Pressable>
           
-          <Pressable onPress={whenProfileImage} style={styles.profileImage}>
+          <Pressable onPress={whenProfileImage} style={styles.profileImage} disabled={savingImage}>
           <Image
             source={image ? { uri: image } : ProfileImage}
             style={styles.profileImage}
           />
+          {savingImage ? (
+            <Text style={styles.savingImageText}>שומר תמונה...</Text>
+          ) : null}
       </Pressable>
 
 
@@ -214,7 +289,7 @@ export default function MyProfile() {
           <Pressable
       onPress={() =>{myPublishedDogs()} }
       >
-          <Text style={styles.menuHeader} >  כלבים שפרסמתי  </Text>
+          <Text style={styles.menuHeader} >  המודעות שפורסמו  </Text>
           </Pressable>
 
       
@@ -222,7 +297,7 @@ export default function MyProfile() {
           <Pressable
       onPress={() => router.navigate('src/menu/DislikedDogsHistory')}
       >
-          <Text style={styles.menuHeader} >הסטורית כלבים שלא אהבתי  </Text>
+          <Text style={styles.menuHeader} >היסטוריית כלבים שסומנו ב-X  </Text>
           </Pressable>
 
       
@@ -263,6 +338,12 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius:100,
     alignSelf:'center'
+  },
+  savingImageText: {
+    textAlign: 'center',
+    marginTop: 8,
+    fontSize: 14,
+    color: colors.darkPurple,
   },
   name: {
     fontSize: 22,

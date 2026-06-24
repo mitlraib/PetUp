@@ -75,7 +75,7 @@ export default function MyLikedDogs() {
         {(likedDogs.length > 0) ? (
           <View>
             <Text style={styles.name}>{"שלום, " + user?.firstName + " !"}</Text>
-            <Text style={styles.name}>{"הנה כל הכלבים שסימנת בלייק : "}</Text>
+            <Text style={styles.name}>{"הנה כל הכלבים שסומנו בלייק : "}</Text>
             {React.Children.toArray(likedDogs.map(liked =>
               <Pressable key={liked._id} onPress={() => whenDogClicked(liked._id)}>
               <Text style={styles.menuHeader}>{liked?.name + " 💗"}</Text>
@@ -84,7 +84,7 @@ export default function MyLikedDogs() {
         ) : (
             
             <View>
-              <Text style={styles.noDogs}>לא אהבת אף כלב...</Text>
+              <Text style={styles.noDogs}>אין עדיין לייקים...</Text>
               </View>
         )}
       </View>

@@ -18,6 +18,7 @@ import { useBackgroundMusic } from '@/src/context/BackgroundMusicContext';
 import { useTypography } from '@/src/context/TypographyContext';
 import { useAuth } from '@/src/context/AuthContext';
 import { getApiBaseUrl } from '@/constants/Network';
+import { PRIVACY_POLICY_URL } from '@/constants/Legal';
 
 const ACCOUNT_DELETION_URL = 'https://petup-3457.onrender.com/delete-account';
 
@@ -71,14 +72,20 @@ export default function SettingsPage() {
     });
   }, []);
 
+  const openPrivacyPolicy = useCallback(() => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
+      Alert.alert('לא הצלחנו לפתוח את הקישור');
+    });
+  }, []);
+
   const confirmDeleteAccount = useCallback(() => {
     Alert.alert(
       'מחיקת חשבון',
-      'האם את בטוחה? פעולה זו תמחק את הפרופיל, ההודעות והמודעות שפרסמת ולא ניתן לשחזר אותן.',
+      'בטוח? פעולה זו תמחק את הפרופיל, ההודעות והמודעות שפורסמו ולא ניתן לשחזר אותן.',
       [
         { text: 'ביטול', style: 'cancel' },
         {
-          text: 'מחקי את החשבון',
+          text: 'מחק חשבון',
           style: 'destructive',
           onPress: async () => {
             if (!token || isDeleting) return;
@@ -88,13 +95,13 @@ export default function SettingsPage() {
                 headers: { Authorization: `Bearer ${token}` },
               });
               await logout();
-              Alert.alert('החשבון נמחק', 'החשבון שלך הוסר בהצלחה.');
+              Alert.alert('החשבון נמחק', 'החשבון הוסר בהצלחה.');
               router.replace('/authentication/Login');
             } catch (error) {
               console.error(error);
               Alert.alert(
                 'מחיקה נכשלה',
-                error?.response?.data?.error || 'נסי שוב מאוחר יותר'
+                error?.response?.data?.error || 'נסו שוב מאוחר יותר'
               );
             } finally {
               setIsDeleting(false);
@@ -173,6 +180,9 @@ export default function SettingsPage() {
         >
           <Text style={styles.linkButtonText}>כללי קהילה</Text>
         </Pressable>
+        <Pressable onPress={openPrivacyPolicy} style={styles.linkButton}>
+          <Text style={styles.linkButtonText}>מדיניות פרטיות (Privacy Policy)</Text>
+        </Pressable>
         <Pressable
           onPress={() => router.push('/src/menu/BlockedUsersPage')}
           style={styles.linkButton}
@@ -201,11 +211,11 @@ export default function SettingsPage() {
           style={[styles.dangerButton, isDeleting && styles.dangerButtonDisabled]}
         >
           <Text style={styles.dangerButtonText}>
-            {isDeleting ? 'מוחקת...' : 'מחקי את החשבון שלי'}
+            {isDeleting ? 'מוחק...' : 'מחיקת חשבון'}
           </Text>
         </Pressable>
         <Pressable onPress={openDeletionInfo} style={styles.linkButton}>
-          <Text style={styles.linkButtonText}>מידע על מחיקת חשבון (קישור)</Text>
+          <Text style={styles.linkButtonText}>מידע נוסף על מחיקת חשבון</Text>
         </Pressable>
       </View>
     </ScrollView>

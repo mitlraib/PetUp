@@ -7,6 +7,7 @@ import ReportModel from '../models/report.model'
 
 import { encryptJWT } from '../utils'
 import { authMiddleware } from '../middleware/auth.middleware'
+import { sendContactEmail } from '../utils/sendContactEmail'
 
 //  Defining the router for the API routes:
 const router = express.Router()
@@ -499,6 +500,36 @@ router.get("/me", authMiddleware, async (req, res) => {
             error: e.message,
             status: 500,
             data: null
+        })
+    }
+})
+
+router.post("/contact", authMiddleware, async (req, res) => {
+    try {
+        const currentUser = await getCurrentUser(req)
+        const message = typeof req.body?.message === "string" ? req.body.message.trim() : ""
+
+        if (message.length < 3) {
+            throw new Error("Message is too short")
+        }
+
+        await sendContactEmail({
+            userId: String(currentUser._id),
+            userEmail: currentUser.email,
+            userName: `${currentUser.firstName} ${currentUser.lastName}`.trim(),
+            message,
+        })
+
+        res.status(200).json({
+            data: { sent: true },
+            error: null,
+            status: 200,
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400,
         })
     }
 })

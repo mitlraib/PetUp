@@ -88,7 +88,7 @@ const reportMessage = async (message) => {
     Alert.alert('הדיווח נשלח', 'נבדוק את ההודעה בהקדם.')
   } catch (error) {
     console.error(error)
-    Alert.alert('לא הצלחנו לשלוח דיווח', error?.response?.data?.error || 'נסי שוב מאוחר יותר')
+    Alert.alert('לא הצלחנו לשלוח דיווח', error?.response?.data?.error || 'נסו שוב מאוחר יותר')
   }
 }
 
@@ -117,7 +117,7 @@ const blockUser = async (senderId) => {
     Alert.alert('המשתמש נחסם', 'לא יוצגו יותר הודעות מהמשתמש הזה.')
   } catch (error) {
     console.error(error)
-    Alert.alert('לא הצלחנו לחסום את המשתמש', error?.response?.data?.error || 'נסי שוב מאוחר יותר')
+    Alert.alert('לא הצלחנו לחסום את המשתמש', error?.response?.data?.error || 'נסו שוב מאוחר יותר')
   }
 }
   
@@ -147,14 +147,14 @@ const blockUser = async (senderId) => {
                     <Text style={styles.actionButtonText}>דווחי</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => blockUser(message.sender._id)} style={styles.actionButton}>
-                    <Text style={styles.actionButtonText}>חסמי</Text>
+                    <Text style={styles.actionButtonText}>חסימה</Text>
                   </TouchableOpacity>
                 </View>
               )}
             </View>
           ))
         ) : (
-          <Text style={styles.emptyMessages}>אין כרגע הודעות. כשתתקב הודעה — היא תופיע כאן.</Text>
+          <Text style={styles.emptyMessages}>אין כרגע הודעות</Text>
         )}
     </ScrollView>
   )

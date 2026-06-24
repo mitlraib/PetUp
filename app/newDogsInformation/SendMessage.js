@@ -48,7 +48,7 @@ export default function SendMessage() {
             Alert.alert("ההודעה נשלחה")
           } catch (error) {
             console.error(error)
-            Alert.alert("שליחת ההודעה נכשלה", error?.response?.data?.error || "נסי שוב מאוחר יותר")
+            Alert.alert("שליחת ההודעה נכשלה", error?.response?.data?.error || "נסו שוב מאוחר יותר")
         }
         
     }
@@ -72,7 +72,7 @@ export default function SendMessage() {
             Alert.alert("הדיווח נשלח", "נבדוק את הדיווח בהקדם.")
         } catch (error) {
             console.error(error)
-            Alert.alert("לא הצלחנו לשלוח דיווח", error?.response?.data?.error || "נסי שוב מאוחר יותר")
+            Alert.alert("לא הצלחנו לשלוח דיווח", error?.response?.data?.error || "נסו שוב מאוחר יותר")
         }
     }
 
@@ -93,7 +93,7 @@ export default function SendMessage() {
             router.replace('/swipepage/SwipePage')
         } catch (error) {
             console.error(error)
-            Alert.alert("לא הצלחנו לחסום את המשתמש", error?.response?.data?.error || "נסי שוב מאוחר יותר")
+            Alert.alert("לא הצלחנו לחסום את המשתמש", error?.response?.data?.error || "נסו שוב מאוחר יותר")
         }
     }
 
@@ -105,7 +105,7 @@ export default function SendMessage() {
            </Pressable>
         {/*         <Text style={styles.header}>Send message to {dogName}'s owner:</Text> */}
         <Text style={styles.header}>    שליחת הודעה אל הבעלים של {dogName}:</Text>
-        <TextInput placeholder="כתוב כאן את ההודעה..." onChangeText={setMessage} value={message} style={styles.textInput} />
+        <TextInput placeholder="כתבו כאן את ההודעה..." onChangeText={setMessage} value={message} style={styles.textInput} />
         {/* <TextInput placeholder="Enter message" onChangeText={setMessage} style={styles.textInput} /> */}
             <Pressable onPress={sendMessage} style={styles.sendButton} >
                 <Text style={styles.sendButtonText}>שלח</Text>
@@ -114,7 +114,7 @@ export default function SendMessage() {
                 <Text style={styles.secondaryButtonText}>דווחי על המשתמש</Text>
            </Pressable>
            <Pressable onPress={blockUser} style={styles.secondaryButton}>
-                <Text style={styles.secondaryButtonText}>חסמי את המשתמש</Text>
+                <Text style={styles.secondaryButtonText}>חסימת משתמש</Text>
            </Pressable>
         </View>
 }

@@ -40,7 +40,7 @@ export default function DislikedDogsHistory() {
         {dislikedDogs.length > 0 ? (
           <View>
             <Text style={styles.name}>{`שלום, ${user?.firstName || ''} !`}</Text>
-            <Text style={styles.name}>הנה כל הכלבים שסימנת ב-X:</Text>
+            <Text style={styles.name}>הנה כל הכלבים שסומנו ב-X:</Text>
             {React.Children.toArray(
               dislikedDogs.map((dog) => (
                 <Pressable key={dog._id} onPress={() => openDog(dog._id)}>
@@ -50,7 +50,7 @@ export default function DislikedDogsHistory() {
             )}
           </View>
         ) : (
-          <Text style={styles.noDogs}>עדיין לא סימנת כלבים ב-X...</Text>
+          <Text style={styles.noDogs}>עדיין לא סומנו כלבים ב-X...</Text>
         )}
       </View>
     </ScrollView>

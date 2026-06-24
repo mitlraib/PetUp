@@ -14,18 +14,18 @@ export function getApiErrorMessage(error, hebrew) {
   const status = error?.response?.status
   if (status === 400 || status === 401) {
     return hebrew
-      ? 'הפרטים לא תקינים. בדקי אימייל וסיסמה או נסי שוב.'
+      ? 'הפרטים לא תקינים. בדקו אימייל וסיסמה או נסו שוב.'
       : 'Invalid details. Check email and password and try again.'
   }
   const msg = error?.message
   if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(msg || ''))) {
     return hebrew
-      ? 'השרת לא הגיב בזמן (ניסיון חיבור פג). ודאי שהשרת רץ ושהטלפון באותה רשת Wi‑Fi, או עדכני את כתובת השרת ב־constants/Network.'
+      ? 'השרת לא הגיב בזמן (ניסיון חיבור פג). וודאו שהשרת רץ ושהטלפון באותה רשת Wi‑Fi, או עדכנו את כתובת השרת ב־constants/Network.'
       : 'The server did not respond in time. Check that the backend is running, same Wi‑Fi, or update ServerIP in constants/Network.'
   }
   if (msg === 'Network Error' || error?.code === 'ERR_NETWORK') {
     return hebrew
-      ? 'אין חיבור לשרת. ודאי שהשרת רץ והמכשיר באותה רשת.'
+      ? 'אין חיבור לשרת. וודאו שהשרת רץ והמכשיר באותה רשת.'
       : 'Cannot reach the server. Make sure the backend is running.'
   }
   if (msg) {

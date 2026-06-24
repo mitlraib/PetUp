@@ -58,11 +58,6 @@ export const Login = () => {
         )
         return
       }
-      Alert.alert(
-        hebrew ? 'התחברת בהצלחה' : 'Logged in successfully',
-        hebrew ? 'מעבירים אותך לאפליקציה…' : 'Taking you to the app…',
-        [{ text: hebrew ? 'אישור' : 'OK' }]
-      )
     } catch (error) {
       Alert.alert(
         hebrew ? 'התחברות נכשלה' : 'Login failed',
@@ -150,7 +145,7 @@ export const Login = () => {
             style={[styles.button, submitting && { opacity: 0.65 }]}
           >
             <Text style={styles.buttonText}>
-              {submitting ? (hebrew ? 'מתחברת…' : 'Signing in…') : (hebrew ? 'התחבר' : 'Login')}
+              {submitting ? (hebrew ? 'מתחבר…' : 'Signing in…') : (hebrew ? 'התחברות' : 'Login')}
             </Text>
           </Pressable>
 

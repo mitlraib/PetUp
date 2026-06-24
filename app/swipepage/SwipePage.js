@@ -31,6 +31,17 @@ import { resolveApiAssetUrl } from '@/constants/Network';
 //Functions:
 const { width, height } = Dimensions.get('window');
 
+function getDogId(dog) {
+  return String(dog?._id || dog);
+}
+
+function isDogRated(dog, user) {
+  const id = getDogId(dog);
+  const liked = (user?.likes || []).some((item) => getDogId(item) === id);
+  const disliked = (user?.dislikes || []).some((item) => getDogId(item) === id);
+  return liked || disliked;
+}
+
 const SwipePage = () => {
   const { textScale } = useTypography();
   const styles = useMemo(() => createSwipePageStyles(textScale), [textScale]);
@@ -78,6 +89,8 @@ const SwipePage = () => {
 
   const { user, setUser, logout, token } = useAuth();
   const [isNavigate,setIsNavigate]=useState(false)
+  const [deckFinished, setDeckFinished] = useState(false);
+  const [swiperKey, setSwiperKey] = useState(0);
 
  
 
@@ -126,7 +139,7 @@ const handleMenuItemPress = (title) => {
   if (title === "יש לי כלב/ה למסור") {
     router.navigate('applicationForm/ApplicationFormPage');
   }
-  else if (title === "כלבים שסימנתי בלייק") {
+  else if (title === "כלבים שסומנו בלייק") {
     router.navigate('src/menu/MyLikedDogs');
   }
     else if (title === "אודות") {
@@ -289,10 +302,11 @@ router.navigate('src/menu/myProfile/MyProfile');
     if (searchQuery) {
       dogsFiltered = dogsFiltered.filter(d => d.name.toLowerCase().includes(searchQuery))
     }
+    dogsFiltered = dogsFiltered.filter((dog) => !isDogRated(dog, user))
     console.log('Filtered dogs:', dogsFiltered);
 
     return dogsFiltered
-  }, [dogs, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
+  }, [dogs, user, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
     filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
   filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked])
   
@@ -310,10 +324,21 @@ router.navigate('src/menu/myProfile/MyProfile');
   }
   
 
-  const heloo = () => {
-    
-    Alert.alert("אופס... נגמרו לנו הכלבים 🙈\n\nבקרוב נוסיף כלבים נוספים...");
-  }
+  const restartUnratedDeck = useCallback(() => {
+    if (dogsShown.length === 0) {
+      Alert.alert(
+        'אין כלבים חדשים',
+        'כבר דורגו כל הכלבים הזמינים. בקרוב יתווספו מודעות נוספות.'
+      );
+      return;
+    }
+    setDeckFinished(false);
+    setSwiperKey((key) => key + 1);
+  }, [dogsShown.length]);
+
+  const onDeckFinished = useCallback(() => {
+    setDeckFinished(true);
+  }, []);
 
 
   //Display:
@@ -492,13 +517,36 @@ router.navigate('src/menu/myProfile/MyProfile');
       )}
 
 {/* swipe card: */}
-      <Swiper 
+      {!deckFinished && dogsShown.length > 0 ? (
+      <Swiper
+        key={swiperKey}
         cards={dogsShown}
         renderCard={(dog) => renderCard(dog)}
         onSwiped={(cardIndex) => console.log(`Swiped card at index: ${cardIndex}`)}
-        onSwipedAll={() => heloo()} // קריאה לפונקציה
+        onSwipedAll={onDeckFinished}
         backgroundColor={colors.purpleIsh}
       />
+      ) : null}
+
+      {(deckFinished || dogsShown.length === 0) && (
+        <View style={styles.endScreen}>
+          <Text style={styles.endTitle}>
+            {dogsShown.length === 0
+              ? 'אין כרגע כלבים שלא דורגו 🐕'
+              : 'סיימת לדפדף בכל הכלבים 🙈'}
+          </Text>
+          <Text style={styles.endSubtitle}>
+            {dogsShown.length === 0
+              ? 'כשיתווספו מודעות חדשות — הן יופיעו כאן.'
+              : 'אפשר לדפדף שוב רק על כלבים שלא סומנו בלייק או דיסלייק.'}
+          </Text>
+          {dogsShown.length > 0 ? (
+            <Pressable onPress={restartUnratedDeck} style={styles.restartButton}>
+              <Text style={styles.restartButtonText}>דפדוף מחדש על כלבים שלא דורגו</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
 
 
 
@@ -695,6 +743,41 @@ function createSwipePageStyles(textScale) {
     fontSize: sz(18),
     textAlign:'center',
     color:colors.darkPurple
+  },
+  endScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    marginTop: 20,
+  },
+  endTitle: {
+    fontSize: sz(20),
+    fontWeight: 'bold',
+    textAlign: 'center',
+    color: colors.darkPurple,
+    marginBottom: 12,
+  },
+  endSubtitle: {
+    fontSize: sz(16),
+    textAlign: 'center',
+    color: '#333',
+    lineHeight: 22,
+    marginBottom: 24,
+  },
+  restartButton: {
+    backgroundColor: colors.pinkIsh,
+    borderColor: colors.darkBlue,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+  },
+  restartButtonText: {
+    fontSize: sz(16),
+    color: colors.darkBlue,
+    textAlign: 'center',
+    fontWeight: '600',
   },
  
 });
