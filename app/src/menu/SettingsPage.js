@@ -115,6 +115,31 @@ export default function SettingsPage() {
           כך ייראה טקסט רגיל באפליקציה — נעים לקרוא ולמצוא את החבר על ארבע 🐕
         </Text>
       </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>בטיחות וקהילה</Text>
+        <Pressable
+          onPress={() => router.push('/src/menu/CommunityGuidelinesPage')}
+          style={styles.linkButton}
+        >
+          <Text style={styles.linkButtonText}>כללי קהילה</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/src/menu/BlockedUsersPage')}
+          style={styles.linkButton}
+        >
+          <Text style={styles.linkButtonText}>משתמשים חסומים</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/src/menu/ModerationReportsPage')}
+          style={styles.linkButton}
+        >
+          <Text style={styles.linkButtonText}>מרכז דיווחים למנהלים</Text>
+        </Pressable>
+        <Text style={styles.hint}>
+          הרשאת מנהל למסך הדיווחים נקבעת בשרת דרך המשתנה `ADMIN_EMAILS`.
+        </Text>
+      </View>
     </ScrollView>
   );
 }
@@ -234,5 +259,21 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     color: '#111',
     lineHeight: 24,
+  },
+  linkButton: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.darkPurple,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 10,
+  },
+  linkButtonText: {
+    fontSize: 15,
+    color: colors.darkPurple,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    fontWeight: '600',
   },
 });

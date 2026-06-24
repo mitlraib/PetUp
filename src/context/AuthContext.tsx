@@ -17,6 +17,7 @@ export interface User {
     aboutYou: string
     likes?: any[]
     dislikes?: any[]
+    blockedUsers?: any[]
 }
 
 export interface RegisterForm {

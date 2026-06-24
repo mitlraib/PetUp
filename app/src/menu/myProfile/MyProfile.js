@@ -9,7 +9,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext'
 import ProfileImage from '../../../../assets/images/ProfileImage.jpg'; 
 import { getApiBaseUrl } from '../../../../constants/Network';
-import { uploadImage } from '@/firebase/storage';
+import { uploadImage } from '@/firebase/uploadImage';
 import colors from '@/src/utils/colors';
 export default function MyProfile() {
   const {user,setUser, logout,token} = useAuth()

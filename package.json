@@ -3,7 +3,7 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "server": "npm --prefix server start",
+    "server": "npm --prefix server run dev",
     "api:firewall": "powershell -ExecutionPolicy Bypass -File ./scripts/allow-api-port-5000.ps1",
     "kill:ports": "powershell -ExecutionPolicy Bypass -File ./scripts/kill-dev-ports.ps1",
     "android:reverse": "adb reverse tcp:5000 tcp:5000",

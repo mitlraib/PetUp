@@ -15,6 +15,7 @@ interface User {
     dogs: Array<typeof DogModel | string>
     likes: Array<typeof DogModel | string>
     dislikes: Array<typeof DogModel | string>
+    blockedUsers: Array<string>
     comparePassword: (otherPass: string) => boolean
     image: string
 }
@@ -30,7 +31,8 @@ const UserSchema = new mongoose.Schema<User>({
     aboutYou: { type: String, required: true },
     image: { type: String, required:false, default: "https://e7.pngegg.com/pngimages/178/595/png-clipart-user-profile-computer-icons-login-user-avatars-monochrome-black-thumbnail.png"},
     likes: [{ type: Schema.Types.ObjectId, ref: "dogs" }],
-    dislikes: [{ type: Schema.Types.ObjectId, ref: "dogs" }]
+    dislikes: [{ type: Schema.Types.ObjectId, ref: "dogs" }],
+    blockedUsers: [{ type: Schema.Types.ObjectId, ref: "users" }]
 })
 UserSchema.pre('save', function () {
     if (this.isModified("password")) {

@@ -3,16 +3,18 @@
   "compilerOptions": {
     "strict": true,
     "baseUrl": ".",
-    "customConditions": ["react-native"],
+    "customConditions": [
+      "react-native"
+    ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": [
+        "./*"
+      ]
     }
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts",
     "global.d.ts"
   ]
 }

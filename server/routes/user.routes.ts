@@ -2,12 +2,46 @@
 import express from 'express'
 import UserModel from '../models/user.model'
 import {MessageModel} from '../models/message.model'
+import ReportModel from '../models/report.model'
 
 import { encryptJWT } from '../utils'
 import { authMiddleware } from '../middleware/auth.middleware'
 
 //  Defining the router for the API routes:
 const router = express.Router()
+const ALLOWED_REPORT_STATUSES = new Set(["open", "reviewed", "resolved"])
+
+function isValidReportReason(reason: unknown): reason is string {
+    return typeof reason === "string" && reason.trim().length >= 3
+}
+
+async function getCurrentUser(req: express.Request) {
+    const currentUserId = (req as any).user?._id
+    if (!currentUserId) {
+        throw new Error("Unauthorized")
+    }
+
+    const currentUser = await UserModel.findById(currentUserId)
+    if (!currentUser) {
+        throw new Error("User not found")
+    }
+
+    return currentUser
+}
+
+async function requireModerator(req: express.Request) {
+    const currentUser = await getCurrentUser(req)
+    const allowedEmails = (process.env.ADMIN_EMAILS || "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean)
+
+    if (allowedEmails.length === 0 || !allowedEmails.includes(currentUser.email.toLowerCase())) {
+        throw new Error("Moderator access required")
+    }
+
+    return currentUser
+}
 
 
 //defines a POST route for the /login endpoint. 
@@ -54,10 +88,39 @@ router.post("/login", async (req, res) => {
 })
 
 
-router.post("/message", async (req, res) => {
+router.post("/message", authMiddleware, async (req, res) => {
     try {
+        const sender = (req as any).user._id
+        const recepient = req.body.recepient as string | undefined
+
+        if (!recepient) {
+            throw new Error("Recipient is required")
+        }
+
+        const [senderUser, recipientUser] = await Promise.all([
+            UserModel.findById(sender),
+            UserModel.findById(recepient),
+        ])
+
+        if (!senderUser || !recipientUser) {
+            throw new Error("User not found")
+        }
+
+        const senderBlocked = recipientUser.blockedUsers?.some((blockedId) => String(blockedId) === String(sender))
+        const recipientBlocked = senderUser.blockedUsers?.some((blockedId) => String(blockedId) === String(recepient))
+
+        if (senderBlocked || recipientBlocked) {
+            res.status(403).json({
+                data: null,
+                error: "Messaging is unavailable between these users",
+                status: 403
+            })
+            return
+        }
+
         const newMessage = await MessageModel.create({
             ...req.body,
+            sender,
             date: new Date().getTime()
         })
          res.status(201).json({
@@ -67,7 +130,7 @@ router.post("/message", async (req, res) => {
         })
     } 
     catch (e: any) {
-         res.status(201).json({
+         res.status(400).json({
             data: null,
             error: e.message,
             status: 400
@@ -123,9 +186,23 @@ router.get("/user/:uid", async (req, res) => {
 router.get("/messages",authMiddleware, async (req, res) => {
     try {
       const userId = (req as any).user._id
-      const messages = await MessageModel.find({$or: [{ recepient: userId}, {sender: userId}]}).populate("sender"); // שליפת כל ההודעות
+      const currentUser = await UserModel.findById(userId)
+
+      if (!currentUser) {
+        throw new Error("User not found")
+      }
+
+      const blockedUsers = new Set((currentUser.blockedUsers || []).map((blockedId) => String(blockedId)))
+      const messages = await MessageModel.find({$or: [{ recepient: userId}, {sender: userId}]})
+        .populate("sender")
+        .populate("recepient");
+      const filteredMessages = messages.filter((message: any) => {
+        const senderId = String(message.sender?._id || message.sender)
+        const recipientId = String(message.recepient?._id || message.recepient)
+        return !blockedUsers.has(senderId) && !blockedUsers.has(recipientId)
+      })
       res.status(200).json({
-        data: messages,
+        data: filteredMessages,
         error: null,
         status: 200,
       });
@@ -137,6 +214,249 @@ router.get("/messages",authMiddleware, async (req, res) => {
       });
     }
   });
+
+router.get("/blocked-users", authMiddleware, async (req, res) => {
+    try {
+        const currentUser = await UserModel.findById((req as any).user._id)
+            .populate("blockedUsers", "firstName lastName email image")
+
+        if (!currentUser) {
+            throw new Error("User not found")
+        }
+
+        res.status(200).json({
+            data: currentUser.blockedUsers || [],
+            error: null,
+            status: 200
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
+
+router.post("/report-user", authMiddleware, async (req, res) => {
+    try {
+        const reporter = (req as any).user._id
+        const { targetUser, reason, details = "" } = req.body
+
+        if (!targetUser) {
+            throw new Error("Target user is required")
+        }
+
+        if (!isValidReportReason(reason)) {
+            throw new Error("Reason is required")
+        }
+
+        const report = await ReportModel.create({
+            reporter,
+            targetUser,
+            reason: reason.trim(),
+            details: typeof details === "string" ? details.trim() : "",
+            createdAt: Date.now()
+        })
+
+        res.status(201).json({
+            data: report,
+            error: null,
+            status: 201
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
+
+router.post("/report-message", authMiddleware, async (req, res) => {
+    try {
+        const reporter = (req as any).user._id
+        const { messageId, reason, details = "" } = req.body
+
+        if (!messageId) {
+            throw new Error("Message is required")
+        }
+
+        if (!isValidReportReason(reason)) {
+            throw new Error("Reason is required")
+        }
+
+        const message = await MessageModel.findById(messageId)
+
+        if (!message) {
+            throw new Error("Message not found")
+        }
+
+        const report = await ReportModel.create({
+            reporter,
+            targetUser: message.sender,
+            message: message._id,
+            reason: reason.trim(),
+            details: typeof details === "string" ? details.trim() : "",
+            createdAt: Date.now()
+        })
+
+        res.status(201).json({
+            data: report,
+            error: null,
+            status: 201
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
+
+router.post("/block/:userId", authMiddleware, async (req, res) => {
+    try {
+        const currentUserId = (req as any).user._id
+        const targetUserId = req.params.userId
+
+        if (String(currentUserId) === String(targetUserId)) {
+            throw new Error("You cannot block yourself")
+        }
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            currentUserId,
+            { $addToSet: { blockedUsers: targetUserId } },
+            { new: true }
+        )
+            .populate("dogs")
+            .populate("likes")
+            .populate("dislikes")
+            .populate("blockedUsers", "firstName lastName email image")
+
+        res.status(200).json({
+            data: updatedUser,
+            error: null,
+            status: 200
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
+
+router.delete("/block/:userId", authMiddleware, async (req, res) => {
+    try {
+        const currentUserId = (req as any).user._id
+        const targetUserId = req.params.userId
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            currentUserId,
+            { $pull: { blockedUsers: targetUserId } },
+            { new: true }
+        )
+            .populate("dogs")
+            .populate("likes")
+            .populate("dislikes")
+            .populate("blockedUsers", "firstName lastName email image")
+
+        res.status(200).json({
+            data: updatedUser,
+            error: null,
+            status: 200
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400
+        })
+    }
+})
+
+router.get("/reports", authMiddleware, async (req, res) => {
+    try {
+        await requireModerator(req)
+
+        const reports = await ReportModel.find()
+            .sort({ createdAt: -1 })
+            .populate("reporter", "firstName lastName email")
+            .populate("targetUser", "firstName lastName email")
+            .populate("reviewedBy", "firstName lastName email")
+            .populate({
+                path: "message",
+                populate: {
+                    path: "sender",
+                    select: "firstName lastName email"
+                }
+            })
+
+        res.status(200).json({
+            data: reports,
+            error: null,
+            status: 200
+        })
+    } catch (e: any) {
+        const statusCode = e.message === "Moderator access required" ? 403 : 400
+        res.status(statusCode).json({
+            data: null,
+            error: e.message,
+            status: statusCode
+        })
+    }
+})
+
+router.patch("/reports/:reportId", authMiddleware, async (req, res) => {
+    try {
+        const moderator = await requireModerator(req)
+        const { status, adminNotes = "" } = req.body
+
+        if (status && !ALLOWED_REPORT_STATUSES.has(String(status))) {
+            throw new Error("Invalid report status")
+        }
+
+        const updatedReport = await ReportModel.findByIdAndUpdate(
+            req.params.reportId,
+            {
+                ...(status ? { status: String(status) } : {}),
+                adminNotes: typeof adminNotes === "string" ? adminNotes.trim() : "",
+                reviewedAt: Date.now(),
+                reviewedBy: moderator._id,
+            },
+            { new: true }
+        )
+            .populate("reporter", "firstName lastName email")
+            .populate("targetUser", "firstName lastName email")
+            .populate("reviewedBy", "firstName lastName email")
+            .populate({
+                path: "message",
+                populate: {
+                    path: "sender",
+                    select: "firstName lastName email"
+                }
+            })
+
+        if (!updatedReport) {
+            throw new Error("Report not found")
+        }
+
+        res.status(200).json({
+            data: updatedReport,
+            error: null,
+            status: 200
+        })
+    } catch (e: any) {
+        const statusCode = e.message === "Moderator access required" ? 403 : 400
+        res.status(statusCode).json({
+            data: null,
+            error: e.message,
+            status: statusCode
+        })
+    }
+})
   
 
 router.post("/register", async (req, res) => {
@@ -162,7 +482,11 @@ router.get("/me", authMiddleware, async (req, res) => {
     try {
         
         const userId = (req as any).user._id
-        const user = await UserModel.findById(userId).populate("dogs").populate("likes").populate("dislikes")
+        const user = await UserModel.findById(userId)
+            .populate("dogs")
+            .populate("likes")
+            .populate("dislikes")
+            .populate("blockedUsers", "firstName lastName email image")
         res.status(200).json({
             data: user,
             status: 200,

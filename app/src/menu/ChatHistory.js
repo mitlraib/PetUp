@@ -14,7 +14,7 @@ import { getApiBaseUrl } from "@/constants/Network"
 
 export default function ChatHistory() {
   const { width, height } = Dimensions.get('window');
-  const {user, logout,token} = useAuth()
+  const {user, logout,token, setUser} = useAuth()
   const router = useRouter();
   const [messages, setMessages] = useState([]);
   const [messagesCopy,setMessagesCopy] = useState([])
@@ -47,9 +47,18 @@ export default function ChatHistory() {
 
 //Getting messege info from data base:
 useEffect(() => {
-  const fetchMessage = async () => {
+const fetchMessage = async () => {
     try {
-      const response = await axios.get(`${getApiBaseUrl()}/api/users/messages`)
+      if (!token) {
+        setMessages([])
+        setMessagesCopy([])
+        return
+      }
+      const response = await axios.get(`${getApiBaseUrl()}/api/users/messages`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
       const list = Array.isArray(response.data?.data) ? response.data.data : []
       setMessages(list)
       setMessagesCopy(list)
@@ -58,7 +67,59 @@ useEffect(() => {
     }
   }
   fetchMessage()
-}, [])
+}, [token])
+
+const reportMessage = async (message) => {
+  if (!token) {
+    Alert.alert('צריך להתחבר כדי לדווח')
+    return
+  }
+
+  try {
+    await axios.post(`${getApiBaseUrl()}/api/users/report-message`, {
+      messageId: message._id,
+      reason: 'Inappropriate chat message',
+      details: message.content,
+    }, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    Alert.alert('הדיווח נשלח', 'נבדוק את ההודעה בהקדם.')
+  } catch (error) {
+    console.error(error)
+    Alert.alert('לא הצלחנו לשלוח דיווח', error?.response?.data?.error || 'נסי שוב מאוחר יותר')
+  }
+}
+
+const blockUser = async (senderId) => {
+  if (!token || !senderId) {
+    Alert.alert('לא ניתן לחסום משתמש זה')
+    return
+  }
+
+  try {
+    const response = await axios.post(`${getApiBaseUrl()}/api/users/block/${senderId}`, {}, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    setMessages((current) =>
+      current.filter((message) => String(message.sender?._id) !== String(senderId))
+    )
+    setMessagesCopy((current) =>
+      current.filter((message) => String(message.sender?._id) !== String(senderId))
+    )
+    if (response.data?.data) {
+      // Keep the local auth state in sync so blocked users stay hidden in related screens.
+      setUser(response.data.data)
+    }
+    Alert.alert('המשתמש נחסם', 'לא יוצגו יותר הודעות מהמשתמש הזה.')
+  } catch (error) {
+    console.error(error)
+    Alert.alert('לא הצלחנו לחסום את המשתמש', error?.response?.data?.error || 'נסי שוב מאוחר יותר')
+  }
+}
   
 
   
@@ -80,6 +141,16 @@ useEffect(() => {
               <Text style={styles.tagsContainerText}>❤️מאת: {message.sender?.firstName ?? '—'} ❤️</Text>
               <Text style={styles.tagsContainerText}>תוכן: {message.content}</Text>
               <Text style={styles.tagsContainerText}>תאריך: {new Date(message.date ?? new Date().getTime()).toLocaleDateString()}</Text>
+              {!!message.sender?._id && String(message.sender._id) !== String(user?._id) && (
+                <View style={styles.actionRow}>
+                  <TouchableOpacity onPress={() => reportMessage(message)} style={styles.actionButton}>
+                    <Text style={styles.actionButtonText}>דווחי</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => blockUser(message.sender._id)} style={styles.actionButton}>
+                    <Text style={styles.actionButtonText}>חסמי</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           ))
         ) : (
@@ -122,6 +193,25 @@ const styles = StyleSheet.create({
   backgroundColor: colors.lightBlue,
   padding: 5
 },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    paddingHorizontal: 5,
+    paddingBottom: 8,
+  },
+  actionButton: {
+    borderColor: colors.darkBlue,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#fff',
+  },
+  actionButtonText: {
+    color: colors.darkBlue,
+    fontSize: 14,
+  },
 
   header: {
     fontSize: 20,

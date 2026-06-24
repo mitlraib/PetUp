@@ -27,6 +27,21 @@ function getEnvBaseUrl(): string | null {
   return u && u.length > 0 ? u.replace(/\/$/, '') : null
 }
 
+/** Release builds must talk to the API over HTTPS (Google Play / TLS in transit). */
+function isSecureApiUrl(url: string): boolean {
+  return /^https:\/\//i.test(url)
+}
+
+function requireProductionHttpsBaseUrl(): string {
+  const fromEnv = getEnvBaseUrl()
+  if (!fromEnv || !isSecureApiUrl(fromEnv)) {
+    throw new Error(
+      'Production build requires EXPO_PUBLIC_API_BASE_URL=https://your-api-domain.com (set in .env or EAS build env)'
+    )
+  }
+  return fromEnv
+}
+
 function getEnvApiHostOnly(): string | null {
   const raw = process.env.EXPO_PUBLIC_API_HOST?.trim()
   if (!raw) return null
@@ -155,6 +170,12 @@ export async function ensureApiBaseUrlResolved(): Promise<void> {
   if (!resolvePromise) {
     resolvePromise = (async () => {
       try {
+        // Release app: HTTPS only — no LAN http:// discovery.
+        if (!__DEV__) {
+          cachedApiBaseUrl = requireProductionHttpsBaseUrl()
+          return
+        }
+
         const fromEnv = getEnvBaseUrl()
         if (fromEnv) {
           cachedApiBaseUrl = fromEnv
@@ -206,6 +227,10 @@ export async function ensureApiBaseUrlResolved(): Promise<void> {
 export function getApiBaseUrl(): string {
   if (cachedApiBaseUrl) return cachedApiBaseUrl
 
+  if (!__DEV__) {
+    return requireProductionHttpsBaseUrl()
+  }
+
   const fromEnv = getEnvBaseUrl()
   if (fromEnv) return fromEnv
 
@@ -224,7 +249,11 @@ export function resolveApiAssetUrl(rawUrl?: string | null): string {
   if (!rawUrl) return ''
   if (!/^https?:\/\//i.test(rawUrl)) return rawUrl
 
+  // Production: keep HTTPS URLs from the hosted API as-is.
+  if (!__DEV__) return rawUrl
+
   const apiBase = getApiBaseUrl()
   const apiHost = apiBase.replace(/^https?:\/\//i, '').split('/')[0]
-  return rawUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, `http://${apiHost}`)
+  const scheme = apiBase.startsWith('https://') ? 'https' : 'http'
+  return rawUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, `${scheme}://${apiHost}`)
 }

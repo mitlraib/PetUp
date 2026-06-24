@@ -289,7 +289,7 @@ router.navigate('src/menu/myProfile/MyProfile');
     if (searchQuery) {
       dogsFiltered = dogsFiltered.filter(d => d.name.toLowerCase().includes(searchQuery))
     }
-    console.log('Filtered dogs:', dogsShown);
+    console.log('Filtered dogs:', dogsFiltered);
 
     return dogsFiltered
   }, [dogs, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
