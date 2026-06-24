@@ -1,6 +1,7 @@
 
 import express from 'express'
 import UserModel from '../models/user.model'
+import DogModel from '../models/dog.model'
 import {MessageModel} from '../models/message.model'
 import ReportModel from '../models/report.model'
 
@@ -498,6 +499,52 @@ router.get("/me", authMiddleware, async (req, res) => {
             error: e.message,
             status: 500,
             data: null
+        })
+    }
+})
+
+router.delete("/me", authMiddleware, async (req, res) => {
+    try {
+        const userId = (req as any).user._id
+        const user = await UserModel.findById(userId)
+
+        if (!user) {
+            throw new Error("User not found")
+        }
+
+        const dogIds = user.dogs || []
+
+        await DogModel.deleteMany({ owner: userId })
+        await MessageModel.deleteMany({
+            $or: [{ sender: userId }, { recepient: userId }],
+        })
+        await ReportModel.deleteMany({
+            $or: [{ reporter: userId }, { targetUser: userId }],
+        })
+        await UserModel.updateMany(
+            { blockedUsers: userId },
+            { $pull: { blockedUsers: userId } }
+        )
+
+        if (dogIds.length > 0) {
+            await UserModel.updateMany(
+                {},
+                { $pull: { likes: { $in: dogIds }, dislikes: { $in: dogIds } } }
+            )
+        }
+
+        await UserModel.findByIdAndDelete(userId)
+
+        res.status(200).json({
+            data: { deleted: true },
+            error: null,
+            status: 200,
+        })
+    } catch (e: any) {
+        res.status(400).json({
+            data: null,
+            error: e.message,
+            status: 400,
         })
     }
 })

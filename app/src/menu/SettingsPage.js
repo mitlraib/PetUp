@@ -7,19 +7,28 @@ import {
   Pressable,
   Switch,
   Platform,
+  Alert,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import axios from 'axios';
 
 import colors from '@/src/utils/colors';
 import { useBackgroundMusic } from '@/src/context/BackgroundMusicContext';
 import { useTypography } from '@/src/context/TypographyContext';
+import { useAuth } from '@/src/context/AuthContext';
+import { getApiBaseUrl } from '@/constants/Network';
+
+const ACCOUNT_DELETION_URL = 'https://petup-3457.onrender.com/delete-account';
 
 const MIN_PCT = 85;
 const MAX_PCT = 135;
 
 export default function SettingsPage() {
   const router = useRouter();
+  const { token, logout } = useAuth();
   const [isNavigate, setIsNavigate] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { muted, toggleMute } = useBackgroundMusic();
   const {
     textScale,
@@ -55,6 +64,46 @@ export default function SettingsPage() {
     },
     [muted, toggleMute],
   );
+
+  const openDeletionInfo = useCallback(() => {
+    Linking.openURL(ACCOUNT_DELETION_URL).catch(() => {
+      Alert.alert('לא הצלחנו לפתוח את הקישור');
+    });
+  }, []);
+
+  const confirmDeleteAccount = useCallback(() => {
+    Alert.alert(
+      'מחיקת חשבון',
+      'האם את בטוחה? פעולה זו תמחק את הפרופיל, ההודעות והמודעות שפרסמת ולא ניתן לשחזר אותן.',
+      [
+        { text: 'ביטול', style: 'cancel' },
+        {
+          text: 'מחקי את החשבון',
+          style: 'destructive',
+          onPress: async () => {
+            if (!token || isDeleting) return;
+            try {
+              setIsDeleting(true);
+              await axios.delete(`${getApiBaseUrl()}/api/users/me`, {
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              await logout();
+              Alert.alert('החשבון נמחק', 'החשבון שלך הוסר בהצלחה.');
+              router.replace('/authentication/Login');
+            } catch (error) {
+              console.error(error);
+              Alert.alert(
+                'מחיקה נכשלה',
+                error?.response?.data?.error || 'נסי שוב מאוחר יותר'
+              );
+            } finally {
+              setIsDeleting(false);
+            }
+          },
+        },
+      ]
+    );
+  }, [token, isDeleting, logout, router]);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -139,6 +188,25 @@ export default function SettingsPage() {
         <Text style={styles.hint}>
           הרשאת מנהל למסך הדיווחים נקבעת בשרת דרך המשתנה `ADMIN_EMAILS`.
         </Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>מחיקת חשבון</Text>
+        <Text style={styles.label}>
+          ניתן למחוק את החשבון ואת הנתונים הקשורים אליו. פעולה זו אינה ניתנת לביטול.
+        </Text>
+        <Pressable
+          onPress={confirmDeleteAccount}
+          disabled={isDeleting}
+          style={[styles.dangerButton, isDeleting && styles.dangerButtonDisabled]}
+        >
+          <Text style={styles.dangerButtonText}>
+            {isDeleting ? 'מוחקת...' : 'מחקי את החשבון שלי'}
+          </Text>
+        </Pressable>
+        <Pressable onPress={openDeletionInfo} style={styles.linkButton}>
+          <Text style={styles.linkButtonText}>מידע על מחיקת חשבון (קישור)</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -275,5 +343,23 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
     fontWeight: '600',
+  },
+  dangerButton: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#b00020',
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 12,
+  },
+  dangerButtonDisabled: {
+    opacity: 0.6,
+  },
+  dangerButtonText: {
+    fontSize: 15,
+    color: '#b00020',
+    textAlign: 'center',
+    fontWeight: '700',
   },
 });
