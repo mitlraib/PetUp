@@ -140,7 +140,9 @@ export function AuthContextProvider({ children }: { children: React.ReactNode })
     const logout = async () => {
         await removeStoredData("token")
         setToken(undefined)
-        setUser(undefined)
+        setUser(null)
+        setLoading(false)
+        setError(undefined)
     }
 
     return (

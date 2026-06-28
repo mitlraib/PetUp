@@ -4,6 +4,8 @@ import cors from 'cors'
 import database  from './database'
 import userRouter from './routes/user.routes'
 import dogRouter from "./routes/dog.routes"
+import petRouter from "./routes/pet.routes"
+import lostFoundRouter from "./routes/lostFound.routes"
 import multer from 'multer'
 import path from 'path'
 import fs from 'fs'
@@ -70,6 +72,8 @@ app.use(express.urlencoded({extended: true}))
 app.use('/uploads', express.static(uploadsDir));
 app.use("/api/users", userRouter)
 app.use('/api/dog',dogRouter)
+app.use('/api/pet', petRouter)
+app.use('/api/lost-found', lostFoundRouter)
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {

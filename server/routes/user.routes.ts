@@ -4,6 +4,9 @@ import UserModel from '../models/user.model'
 import DogModel from '../models/dog.model'
 import {MessageModel} from '../models/message.model'
 import ReportModel from '../models/report.model'
+import OwnedDogModel from '../models/ownedDog.model'
+import LostFoundModel from '../models/lostFound.model'
+import ContactMessageModel from '../models/contactMessage.model'
 
 import { encryptJWT } from '../utils'
 import { authMiddleware } from '../middleware/auth.middleware'
@@ -513,15 +516,33 @@ router.post("/contact", authMiddleware, async (req, res) => {
             throw new Error("Message is too short")
         }
 
-        await sendContactEmail({
-            userId: String(currentUser._id),
+        const contactRecord = await ContactMessageModel.create({
+            user: currentUser._id,
             userEmail: currentUser.email,
             userName: `${currentUser.firstName} ${currentUser.lastName}`.trim(),
             message,
         })
 
+        const hasSmtp =
+            process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+
+        if (hasSmtp) {
+            try {
+                await sendContactEmail({
+                    userId: String(currentUser._id),
+                    userEmail: currentUser.email,
+                    userName: `${currentUser.firstName} ${currentUser.lastName}`.trim(),
+                    message,
+                })
+                contactRecord.emailSent = true
+                await contactRecord.save()
+            } catch (emailError) {
+                console.error("Failed to send contact email:", emailError)
+            }
+        }
+
         res.status(200).json({
-            data: { sent: true },
+            data: { sent: true, emailSent: contactRecord.emailSent },
             error: null,
             status: 200,
         })
@@ -546,6 +567,8 @@ router.delete("/me", authMiddleware, async (req, res) => {
         const dogIds = user.dogs || []
 
         await DogModel.deleteMany({ owner: userId })
+        await OwnedDogModel.deleteMany({ owner: userId })
+        await LostFoundModel.deleteMany({ reporter: userId })
         await MessageModel.deleteMany({
             $or: [{ sender: userId }, { recepient: userId }],
         })

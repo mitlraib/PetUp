@@ -17,6 +17,11 @@ export function getApiErrorMessage(error, hebrew) {
       ? 'הפרטים לא תקינים. בדקו אימייל וסיסמה או נסו שוב.'
       : 'Invalid details. Check email and password and try again.'
   }
+  if (status === 404) {
+    return hebrew
+      ? 'השרת לא מכיר את הפעולה (404). הפעילי מחדש את השרת: מהשורש של הפרויקט הריצי npm run server.'
+      : 'API route not found (404). Restart the backend with npm run server.'
+  }
   const msg = error?.message
   if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(msg || ''))) {
     return hebrew

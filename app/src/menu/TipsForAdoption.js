@@ -1,9 +1,7 @@
-import { View,ScrollView, Text, Image, StyleSheet,Pressable } from 'react-native'
-import React, { useState, useEffect, useCallback } from 'react';
+import { ScrollView, Text, StyleSheet, Pressable } from 'react-native'
+import React, { useState, useCallback } from 'react';
 import colors from '@/src/utils/colors';
 import { useRouter } from 'expo-router';
-import SafePressable from '../../../components/common/SafePressable';
-
 
 export default function TipsForAdoption() {
   const router = useRouter();
@@ -33,12 +31,11 @@ export default function TipsForAdoption() {
    },[isNavigate])
 
   return (
-    <ScrollView style={styles.container}>
- < Pressable
-                onPress={returnToMainPage}  disabled={isNavigate}>
-                <Text style={styles.X} > X חזור </Text>
-              </Pressable>
-      <Text style={styles.title} >טיפים לאימוץ כלב :</Text>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Pressable onPress={returnToMainPage} disabled={isNavigate}>
+        <Text style={styles.X}>X חזור</Text>
+      </Pressable>
+      <Text style={styles.title}>טיפים לאימוץ כלב :</Text>
       <Text style={styles.text}  >
         תהליך אימוץ כלב יכול להיות מרגש אך גם מאתגר.
         אז אספנו לכם כמה טיפים שיכולים לעזור:</Text>
@@ -77,64 +74,62 @@ export default function TipsForAdoption() {
 6. הכנת תקציב: כלב זה עסק יקר, עשו הערכה 
 כלכלית מראש. תבדקו מחירים, לכו אפילו לוטרינר השכונתי ותבדקו כמה עולה מנוי , כמה עולים חיסונים. בנוסף מוצרים נוספים שכדאי לבדוק: אוכל, חטיפים, ומחירי אילוף.
  </Text>
-      <Text>
+      <Text style={styles.text}>
 7. אילוף: קחו בחשבון שרוב הכלבים יזדקקו לאילוף וכדאי לעשות לפחות שיעור אחד.. ויכול להיות שתצרכו אפילו שנה של שיעורי אילוף (תלוי בכלב)
 </Text>
 
-<Text></Text>
-      <Text>
- 8. גיל הכלב: חשוב לבדוק את גיל הכלב כאשר אתה שוקל אימוץ. גיל הכלב יכול להשפיע על מספר גורמים חשובים כמו התנהגות, צרכים בריאותיים, רמת פעילות והדרכה.
+      <Text style={styles.text}>
+8. גיל הכלב: חשוב לבדוק את גיל הכלב כאשר אתה שוקל אימוץ. גיל הכלב יכול להשפיע על מספר גורמים חשובים כמו התנהגות, צרכים בריאותיים, רמת פעילות והדרכה.
 גורים דורשים הרבה תשומת לב ואימון, והם זקוקים לחיסונים נוספים וטיפולים רפואיים.
-  בנוסף, הם יכולים להיות שובבים ופעילים מאוד.לעומתם, כלבים בוגרים בדרך כלל יותר יציבים מבחינת התנהגות, הם עשויים להיות כבר מאולפים ופחות פעילים מגורים. בנוסף, הם יכולים להוות בני לוויה נהדרים ומסורים.
+בנוסף, הם יכולים להיות שובבים ופעילים מאוד. לעומתם, כלבים בוגרים בדרך כלל יותר יציבים מבחינת התנהגות, הם עשויים להיות כבר מאולפים ופחות פעילים מגורים. בנוסף, הם יכולים להוות בני לוויה נהדרים ומסורים.
 </Text>
 
-<Text></Text>     
-      <Text>
-9.מעבר הדרגתי: כשהכלב מגיע הביתה, תן לו להסתגל בהדרגה לסביבה החדשה. יכול לקחת זמן עד שהוא ירגיש בנוח.
+      <Text style={styles.text}>
+9. מעבר הדרגתי: כשהכלב מגיע הביתה, תן לו להסתגל בהדרגה לסביבה החדשה. יכול לקחת זמן עד שהוא ירגיש בנוח.
 </Text>
-      <Text></Text>
-     
-      <Text>מקווה שהטיפים האלו יעזרו לך בתהליך האימוץ! 🐶</Text>
 
-
-      <Text></Text>
-      <Text></Text>
-      <Text></Text>
-      <Text></Text>
-    </ScrollView>
-  )
+      <Text style={styles.footer}>מקווה שהטיפים האלו יעזרו לך בתהליך האימוץ! 🐶</Text>
+    </ScrollView>  )
 }
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
     backgroundColor: colors.purpleIsh,
-
   },
-  image: {
-    width: 200,
-    height: 200,
-    alignSelf:'center',
-    padding:20
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 40,
   },
   title: {
     fontSize: 18,
-    color: "black",
-    padding: 20,
-    fontWeight:'bold'
-
+    color: 'black',
+    paddingVertical: 20,
+    fontWeight: 'bold',
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   text: {
-      fontSize: 14,
-    color: "black",
-    padding:5
-
+    fontSize: 14,
+    color: 'black',
+    paddingVertical: 5,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    lineHeight: 22,
+  },
+  footer: {
+    fontSize: 14,
+    color: 'black',
+    paddingVertical: 12,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    fontWeight: 'bold',
   },
   X: {
     fontSize: 14,
-    textAlign: 'left',
+    textAlign: 'right',
     color: colors.darkPurple,
-      paddingTop: 70,
-    paddingLeft: 40,
+    paddingTop: 70,
+    width: '100%',
     zIndex: 6,
-  
   },
 })

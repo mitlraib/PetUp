@@ -78,6 +78,24 @@ export default function SettingsPage() {
     });
   }, []);
 
+  const confirmLogout = useCallback(() => {
+    Alert.alert(
+      'התנתקות',
+      'בטוח שברצונך להתנתק מהחשבון?',
+      [
+        { text: 'ביטול', style: 'cancel' },
+        {
+          text: 'התנתק',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/authentication/Login');
+          },
+        },
+      ]
+    );
+  }, [logout, router]);
+
   const confirmDeleteAccount = useCallback(() => {
     Alert.alert(
       'מחיקת חשבון',
@@ -198,6 +216,13 @@ export default function SettingsPage() {
         <Text style={styles.hint}>
           הרשאת מנהל למסך הדיווחים נקבעת בשרת דרך המשתנה `ADMIN_EMAILS`.
         </Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>חשבון</Text>
+        <Pressable onPress={confirmLogout} style={styles.linkButton}>
+          <Text style={styles.linkButtonText}>התנתק מהחשבון</Text>
+        </Pressable>
       </View>
 
       <View style={styles.card}>

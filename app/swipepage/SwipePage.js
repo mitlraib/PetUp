@@ -161,6 +161,22 @@ router.navigate('src/menu/myProfile/MyProfile');
       whenMenuClicked();
     router.navigate('src/menu/TipsForAdoption');
     }
+    else if (title === "חשוב לדעת לפני אימוץ") {
+      whenMenuClicked();
+      router.navigate('src/menu/BeforeAdoptionPage');
+    }
+    else if (title === "הכלב שלי") {
+      whenMenuClicked();
+      router.navigate('src/menu/MyDogProfilePage');
+    }
+    else if (title === "אזור ידע") {
+      whenMenuClicked();
+      router.navigate('src/menu/KnowledgeHubPage');
+    }
+    else if (title === "כלב אבוד / נמצא") {
+      whenMenuClicked();
+      router.navigate('src/menu/LostFoundListPage');
+    }
     else if (title === "צור קשר"||title === "אני בעל/ת עמותה" ) {
       whenMenuClicked();
     router.navigate('src/menu/ContactUs');
@@ -313,15 +329,29 @@ router.navigate('src/menu/myProfile/MyProfile');
 
   //logout:
   useEffect(() => {
-    if (!user) {
-      router.navigate('authentication/Login');
-    } 
-  },[user])
+    if (user === null) {
+      router.replace('/authentication/Login');
+    }
+  }, [user, router]);
 
 
-  const whenLogOutClicked = async () => {
-    await logout()
-  }
+  const whenLogOutClicked = () => {
+    Alert.alert(
+      'התנתקות',
+      'בטוח שברצונך להתנתק מהחשבון?',
+      [
+        { text: 'ביטול', style: 'cancel' },
+        {
+          text: 'התנתק',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/authentication/Login');
+          },
+        },
+      ]
+    );
+  };
   
 
   const restartUnratedDeck = useCallback(() => {

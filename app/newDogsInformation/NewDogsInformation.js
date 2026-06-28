@@ -153,7 +153,23 @@ const NewDogsInformation = () => {
     else if (title === "טיפים לאימוץ כלבים") {
       whenMenuClicked();
     router.navigate('src/menu/TipsForAdoption');
-    } 
+    }
+    else if (title === "חשוב לדעת לפני אימוץ") {
+      whenMenuClicked();
+      router.navigate('src/menu/BeforeAdoptionPage');
+    }
+    else if (title === "הכלב שלי") {
+      whenMenuClicked();
+      router.navigate('src/menu/MyDogProfilePage');
+    }
+    else if (title === "אזור ידע") {
+      whenMenuClicked();
+      router.navigate('src/menu/KnowledgeHubPage');
+    }
+    else if (title === "כלב אבוד / נמצא") {
+      whenMenuClicked();
+      router.navigate('src/menu/LostFoundListPage');
+    }
     else if (title === "צור קשר"||title === "אני בעל/ת עמותה" ) {
       whenMenuClicked();
     router.navigate('src/menu/ContactUs');

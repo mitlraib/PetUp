@@ -9,7 +9,7 @@ import colors from '@/src/utils/colors';
 export default function ContactUs() {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const router = useRouter();
   const [isNavigate, setIsNavigate] = useState(false);
 
@@ -35,18 +35,27 @@ export default function ContactUs() {
       Alert.alert('נא למלא הודעה לפני השליחה.');
       return;
     }
+    if (!user || !token) {
+      Alert.alert('נדרשת התחברות', 'יש להתחבר כדי לשלוח פנייה.');
+      return;
+    }
 
     try {
       setSending(true);
-      await axios.post(`${getApiBaseUrl()}/api/users/contact`, { message: trimmed });
+      await axios.post(
+        `${getApiBaseUrl()}/api/users/contact`,
+        { message: trimmed },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       setMessage('');
       Alert.alert('נשלח בהצלחה', 'הפנייה נשלחה. נחזור אליכם בהקדם.');
     } catch (error) {
       const serverMessage = error?.response?.data?.error;
-      Alert.alert(
-        'לא הצלחנו לשלוח',
-        serverMessage || 'נסו שוב מאוחר יותר.'
-      );
+      const friendlyMessage =
+        serverMessage === 'Unauthorized, token required' || serverMessage === 'Unauthorized'
+          ? 'יש להתחבר מחדש ולנסות שוב.'
+          : serverMessage || 'נסו שוב מאוחר יותר.';
+      Alert.alert('לא הצלחנו לשלוח', friendlyMessage);
     } finally {
       setSending(false);
     }

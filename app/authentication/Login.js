@@ -96,11 +96,11 @@ export const Login = () => {
 
         <View style={styles.innerContainer}>
 
-          <View style={{ flexDirection: 'row-reverse', alignSelf: 'flex-end', paddingRight: 15 }}>
+          <View style={styles.langSwitcher}>
             <Text onPress={hebrewPress}>עב </Text>
             <Text>  |</Text>
             <Pressable onPress={englishPress}>
-              <Image source={englishIconImage} style={{ width: 20, height: 20 }}/>
+              <Image source={englishIconImage} style={styles.langIcon} />
             </Pressable>
           </View>
 
@@ -111,29 +111,59 @@ export const Login = () => {
           <TextInput
             style={[
               styles.textInput,
-              { textAlign: hebrew ? 'right' : 'left', fontSize: textInputFontSize },
+              {
+                textAlign: hebrew ? 'right' : 'left',
+                writingDirection: hebrew ? 'rtl' : 'ltr',
+                fontSize: textInputFontSize,
+              },
             ]}
             onChangeText={setMail}
-            placeholder={hebrew ? ":אימייל" : "mail:"}
+            placeholder={hebrew ? 'אימייל:' : 'mail:'}
+            placeholderTextColor={colors.inputPlaceholder}
             value={mail}
           />
           
 
           {/* Password: */}
-          <View style={{ flexDirection: 'row', paddingLeft: 25 }}>
-         <TextInput
+          <View style={styles.passwordFieldWrap}>
+            <TextInput
               style={[
                 styles.textInput,
-                { textAlign: hebrew ? 'right' : 'left', fontSize: textInputFontSize },
+                {
+                  marginTop: 0,
+                  marginBottom: 0,
+                  textAlign: hebrew ? 'right' : 'left',
+                  writingDirection: hebrew ? 'rtl' : 'ltr',
+                  fontSize: textInputFontSize,
+                  paddingLeft: hebrew ? 42 : 10,
+                  paddingRight: hebrew ? 10 : 42,
+                },
               ]}
               onChangeText={setPassword}
-              placeholder={hebrew ? ":סיסמה" : "password:"}
+              placeholder={hebrew ? '' : 'password:'}
+              placeholderTextColor={colors.inputPlaceholder}
               secureTextEntry={!showPassword}
               value={password}
             />
-            
-            <Pressable onPress={toggleShowPassword}>
-              <Image source={eyeIconImage} style={styles.eyeIcon}/>
+
+            {hebrew && !password ? (
+              <Text
+                pointerEvents="none"
+                style={[styles.passwordPlaceholder, { fontSize: textInputFontSize }]}
+              >
+                סיסמה:
+              </Text>
+            ) : null}
+
+            <Pressable
+              onPress={toggleShowPassword}
+              style={[
+                styles.eyeButton,
+                hebrew ? styles.eyeButtonStart : styles.eyeButtonEnd,
+              ]}
+              hitSlop={8}
+            >
+              <Image source={eyeIconImage} style={styles.eyeIcon} />
             </Pressable>
           </View>
 
@@ -151,12 +181,23 @@ export const Login = () => {
 
           
          {/* Register button: */}
-          <View style={{flexDirection: hebrew? "row-reverse":"row", marginTop: spacing.lg, alignItems: 'center'}}>
-            <Text style={styles.register}>{hebrew ? "לא רשומים עדיין לאפליקציה?" : "don't have an account yet?"}</Text>
-            <Pressable onPress={moveToRegistration} style={styles.registerButton}>
-              <Text style={styles.registerButtonText}> {hebrew ? "הירשמו!" : "Register here!"}</Text>
-            </Pressable>
-          </View>
+          <Text style={styles.registerFooter}>
+            {hebrew ? (
+              <>
+                {'לא רשומים עדיין לאפליקציה? '}
+                <Text onPress={moveToRegistration} style={styles.registerLink}>
+                  הירשמו!
+                </Text>
+              </>
+            ) : (
+              <>
+                {"don't have an account yet? "}
+                <Text onPress={moveToRegistration} style={styles.registerLink}>
+                  Register here!
+                </Text>
+              </>
+            )}
+          </Text>
         </View>
  
     </View>
@@ -189,16 +230,39 @@ function createLoginStyles(textScale) {
     height: 40,
     paddingHorizontal: 10,
   },
-  passwordContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
+  passwordFieldWrap: {
+    width: 320,
+    position: 'relative',
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  eyeButton: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    width: 40,
+  },
+  eyeButtonStart: {
+    left: 4,
+  },
+  eyeButtonEnd: {
+    right: 4,
   },
   eyeIcon: {
-    width: 30,
-    height: 30,
-    marginTop: 25
-
+    width: 28,
+    height: 28,
+  },
+  passwordPlaceholder: {
+    position: 'absolute',
+    top: 0,
+    left: 42,
+    right: 10,
+    height: 40,
+    lineHeight: 40,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    color: colors.inputPlaceholder,
   },
   button: {
     marginTop: spacing.md,
@@ -213,22 +277,31 @@ function createLoginStyles(textScale) {
     color: colors.purple,
     fontSize: sz(22),
   },
-  
-  register: {
-    fontSize: fs.md,
-    color: colors.white,
-  },
-  registerButton: {
-    marginLeft: 10,
-  },
-  registerButtonText: {
-    color: colors.white,
-    fontSize: sz(14),
-  },
   welcomeText: {
     fontSize: fs.xxl,
     marginBottom: spacing.lg,
     paddingTop: spacing.lg
+  },
+  langSwitcher: {
+    flexDirection: 'row-reverse',
+    alignSelf: 'flex-end',
+    paddingRight: 15,
+    alignItems: 'center',
+  },
+  langIcon: {
+    width: 20,
+    height: 20,
+  },
+  registerFooter: {
+    marginTop: spacing.lg,
+    fontSize: fs.md,
+    color: colors.white,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  registerLink: {
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });
 }
