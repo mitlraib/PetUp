@@ -1,0 +1,161 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable, Alert,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import axios from 'axios';
+
+import { colors } from '@/src/utils/colors';
+import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { useTypography } from '@/src/context/TypographyContext';
+import { getApiBaseUrl } from '@/constants/Network';
+import { getPasswordResetErrorMessage } from '@/src/utils/apiError';
+
+export default function ForgotPassword() {
+  const [hebrew, setHebrew] = useState(true);
+  const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
+  const { textScale } = useTypography();
+  const styles = useMemo(() => createStyles(textScale), [textScale]);
+
+  const handleSubmit = async () => {
+    const trimmed = email.trim();
+    if (!trimmed.includes('@')) {
+      Alert.alert(
+        hebrew ? 'אימייל לא תקין' : 'Invalid email',
+        hebrew ? 'נא להזין כתובת אימייל תקינה.' : 'Please enter a valid email address.'
+      );
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await axios.post(
+        `${getApiBaseUrl()}/api/users/forgot-password`,
+        { email: trimmed },
+        { timeout: 20000 }
+      );
+      Alert.alert(
+        hebrew ? 'נשלח קוד לאימייל' : 'Code sent',
+        hebrew
+          ? 'אם המייל רשום במערכת, נשלח אליו קוד בן 6 ספרות. בדקו גם בתיקיית הספאם.'
+          : 'If this email is registered, a 6-digit code was sent. Check spam too.',
+        [
+          {
+            text: hebrew ? 'המשך' : 'Continue',
+            onPress: () =>
+              router.push({
+                pathname: '/authentication/ResetPassword',
+                params: { email: trimmed },
+              }),
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        hebrew ? 'לא הצלחנו לשלוח' : 'Could not send',
+        getPasswordResetErrorMessage(error, hebrew)
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Pressable onPress={() => router.back()} style={styles.backBtn}>
+        <Text style={styles.backText}>{hebrew ? '← חזרה' : '← Back'}</Text>
+      </Pressable>
+
+      <Text style={styles.title}>
+        {hebrew ? 'שכחתי סיסמה' : 'Forgot password'}
+      </Text>
+      <Text style={styles.subtitle}>
+        {hebrew
+          ? 'הזינו את האימייל שאיתו נרשמתם. נשלח אליכם קוד לאיפוס הסיסמה.'
+          : 'Enter the email you registered with. We will send a reset code.'}
+      </Text>
+
+      <TextInput
+        style={[styles.textInput, { textAlign: hebrew ? 'right' : 'left' }]}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={hebrew ? 'אימייל:' : 'Email:'}
+        placeholderTextColor={colors.inputPlaceholder}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <Pressable
+        onPress={handleSubmit}
+        disabled={submitting}
+        style={[styles.button, submitting && { opacity: 0.65 }]}
+      >
+        <Text style={styles.buttonText}>
+          {submitting
+            ? (hebrew ? 'שולח…' : 'Sending…')
+            : (hebrew ? 'שליחת קוד' : 'Send code')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function createStyles(textScale) {
+  const fs = buildScaledFontSizes(textScale);
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.purpleIsh,
+      paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+      paddingHorizontal: spacing.lg,
+      alignItems: 'center',
+    },
+    backBtn: {
+      alignSelf: 'flex-start',
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.md,
+    },
+    backText: {
+      color: colors.darkPurple,
+      fontSize: fs.md,
+    },
+    title: {
+      fontSize: fs.xxl,
+      marginBottom: spacing.sm,
+      textAlign: 'center',
+    },
+    subtitle: {
+      fontSize: fs.md,
+      textAlign: 'center',
+      color: colors.white,
+      marginBottom: spacing.lg,
+      lineHeight: 22,
+      maxWidth: 320,
+    },
+    textInput: {
+      backgroundColor: colors.pinkIsh,
+      borderColor: colors.darkBlue,
+      borderWidth: 1,
+      width: 320,
+      height: 40,
+      paddingHorizontal: 10,
+      marginBottom: spacing.lg,
+    },
+    button: {
+      width: '80%',
+      maxWidth: 280,
+      height: 45,
+      backgroundColor: colors.white,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderRadius: 5,
+    },
+    buttonText: {
+      color: colors.purple,
+      fontSize: fs.lg,
+    },
+  });
+}

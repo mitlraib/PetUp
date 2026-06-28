@@ -11,6 +11,15 @@ import ContactMessageModel from '../models/contactMessage.model'
 import { encryptJWT } from '../utils'
 import { authMiddleware } from '../middleware/auth.middleware'
 import { sendContactEmail } from '../utils/sendContactEmail'
+import { sendPasswordResetEmail } from '../utils/sendPasswordResetEmail'
+import PasswordResetModel from '../models/passwordReset.model'
+import {
+    generateResetCode,
+    getResetCodeExpiry,
+    hashResetCode,
+    isValidNewPassword,
+    isValidResetCodeFormat,
+} from '../utils/passwordReset'
 
 //  Defining the router for the API routes:
 const router = express.Router()
@@ -88,6 +97,149 @@ router.post("/login", async (req, res) => {
             status: 400,
             data: null,
             error: e.message
+        })
+    }
+})
+
+
+router.post("/forgot-password", async (req, res) => {
+    const genericOk = {
+        status: 200,
+        data: { message: "reset_code_sent" },
+        error: null,
+    }
+
+    try {
+        const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
+        if (!email || !email.includes("@")) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "invalid_email",
+            })
+        }
+
+        const user = await UserModel.findOne({ email: { $regex: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") } })
+        if (!user) {
+            return res.status(200).json(genericOk)
+        }
+
+        const recent = await PasswordResetModel.findOne({
+            email,
+            createdAt: { $gte: new Date(Date.now() - 60 * 1000) },
+        })
+        if (recent) {
+            return res.status(429).json({
+                status: 429,
+                data: null,
+                error: "reset_code_rate_limited",
+            })
+        }
+
+        const code = generateResetCode()
+        await PasswordResetModel.deleteMany({ email })
+        await PasswordResetModel.create({
+            email,
+            codeHash: hashResetCode(code),
+            expiresAt: getResetCodeExpiry(),
+        })
+
+        try {
+            await sendPasswordResetEmail({
+                toEmail: user.email,
+                code,
+                firstName: user.firstName,
+            })
+        } catch (emailError: any) {
+            await PasswordResetModel.deleteMany({ email })
+            if (emailError?.message === "email_not_configured") {
+                return res.status(503).json({
+                    status: 503,
+                    data: null,
+                    error: "email_not_configured",
+                })
+            }
+            throw emailError
+        }
+
+        return res.status(200).json(genericOk)
+    } catch (e: any) {
+        return res.status(500).json({
+            status: 500,
+            data: null,
+            error: e.message,
+        })
+    }
+})
+
+router.post("/reset-password", async (req, res) => {
+    try {
+        const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
+        const code = typeof req.body?.code === "string" ? req.body.code.trim() : ""
+        const password = req.body?.password
+
+        if (!email || !email.includes("@")) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "invalid_email",
+            })
+        }
+        if (!isValidResetCodeFormat(code)) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "invalid_reset_code",
+            })
+        }
+        if (!isValidNewPassword(password)) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "invalid_password",
+            })
+        }
+
+        const user = await UserModel.findOne({ email: { $regex: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") } })
+        if (!user) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "invalid_reset_code",
+            })
+        }
+
+        const resetRecord = await PasswordResetModel.findOne({ email }).sort({ createdAt: -1 })
+        if (!resetRecord || resetRecord.expiresAt.getTime() < Date.now()) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "reset_code_expired",
+            })
+        }
+
+        if (resetRecord.codeHash !== hashResetCode(code)) {
+            return res.status(400).json({
+                status: 400,
+                data: null,
+                error: "invalid_reset_code",
+            })
+        }
+
+        user.password = password
+        await user.save()
+        await PasswordResetModel.deleteMany({ email })
+
+        return res.status(200).json({
+            status: 200,
+            data: { message: "password_reset_success" },
+            error: null,
+        })
+    } catch (e: any) {
+        return res.status(500).json({
+            status: 500,
+            data: null,
+            error: e.message,
         })
     }
 })
@@ -466,6 +618,18 @@ router.patch("/reports/:reportId", authMiddleware, async (req, res) => {
 
 router.post("/register", async (req, res) => {
     try {
+        const email = typeof req.body?.email === "string" ? req.body.email.trim() : ""
+        if (email) {
+            const existing = await UserModel.findOne({ email })
+            if (existing) {
+                return res.status(409).json({
+                    data: null,
+                    error: "email_already_exists",
+                    status: 409
+                })
+            }
+        }
+
         const newUser = await UserModel.create(req.body)
          res.status(201).json({
             data: newUser,
@@ -474,6 +638,13 @@ router.post("/register", async (req, res) => {
         })
     } 
     catch (e: any) {
+        if (e?.code === 11000 && /email/i.test(String(e?.message || ""))) {
+            return res.status(409).json({
+                data: null,
+                error: "email_already_exists",
+                status: 409
+            })
+        }
          res.status(400).json({
             data: null,
             error: e.message,

@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Text, View,ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert, Linking } from 'react-native';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  Text, View, ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert, Linking,
+  KeyboardAvoidingView, Keyboard, Dimensions,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
-import { getApiErrorMessage } from '@/src/utils/apiError';
+import { getRegistrationAlert } from '@/src/utils/apiError';
 import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
@@ -37,6 +40,48 @@ export const Registration = ({ }) => {
   const { register: _register, user } = useAuth();
   const { textScale } = useTypography();
   const styles = useMemo(() => createRegistrationStyles(textScale), [textScale]);
+
+  const scrollRef = useRef(null);
+  const scrollYRef = useRef(0);
+  const keyboardHeightRef = useRef(0);
+  const telRef = useRef(null);
+  const experienceRef = useRef(null);
+  const aboutYouRef = useRef(null);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      keyboardHeightRef.current = e.endCoordinates.height;
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      keyboardHeightRef.current = 0;
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const scrollInputIntoView = useCallback((inputRef, extraScroll = 0) => {
+    const scrollField = () => {
+      inputRef.current?.measureInWindow((_x, windowY, _w, height) => {
+        const keyboardHeight = keyboardHeightRef.current || (Platform.OS === 'ios' ? 320 : 280);
+        const windowHeight = Dimensions.get('window').height;
+        const inputBottom = windowY + height;
+        const visibleBottom = windowHeight - keyboardHeight;
+        const overlap = inputBottom - visibleBottom + 32 + extraScroll;
+        if (overlap > 0) {
+          scrollRef.current?.scrollTo({
+            y: scrollYRef.current + overlap,
+            animated: true,
+          });
+        }
+      });
+    };
+    setTimeout(scrollField, Platform.OS === 'ios' ? 80 : 120);
+    setTimeout(scrollField, Platform.OS === 'ios' ? 320 : 280);
+  }, []);
 
   const toggleShowPassword = () => {
     setShowPassword(!showPassword);
@@ -166,10 +211,8 @@ export const Registration = ({ }) => {
           aboutYou
         })
         if (!result.ok) {
-          Alert.alert(
-            hebrew ? 'הרשמה נכשלה' : 'Registration failed',
-            getApiErrorMessage(result.error, hebrew)
-          )
+          const alert = getRegistrationAlert(result.error, hebrew)
+          Alert.alert(alert.title, alert.message)
           return
         }
         Alert.alert(
@@ -185,10 +228,8 @@ export const Registration = ({ }) => {
           ]
         )
       } catch (error) {
-        Alert.alert(
-          hebrew ? 'הרשמה נכשלה' : 'Registration failed',
-          getApiErrorMessage(error, hebrew)
-        )
+        const alert = getRegistrationAlert(error, hebrew)
+        Alert.alert(alert.title, alert.message)
       } finally {
         setSubmitting(false)
       }
@@ -206,7 +247,23 @@ export const Registration = ({ }) => {
 
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoid}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? (StatusBar.currentHeight || 0) + 8 : 0}
+    >
+    <ScrollView
+      ref={scrollRef}
+      style={styles.scrollView}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+      onScroll={(e) => {
+        scrollYRef.current = e.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={16}
+    >
 
     <View style={styles.container} >
         <>
@@ -316,9 +373,11 @@ export const Registration = ({ }) => {
             <View style={styles.textInput_wrapper}>
 
          <TextInput
+                ref={telRef}
                 id='tel'
                 style={[styles.textInput, { textAlign: hebrew ? "right" : "left" }]}
                 onChangeText={handleTelChange}
+                onFocus={() => scrollInputIntoView(telRef, 140)}
                 keyboardType="numeric"
                 value={tel}
                 placeholder={hebrew ? "טלפון:" : "tel:"}
@@ -332,9 +391,11 @@ export const Registration = ({ }) => {
 <View style={styles.textInput_wrapper}>
 
 <TextInput
+    ref={experienceRef}
     id='Experience'
     style={[styles.textInput,{textAlign: hebrew? "right" : "left"}]}
     onChangeText={setExperience}
+    onFocus={() => scrollInputIntoView(experienceRef)}
     placeholder={hebrew?" ניסיון עם כלבים:":"Experience with dogs:"}
     placeholderTextColor={colors.inputPlaceholder}
   />
@@ -346,9 +407,11 @@ export const Registration = ({ }) => {
 <View style={styles.textInput_wrapper}>
 
 <TextInput
+    ref={aboutYouRef}
     id='AboutYou'
     style={[styles.textInput,{textAlign: hebrew? "right" : "left"},{height:75}]}
     onChangeText={setAboutYou}
+    onFocus={() => scrollInputIntoView(aboutYouRef)}
     placeholder={hebrew?" משהו נוסף שתרצה לספר לנו על עצמך:":"Anything else you would like to  tell us about yourself:"}
     placeholderTextColor={colors.inputPlaceholder}
   multiline={true}
@@ -408,6 +471,7 @@ export const Registration = ({ }) => {
         </>
       </View>
       </ScrollView>
+    </KeyboardAvoidingView>
 
   );
 };
@@ -417,6 +481,17 @@ function createRegistrationStyles(textScale) {
   const sz = (n) => Math.round(n * textScale * 10) / 10;
 
   return StyleSheet.create({
+  keyboardAvoid: {
+    flex: 1,
+    backgroundColor: colors.purpleIsh,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xxl,
+  },
   container: {
     backgroundColor: colors.purpleIsh,
     paddingTop: spacing.lg,
@@ -494,7 +569,7 @@ function createRegistrationStyles(textScale) {
   },
   loginFooter: {
     paddingTop: spacing.sm,
-    paddingBottom: 200,
+    paddingBottom: spacing.xxxl,
     fontSize: sz(13),
     color: colors.white,
     textAlign: 'center',

@@ -105,7 +105,14 @@ export default function SendMessage() {
            </Pressable>
         {/*         <Text style={styles.header}>Send message to {dogName}'s owner:</Text> */}
         <Text style={styles.header}>    שליחת הודעה אל הבעלים של {dogName}:</Text>
-        <TextInput placeholder="כתבו כאן את ההודעה..." onChangeText={setMessage} value={message} style={styles.textInput} />
+        <TextInput
+          placeholder="כתבו כאן את ההודעה..."
+          placeholderTextColor={colors.inputPlaceholder}
+          onChangeText={setMessage}
+          value={message}
+          style={styles.textInput}
+          multiline
+        />
         {/* <TextInput placeholder="Enter message" onChangeText={setMessage} style={styles.textInput} /> */}
             <Pressable onPress={sendMessage} style={styles.sendButton} >
                 <Text style={styles.sendButtonText}>שלח</Text>
@@ -127,20 +134,25 @@ const styles = StyleSheet.create({
         backgroundColor: colors.purpleIsh,
     },
     header: {
-        fontSize:22,
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        fontSize: 22,
+        textAlign: 'right',
+        color: colors.darkPurple,
         marginTop: 40,
-        paddingHorizontal: 6,
+        paddingHorizontal: 16,
+        fontWeight: '600',
         zIndex: 1,
     },
     textInput: {
-        fontSize:16,
+        fontSize: 16,
         padding: 20,
         margin: 40,
-        borderColor: "black",
-        borderWidth:2,
-        paddingHorizontal: 6,
+        borderColor: colors.darkPurple,
+        borderWidth: 2,
+        borderRadius: 8,
+        backgroundColor: colors.white,
+        color: '#1a1a1a',
+        textAlign: 'right',
+        minHeight: 120,
         zIndex: 1,
     },
     sendButton: {

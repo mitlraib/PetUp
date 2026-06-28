@@ -3,9 +3,65 @@
  * @param {unknown} error
  * @param {boolean} hebrew
  */
+export function isEmailAlreadyExistsError(error) {
+  const data = error?.response?.data
+  const err = data?.error
+  if (err === 'email_already_exists') return true
+  const msg = String(err || error?.message || '')
+  return (/duplicate key/i.test(msg) || /E11000/.test(msg)) && /email/i.test(msg)
+}
+
+export function getRegistrationAlert(error, hebrew) {
+  if (isEmailAlreadyExistsError(error)) {
+    return {
+      title: hebrew ? 'מייל כבר קיים במערכת' : 'Email already registered',
+      message: hebrew
+        ? 'אפשר להתחבר עם המייל הזה, או להירשם עם מייל אחר.'
+        : 'Sign in with this email, or register with a different one.',
+    }
+  }
+  return {
+    title: hebrew ? 'הרשמה נכשלה' : 'Registration failed',
+    message: getApiErrorMessage(error, hebrew),
+  }
+}
+
+export function getPasswordResetErrorMessage(error, hebrew) {
+  const code = error?.response?.data?.error
+  const map = {
+    invalid_email: hebrew ? 'נא להזין אימייל תקין.' : 'Please enter a valid email.',
+    reset_code_rate_limited: hebrew
+      ? 'כבר נשלח קוד לפני פחות מדקה. נסו שוב בעוד רגע.'
+      : 'A code was already sent less than a minute ago. Try again shortly.',
+    email_not_configured: hebrew
+      ? 'שירות המייל לא מוגדר בשרת. צרו קשר עם התמיכה.'
+      : 'Email service is not configured. Please contact support.',
+    invalid_reset_code: hebrew ? 'קוד האימות שגוי.' : 'The verification code is incorrect.',
+    invalid_password: hebrew
+      ? 'הסיסמה חייבת להיות בין 7 ל-30 תווים.'
+      : 'Password must be between 7 and 30 characters.',
+    reset_code_expired: hebrew
+      ? 'פג תוקף הקוד. בקשו קוד חדש.'
+      : 'The code has expired. Request a new one.',
+  }
+  if (code && map[code]) return map[code]
+  const status = error?.response?.status
+  if (status === 404) {
+    return hebrew
+      ? 'השרת עדיין לא מעודכן. יש לעשות deploy ל-Render עם הגרסה האחרונה.'
+      : 'The server is not updated yet. Deploy the latest version to Render.'
+  }
+  return getApiErrorMessage(error, hebrew)
+}
+
 export function getApiErrorMessage(error, hebrew) {
   const data = error?.response?.data
   if (data != null && data.error != null && data.error !== '') {
+    if (data.error === 'email_already_exists') {
+      return hebrew
+        ? 'מייל כבר קיים במערכת. אפשר להתחבר או להשתמש במייל אחר.'
+        : 'This email is already registered. Sign in or use a different email.'
+    }
     return String(data.error)
   }
   if (typeof data === 'string' && data.length > 0) {

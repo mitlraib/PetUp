@@ -247,12 +247,39 @@ export function getApiBaseUrl(): string {
 
 export function resolveApiAssetUrl(rawUrl?: string | null): string {
   if (!rawUrl) return ''
+
+  const apiBase = getApiBaseUrl().replace(/\/$/, '')
+
+  if (rawUrl.startsWith('/uploads/')) {
+    return `${apiBase}${rawUrl}`
+  }
+
+  const uploadMatch = rawUrl.match(/\/uploads\/[^?#\s]+/i)
+  if (uploadMatch) {
+    const path = uploadMatch[0]
+    if (/^https?:\/\//i.test(rawUrl)) {
+      try {
+        const host = new URL(rawUrl).hostname.toLowerCase()
+        const apiHost = apiBase.replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase()
+        const isPrivate =
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === '10.0.2.2' ||
+          host.startsWith('192.168.') ||
+          host.startsWith('10.')
+        if (isPrivate || host !== apiHost) {
+          return `${apiBase}${path}`
+        }
+      } catch {
+        return `${apiBase}${path}`
+      }
+    } else {
+      return `${apiBase}${path}`
+    }
+  }
+
   if (!/^https?:\/\//i.test(rawUrl)) return rawUrl
 
-  // Production: keep HTTPS URLs from the hosted API as-is.
-  if (!__DEV__) return rawUrl
-
-  const apiBase = getApiBaseUrl()
   const apiHost = apiBase.replace(/^https?:\/\//i, '').split('/')[0]
   const scheme = apiBase.startsWith('https://') ? 'https' : 'http'
   return rawUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, `${scheme}://${apiHost}`)

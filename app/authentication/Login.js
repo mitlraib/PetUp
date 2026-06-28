@@ -167,8 +167,13 @@ export const Login = () => {
             </Pressable>
           </View>
 
-          {/* Login button: */}
+          <Pressable onPress={() => router.navigate('/authentication/ForgotPassword')} style={styles.forgotBtn}>
+            <Text style={styles.forgotText}>
+              {hebrew ? 'שכחתי סיסמה' : 'Forgot password?'}
+            </Text>
+          </Pressable>
 
+          {/* Login button: */}
           <Pressable
             onPress={handleLogin}
             disabled={submitting}
@@ -301,6 +306,17 @@ function createLoginStyles(textScale) {
   },
   registerLink: {
     fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  forgotBtn: {
+    alignSelf: 'flex-end',
+    width: 320,
+    marginBottom: spacing.sm,
+  },
+  forgotText: {
+    fontSize: fs.md,
+    color: colors.darkPurple,
+    textAlign: 'right',
     textDecorationLine: 'underline',
   },
 });

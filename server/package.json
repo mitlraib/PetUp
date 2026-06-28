@@ -8,6 +8,10 @@
   "scripts": {
     "dev": "nodemon --exec tsx index.ts",
     "start": "tsx index.ts",
+    "kill:port": "powershell -ExecutionPolicy Bypass -Command \"$p = (Get-NetTCPConnection -LocalPort 5000 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique); if ($p) { $p | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue; Write-Host \\\"Stopped PID $_ on port 5000\\\" } } else { Write-Host 'Port 5000 is free.' }\"",
+    "import:letlive": "tsx scripts/importLetliveDogs.ts",
+    "watermark:letlive": "tsx scripts/watermarkLetlivePhotos.ts",
+    "recolor:letlive-logo": "tsx scripts/recolorLetliveLogo.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -35,6 +39,7 @@
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.1",
-    "nodemon": "^3.1.9"
+    "nodemon": "^3.1.9",
+    "sharp": "^0.35.2"
   }
 }

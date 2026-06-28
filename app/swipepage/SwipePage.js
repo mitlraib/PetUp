@@ -25,8 +25,13 @@ import arrowImage from '../../assets/images/upArrow.png';
 import menuLineIconImage from '../../assets/images/menuLineIcon.jpg'; 
 import searchIconImage from '../../assets/images/searchIcon.png'; 
 import { useDogs } from '@/src/context/DogContext';
-import SafePressable from '../../components/common/SafePressable';
 import { resolveApiAssetUrl } from '@/constants/Network';
+import {
+  formatDogAge,
+  formatDogBreed,
+  formatDogSex,
+  isOrganizationDog,
+} from '@/src/utils/dogDisplay';
 
 //Functions:
 const { width, height } = Dimensions.get('window');
@@ -71,6 +76,9 @@ const SwipePage = () => {
   const [filerHypoallergenicChecked, setFilerHypoallergenicChecked] = useState(false);
   const [filerNotHypoallergenicChecked, setFilerNotHypoallergenicChecked] = useState(false);
 
+  const [filerOrgChecked, setFilerOrgChecked] = useState(false);
+  const [filerPrivateChecked, setFilerPrivateChecked] = useState(false);
+
 
   // const [largeChecked, setLargeChecked] = useState(false);
   // const [mediumChecked, setMediumChecked] = useState(false);
@@ -102,10 +110,12 @@ const SwipePage = () => {
 }, [dogs])
 */
 
-  // מעבר לפרטי כלב — בלי debounce ארוך (היה 1000ms וגרם להמתנה מורגשת)
   const handleImagePress = useCallback((dogId) => {
+    if (isNavigate || !dogId) return;
+    setIsNavigate(true);
     router.push({ pathname: '/newDogsInformation/NewDogsInformation', params: { id: String(dogId) } });
-  }, [router]);
+    setTimeout(() => setIsNavigate(false), 600);
+  }, [router, isNavigate]);
 
 
   
@@ -212,11 +222,7 @@ router.navigate('src/menu/myProfile/MyProfile');
     return (
       <View style={styles.card}>
         
-        {dog.image && isNaN(parseInt(dog.image)) && !failedImageIds[dog._id] &&
-          <Pressable
-            style={styles.image}
-            onPress={() => handleImagePress(dog._id)}>
-
+        {dog.image && isNaN(parseInt(dog.image)) && !failedImageIds[dog._id] ? (
             <Image
               source={{ uri: resolveApiAssetUrl(dog.image) }}
               onError={() => {
@@ -224,10 +230,10 @@ router.navigate('src/menu/myProfile/MyProfile');
                 console.log('[Dog image failed]', fixed)
                 setFailedImageIds(prev => ({ ...prev, [dog._id]: true }))
               }}
-              resizeMode="contain" // שומר על יחס הממדים של התמונה
-              style={styles.image} />
-                
-          </Pressable>}
+              resizeMode="contain"
+              style={styles.image}
+            />
+        ) : null}
         {(!dog.image || failedImageIds[dog._id]) && (
           <View style={[styles.image, styles.imageFallback]}>
             <Text style={styles.imageFallbackText}>אין תמונה זמינה</Text>
@@ -244,20 +250,35 @@ router.navigate('src/menu/myProfile/MyProfile');
           ]}
         >🐾 {dog.name} 🐾</Text>
 
-        <View style={styles.tagsContainer}>
-          <Text style={styles.tagsContainerText}>גיל:  {dog.age}</Text>
+        {isOrganizationDog(dog) ? (
+          <View style={styles.orgBadge}>
+            <Text style={styles.orgBadgeText}>מעמותה</Text>
+          </View>
+        ) : null}
 
-          {(dog.puppy === "true") ? (
-            <Text style={styles.tagsContainerText}>חודשים</Text>
-          ) : (<Text style={styles.tagsContainerText}>שנים</Text>)}
-        </View>
+        {(() => {
+          const ageText = formatDogAge(dog);
+          const sexText = formatDogSex(dog);
+          const breedText = formatDogBreed(dog);
+          return (
+            <>
+              {ageText ? (
+                <View style={styles.tagsContainer}>
+                  <Text style={styles.tagsContainerText}>גיל: {ageText}</Text>
+                </View>
+              ) : null}
 
-        {(!dog.male) ? (
-          <Text style={styles.tagsContainerText}>מין:  נקבה</Text>
-        ) : (<Text style={styles.tagsContainerText}>מין:  זכר</Text>)}
+              {sexText ? (
+                <Text style={styles.tagsContainerText}>מין: {sexText}</Text>
+              ) : null}
 
-        <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
-        <Text style={styles.tagsContainerText}>גזע: {dog.breed}</Text>
+              <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
+              {breedText ? (
+                <Text style={styles.tagsContainerText}>גזע: {breedText}</Text>
+              ) : null}
+            </>
+          );
+        })()}
       
       </View>
     );
@@ -315,6 +336,12 @@ router.navigate('src/menu/myProfile/MyProfile');
     if (filerUnSterilizedChecked) {
       dogsFiltered =  dogsFiltered.filter(d => !d.sterilized)
     }
+    if (filerOrgChecked) {
+      dogsFiltered = dogsFiltered.filter(d => d.isOrganization)
+    }
+    if (filerPrivateChecked) {
+      dogsFiltered = dogsFiltered.filter(d => !d.isOrganization)
+    }
     if (searchQuery) {
       dogsFiltered = dogsFiltered.filter(d => d.name.toLowerCase().includes(searchQuery))
     }
@@ -324,7 +351,15 @@ router.navigate('src/menu/myProfile/MyProfile');
     return dogsFiltered
   }, [dogs, user, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
     filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
-  filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked])
+  filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked,
+  filerOrgChecked, filerPrivateChecked])
+
+  const handleCardTap = useCallback((cardIndex) => {
+    const dog = dogsShown[cardIndex];
+    if (dog?._id) {
+      handleImagePress(dog._id);
+    }
+  }, [dogsShown, handleImagePress]);
   
 
   //logout:
@@ -536,6 +571,20 @@ router.navigate('src/menu/myProfile/MyProfile');
           <Text style={styles.optionText}>  לא עבר סירוס או עיקור     </Text>
           </View>
 
+          <View style={{ flexDirection:'row-reverse' }}>
+           {renderCheckbox(filerOrgChecked, () => {
+             setFilerOrgChecked(d => !d);
+             setFilerPrivateChecked(false);
+          })}
+          <Text style={styles.optionText}> כלבי עמותה </Text>
+
+          {renderCheckbox(filerPrivateChecked, () => {
+            setFilerPrivateChecked(d => !d);
+            setFilerOrgChecked(false);
+          })}
+          <Text style={styles.optionText}> כלבים פרטיים </Text>
+          </View>
+
           <View style={styles.endFilterButton}>
         <TouchableOpacity onPress={filterArrowPress} style={styles.endFilterButton}>
           <Text style={styles.endFilterButtonText}>סינון</Text>
@@ -552,6 +601,8 @@ router.navigate('src/menu/myProfile/MyProfile');
         key={swiperKey}
         cards={dogsShown}
         renderCard={(dog) => renderCard(dog)}
+        onTapCard={handleCardTap}
+        onTapCardDeadZone={12}
         onSwiped={(cardIndex) => console.log(`Swiped card at index: ${cardIndex}`)}
         onSwipedAll={onDeckFinished}
         backgroundColor={colors.purpleIsh}
@@ -724,6 +775,21 @@ function createSwipePageStyles(textScale) {
     fontSize: sz(18),
     color: colors.textColor,
     margin: 5,
+  },
+  orgBadge: {
+    alignSelf: 'center',
+    backgroundColor: colors.orgBadgeBg,
+    borderWidth: 1.5,
+    borderColor: colors.orgBadgeBorder,
+    paddingHorizontal: sz(11),
+    paddingVertical: sz(4),
+    borderRadius: sz(10),
+    marginBottom: sz(4),
+  },
+  orgBadgeText: {
+    color: colors.orgBadgeText,
+    fontSize: sz(12),
+    fontWeight: '600',
   },
   arrowButton: {
     position: 'absolute',

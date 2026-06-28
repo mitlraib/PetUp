@@ -50,12 +50,13 @@ export default function UserProfile() {
       </Pressable>
       
 
-      <Text style={styles.name} > עמוד של יוזר אחר  </Text>
+      <Text style={styles.title}>
+        {userOther?.firstName ? userOther.firstName : 'טוען…'}
+      </Text>
       <Image
             source={userOther ? { uri: userOther.image } : ProfileImage}
             style={styles.profileImage}
           />
-      <Text style={styles.name}>{" " + userOther?.firstName + " "}</Text>
 
           <Text style={styles.menuHeader} >{" ניסיון עם כלבים: " + userOther?.experience + "  "}</Text>
 
@@ -90,13 +91,14 @@ const styles = StyleSheet.create({
     borderRadius:100,
     alignSelf:'center'
   },
-  name: {
-    fontSize: 22,
-    color: "black",
-    paddingTop:100,
-    padding: 40,
-    alignSelf:'center'
-
+  title: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: colors.darkPurple,
+    paddingTop: 24,
+    paddingBottom: 16,
+    textAlign: 'center',
+    alignSelf: 'center',
   },
   image: {
     width: 200,

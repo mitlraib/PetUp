@@ -1,90 +1,174 @@
-//AffiliatedOrganizations
-
+import React, { useCallback, useState } from 'react';
 import {
-    View, Image, Text, TextInput, StyleSheet, StatusBar, Platform,
-    Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';import React, { useState, useEffect, useCallback } from 'react';
-import { useRouter,router } from 'expo-router';
-import colors from '@/src/utils/colors';
+  ScrollView, Text, StyleSheet, Pressable, View, Linking, Alert, Platform, StatusBar, Image,
+} from 'react-native';
+import { useRouter } from 'expo-router';
 
-import SafePressable from '../../../components/common/SafePressable';
+import colors from '@/src/utils/colors';
+import { AFFILIATED_ORGANIZATIONS } from '@/src/content/affiliatedOrganizations';
 
 export default function AffiliatedOrganizations() {
+  const router = useRouter();
+  const [isNavigate, setIsNavigate] = useState(false);
 
-      const router = useRouter();
-    
-  const [isNavigate,setIsNavigate]=useState(false)
+  const returnToMainPage = useCallback(() => {
+    if (isNavigate) return;
+    try {
+      setIsNavigate(true);
+      router.replace('/swipepage/SwipePage');
+      router.push({
+        pathname: '/swipepage/SwipePage',
+        params: { reset: true },
+      });
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setTimeout(() => setIsNavigate(false), 500);
+    }
+  }, [isNavigate, router]);
 
+  const openLink = (url) => {
+    Linking.openURL(url).catch(() => {
+      Alert.alert('לא הצלחנו לפתוח את הקישור', 'נסו שוב מאוחר יותר.');
+    });
+  };
 
-      const returnToMainPage = useCallback( () => {
-        if (isNavigate) return
-        try {
-          setIsNavigate(true)
-          router.replace('/swipepage/SwipePage');
-          router.push({
-            pathname: '/swipepage/SwipePage',
-            params: {
-              reset:true
-            }
-          })
-        } catch (error) {
-          console.log(error)
-        } finally {
-          setTimeout(() => {
-            setIsNavigate(false)
-          },500)
-        }
-         
-     
-        
-      }, [isNavigate])
-    
-    
   return (
-    <View style={styles.container}>
-         
-          
-            < Pressable
-                    onPress={returnToMainPage}  disabled={isNavigate}>
-                    <Text style={styles.X} > X חזור </Text>
-          </Pressable>
-          
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Pressable onPress={returnToMainPage} disabled={isNavigate}>
+        <Text style={styles.back}>X חזור</Text>
+      </Pressable>
 
+      <Text style={styles.title}>עמותות בשיתוף פעולה</Text>
+      <Text style={styles.subtitle}>
+        חלק מהכלבים שתפגשו כאן שייכים לעמותות האלה — שמחים להכיר לכם את מי שדואג להם 🐾
+      </Text>
 
-          <Text style={styles.name}>בקרוב!!</Text>
-    </View>
-  )
+      {AFFILIATED_ORGANIZATIONS.map((org) => (
+        <View key={org.id} style={styles.card}>
+          {org.logo ? (
+            <View style={styles.logoWrap}>
+              <Image source={org.logo} style={styles.logo} resizeMode="contain" />
+            </View>
+          ) : null}
+
+          <Text style={styles.cardTitle}>{org.name}</Text>
+          <Text style={styles.cardDesc}>{org.description}</Text>
+
+          {org.location ? (
+            <Text style={styles.cardMeta}>📍 {org.location}</Text>
+          ) : null}
+          {org.phone ? (
+            <Text style={styles.cardMeta}>📞 {org.phone}</Text>
+          ) : null}
+
+          <View style={styles.linksRow}>
+            {org.website ? (
+              <Pressable style={styles.linkBtn} onPress={() => openLink(org.website)}>
+                <Text style={styles.linkBtnText}>אתר ›</Text>
+              </Pressable>
+            ) : null}
+            {org.facebook ? (
+              <Pressable style={styles.linkBtn} onPress={() => openLink(org.facebook)}>
+                <Text style={styles.linkBtnText}>פייסבוק ›</Text>
+              </Pressable>
+            ) : null}
+            {org.instagram ? (
+              <Pressable style={styles.linkBtn} onPress={() => openLink(org.instagram)}>
+                <Text style={styles.linkBtnText}>אינסטגרם ›</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </ScrollView>
+  );
 }
-
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.purpleIsh,
-    paddingTop: 15,
     marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
-
-  X: {
-  fontSize: 14,
-  textAlign: 'left',
-  color: colors.darkPurple,
-    paddingTop: 70,
-  paddingLeft: 40,
-  zIndex: 6,
-
-},
-
-  name: {
-    fontSize: 22,
-    color: "black",
-    paddingTop:60,
-    padding: 40,
-    alignSelf:'center'
-
+  content: {
+    padding: 16,
+    paddingBottom: 40,
   },
-  
-  
-  
- 
- 
-})
+  back: {
+    fontSize: 14,
+    textAlign: 'right',
+    color: colors.darkPurple,
+    paddingTop: 60,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'right',
+    marginTop: 10,
+    color: colors.darkPurple,
+  },
+  subtitle: {
+    fontSize: 15,
+    textAlign: 'right',
+    color: '#333',
+    marginBottom: 16,
+    lineHeight: 22,
+  },
+  card: {
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  logoWrap: {
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 12,
+  },
+  logo: {
+    width: 220,
+    height: 120,
+  },
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    textAlign: 'right',
+    color: colors.darkPurple,
+  },
+  cardDesc: {
+    fontSize: 14,
+    textAlign: 'right',
+    marginTop: 8,
+    color: '#333',
+    lineHeight: 21,
+  },
+  cardMeta: {
+    fontSize: 14,
+    textAlign: 'right',
+    marginTop: 6,
+    color: '#444',
+  },
+  linksRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+    justifyContent: 'flex-start',
+  },
+  linkBtn: {
+    backgroundColor: colors.white,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.darkPurple,
+  },
+  linkBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.darkPurple,
+  },
+});

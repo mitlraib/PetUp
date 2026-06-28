@@ -1,14 +1,21 @@
 
 //ApplicationFormPage.js
 import colors from '@/src/utils/colors';
-import React, { useState, useEffect, useCallback } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground, KeyboardAvoidingView, Platform, Keyboard, Dimensions } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
 import { useDogs } from '@/src/context/DogContext';
 import { getApiErrorMessage } from '@/src/utils/apiError';
+
+function triStateValue(yes, no, unknown) {
+  if (unknown) return null;
+  if (yes) return true;
+  if (no) return false;
+  return null;
+}
 
 export const ApplicationFormPage = () => {
 
@@ -58,6 +65,20 @@ export const ApplicationFormPage = () => {
   const [contactName, setContactName] = useState("");
   const [contactPhoneNumber, setContactPhoneNumber] = useState("");
 
+  const [sexUnknownChecked, setSexUnknownChecked] = useState(false);
+  const [houseUnknownChecked, setHouseUnknownChecked] = useState(false);
+  const [trainedUnknownChecked, setTrainedUnknownChecked] = useState(false);
+  const [vaccinatedUnknownChecked, setVaccinatedUnknownChecked] = useState(false);
+  const [sterilizedUnknownChecked, setSterilizedUnknownChecked] = useState(false);
+  const [sizeUnknownChecked, setSizeUnknownChecked] = useState(false);
+  const [pottyUnknownChecked, setPottyUnknownChecked] = useState(false);
+  const [hypoUnknownChecked, setHypoUnknownChecked] = useState(false);
+  const [ageUnknownChecked, setAgeUnknownChecked] = useState(false);
+  const [breedUnknownChecked, setBreedUnknownChecked] = useState(false);
+  const [isOrganizationChecked, setIsOrganizationChecked] = useState(false);
+  const [organizationWebsite, setOrganizationWebsite] = useState("");
+  const [organizationWebsiteUnfil, setOrganizationWebsiteUnfil] = useState("");
+
 
   // שדות שלא מולאו:
   const [dogNameUnfil, setDogNameUnfil] = useState("");
@@ -97,17 +118,131 @@ export const ApplicationFormPage = () => {
 
   const router = useRouter();
 
+  const scrollRef = useRef(null);
+  const scrollYRef = useRef(0);
+  const keyboardHeightRef = useRef(0);
+  const activeInputRef = useRef(null);
+  const contactNameRef = useRef(null);
+  const contactPhoneRef = useRef(null);
+  const organizationWebsiteRef = useRef(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  const renderCheckbox = (isChecked, onChange) => (
+  const scrollContactSectionIntoView = useCallback(() => {
+    const scrollField = () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+      const inputRef = activeInputRef.current;
+      if (!inputRef?.current) return;
+      inputRef.current.measureInWindow((_x, windowY, _w, height) => {
+        const kbHeight = keyboardHeightRef.current || keyboardHeight || (Platform.OS === 'ios' ? 320 : 280);
+        const windowHeight = Dimensions.get('window').height;
+        const footerSpace = 72;
+        const inputBottom = windowY + height;
+        const visibleBottom = windowHeight - kbHeight - footerSpace;
+        const overlap = inputBottom - visibleBottom + 16;
+        if (overlap > 0) {
+          scrollRef.current?.scrollTo({
+            y: scrollYRef.current + overlap,
+            animated: true,
+          });
+        }
+      });
+    };
+
+    setTimeout(scrollField, Platform.OS === 'ios' ? 60 : 100);
+    setTimeout(scrollField, Platform.OS === 'ios' ? 250 : 300);
+    setTimeout(scrollField, Platform.OS === 'ios' ? 500 : 550);
+  }, [keyboardHeight]);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      const height = e.endCoordinates.height;
+      keyboardHeightRef.current = height;
+      setKeyboardHeight(height);
+      if (activeInputRef.current) {
+        scrollContactSectionIntoView();
+      }
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      keyboardHeightRef.current = 0;
+      setKeyboardHeight(0);
+      activeInputRef.current = null;
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [scrollContactSectionIntoView]);
+
+  const scrollInputIntoView = useCallback((inputRef, extraScroll = 24) => {
+    activeInputRef.current = inputRef;
+    const scrollField = () => {
+      inputRef.current?.measureInWindow((_x, windowY, _w, height) => {
+        const kbHeight = keyboardHeightRef.current || keyboardHeight || (Platform.OS === 'ios' ? 320 : 280);
+        const windowHeight = Dimensions.get('window').height;
+        const footerSpace = 72;
+        const inputBottom = windowY + height;
+        const visibleBottom = windowHeight - kbHeight - footerSpace;
+        const overlap = inputBottom - visibleBottom + 32 + extraScroll;
+        if (overlap > 0) {
+          scrollRef.current?.scrollTo({
+            y: scrollYRef.current + overlap,
+            animated: true,
+          });
+        }
+      });
+    };
+
+    scrollField();
+    setTimeout(scrollField, Platform.OS === 'ios' ? 80 : 120);
+    setTimeout(scrollField, Platform.OS === 'ios' ? 320 : 400);
+  }, [keyboardHeight]);
+
+  const focusContactField = useCallback((inputRef, extraScroll = 0) => {
+    activeInputRef.current = inputRef;
+    scrollInputIntoView(inputRef, extraScroll);
+    scrollContactSectionIntoView();
+  }, [scrollInputIntoView, scrollContactSectionIntoView]);
+
+
+  const renderChoiceOption = (checked, onToggle, label) => (
     <TouchableOpacity
-      style={styles.checkbox}
-      onPress={onChange}>
-      {isChecked && <View style={styles.checked} />}
+      style={styles.choiceOption}
+      onPress={onToggle}
+      activeOpacity={0.7}
+    >
+      <Text
+        style={[styles.choiceLabel, label === 'לא ידוע' && styles.unknownLabel]}
+        numberOfLines={2}
+      >
+        {label}
+      </Text>
+      <View style={styles.checkbox}>
+        {checked && <View style={styles.checked} />}
+      </View>
     </TouchableOpacity>
   );
 
+  const renderChoiceRow = (options, compact = false) => (
+    <View style={[styles.choiceRow, compact && styles.choiceRowCompact]}>
+      {options.map((opt, index) => (
+        <View key={`${opt.label}-${index}`}>
+          {renderChoiceOption(opt.checked, opt.onToggle, opt.label)}
+        </View>
+      ))}
+    </View>
+  );
+
+  const renderChoiceSection = (title, options, compact = false) => (
+    <View style={styles.choiceSection}>
+      {title ? <Text style={styles.choiceSectionTitle}>{title}</Text> : null}
+      {renderChoiceRow(options, compact)}
+    </View>
+  );
 
   const toggleBreedSelection = (breed) => {
+    setBreedUnknownChecked(false);
     if (selectedBreeds.includes(breed)) {
       setSelectedBreeds(selectedBreeds.filter((item) => item !== breed));
     } else {
@@ -158,16 +293,18 @@ export const ApplicationFormPage = () => {
   const handleSend = async () => {
     if (buttonSendClicked) return;
 
-    const hasSex = femaleChecked || maleChecked
-    const hasBreeds = selectedBreeds.length > 0
-    const hasTrain = trainedChecked || untrainedChecked
-    const hasVacc = vaccinatedChecked || notVaccinatedChecked
-    const hasSter = spayedChecked || notSpayedChecked
-    const hasSize = largeChecked || mediumChecked || smallChecked
-    const hasHome = houseChecked || gardenChecked
-    const hasPotty = needsChecked || noNeedsChecked
-    const hasHypo = hypoallergenicChecked || notHypoallergenicChecked
+    const hasSex = femaleChecked || maleChecked || sexUnknownChecked
+    const hasBreeds = selectedBreeds.length > 0 || breedUnknownChecked
+    const hasTrain = trainedChecked || untrainedChecked || trainedUnknownChecked
+    const hasVacc = vaccinatedChecked || notVaccinatedChecked || vaccinatedUnknownChecked
+    const hasSter = spayedChecked || notSpayedChecked || sterilizedUnknownChecked
+    const hasSize = largeChecked || mediumChecked || smallChecked || sizeUnknownChecked
+    const hasHome = houseChecked || gardenChecked || houseUnknownChecked
+    const hasPotty = needsChecked || noNeedsChecked || pottyUnknownChecked
+    const hasHypo = hypoallergenicChecked || notHypoallergenicChecked || hypoUnknownChecked
     const hasAgeUnit = yearsChecked || monthsChecked
+    const hasAge = ageUnknownChecked || (ageInNumbers && hasAgeUnit)
+    const hasOrgWebsite = !isOrganizationChecked || organizationWebsite.trim()
     const hasImage = imageUri != null
 
     setSexCheckedUnfil(hasSex ? "" : "נא למלא את מין הכלב   ")
@@ -180,16 +317,17 @@ export const ApplicationFormPage = () => {
     setHouseCheckedUnfil(hasHome ? "" : "נא למלא את הרגלי הכלב")
     setNeedsCheckedUnfil(hasPotty ? "" : "נא למלא את חינוך  הכלב")
     setHypoallergenicCheckedUnfil(hasHypo ? "" : "נא למלא האם הכלב היפואלרגני")
-    setAgeInNumbersUnfil(ageInNumbers ? "" : "נא למלא את גיל הכלב")
-    setMonthsCheckedUnfil(hasAgeUnit ? "" : "נא למלא את חודשי  הכלב")
+    setAgeInNumbersUnfil(hasAge ? "" : "נא למלא את גיל הכלב")
+    setMonthsCheckedUnfil(hasAge ? "" : "נא למלא את חודשי  הכלב")
     setDescriptionUnfil(description ? "" : "נא למלא את תיאור הכלב")
     setLocationUnfil(location ? "" : "נא למלא את מיקום הכלב")
-    setContactNameUnfil(contactName ? "" : "נא למלא את שם איש הקשר  ")
+    setContactNameUnfil(contactName ? "" : (isOrganizationChecked ? "נא למלא את שם העמותה" : "נא למלא את שם איש הקשר  "))
     setContactPhoneNumberUnfil(contactPhoneNumber ? "" : "נא למלא את מספר הטלפון של איש הקשר ")
+    setOrganizationWebsiteUnfil(hasOrgWebsite ? "" : "נא למלא את כתובת אתר העמותה")
     setImageUnfil(hasImage ? "" : "נא לעלות את תמונת הכלב")
 
     const isValid = hasSex && dogName && hasBreeds && hasTrain && hasVacc && hasSter && hasSize && hasHome && hasPotty &&
-      hasHypo && ageInNumbers && hasAgeUnit && description && location && contactName && contactPhoneNumber && hasImage
+      hasHypo && hasAge && description && location && contactName && contactPhoneNumber && hasImage && hasOrgWebsite
     if (!isValid) return
 
     setButtonSendClicked(true)
@@ -206,11 +344,16 @@ export const ApplicationFormPage = () => {
     setSpayedChecked(false); setNotSpayedChecked(false); setMonthsChecked(false);
     setYearsChecked(false); setContactName(""); setContactPhoneNumber("");
     setSelectedBreeds([]); setImageUri(null); setHypoallergenicChecked(false); setNotHypoallergenicChecked(false)
+    setSexUnknownChecked(false); setHouseUnknownChecked(false); setTrainedUnknownChecked(false);
+    setVaccinatedUnknownChecked(false); setSterilizedUnknownChecked(false); setSizeUnknownChecked(false);
+    setPottyUnknownChecked(false); setHypoUnknownChecked(false); setAgeUnknownChecked(false);
+    setBreedUnknownChecked(false); setIsOrganizationChecked(false); setOrganizationWebsite("");
     setDogNameUnfil(""); setDescriptionUnfil("");
     setAgeInNumbersUnfil(""); setLocationUnfil(""); setSexCheckedUnfil("");
     setHouseCheckedUnfil(""); setTrainedCheckedUnfil(""); setVaccinatedCheckedUnfil("");
     setNeedsCheckedUnfil(""); setSizeCheckedUnfil(""); setSpayedCheckedUnfil(""); setHypoallergenicCheckedUnfil("")
     setMonthsCheckedUnfil(""); setContactNameUnfil(""); setContactPhoneNumberUnfil("");
+    setOrganizationWebsiteUnfil("");
     setBreedsUnfil(""); setImageUnfil(""); setDescriptionCharectersCounter(0)
     setSelectedTraits([])
     setDescriptionTraits('')
@@ -223,16 +366,10 @@ export const ApplicationFormPage = () => {
 
   const insertDogInfo = async () => {
     try {
-      let size = "small"
-      if (largeChecked) {
-        size = "large"
-      }
-      if (mediumChecked) {
-        size = "medium"
-      }
-      if (smallChecked) {
-        size =  "small"
-      }
+      let size = null
+      if (largeChecked) size = "large"
+      if (mediumChecked) size = "medium"
+      if (smallChecked) size = "small"
       const formData = new FormData()
       const fileName = imageUri.split('/').pop() || `dog-${Date.now()}.jpg`
       const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : 'jpg'
@@ -261,20 +398,25 @@ export const ApplicationFormPage = () => {
         name: dogName,
         location,
         description: fullDescription,
-        age: ageInNumbers,
-        male: maleChecked,
-        indoor: houseChecked,
-        trained: trainedChecked,
-        vaccinated: vaccinatedChecked,
-        pottyTrained: needsChecked,
-        hypoallergenic:hypoallergenicChecked,
-        sterilized: spayedChecked,
+        age: ageUnknownChecked ? null : Number(ageInNumbers),
+        ageUnknown: ageUnknownChecked,
+        male: triStateValue(maleChecked, femaleChecked, sexUnknownChecked),
+        indoor: triStateValue(houseChecked, gardenChecked, houseUnknownChecked),
+        trained: triStateValue(trainedChecked, untrainedChecked, trainedUnknownChecked),
+        vaccinated: triStateValue(vaccinatedChecked, notVaccinatedChecked, vaccinatedUnknownChecked),
+        pottyTrained: triStateValue(needsChecked, noNeedsChecked, pottyUnknownChecked),
+        hypoallergenic: triStateValue(hypoallergenicChecked, notHypoallergenicChecked, hypoUnknownChecked),
+        sterilized: triStateValue(spayedChecked, notSpayedChecked, sterilizedUnknownChecked),
         puppy: monthsChecked,
-        breed: selectedBreeds,
-        size,
+        breed: breedUnknownChecked ? ['לא ידוע'] : selectedBreeds,
+        breedUnknown: breedUnknownChecked,
+        size: sizeUnknownChecked ? null : size,
+        sizeUnknown: sizeUnknownChecked,
         image: imageUrl,
         contactName,
         contactTel: contactPhoneNumber,
+        isOrganization: isOrganizationChecked,
+        organizationWebsite: isOrganizationChecked ? organizationWebsite.trim() : '',
       }
       const apiResponse = await axios.post(`${getApiBaseUrl()}/api/dog/dog`, body)
       if (apiResponse.status === 201) {
@@ -328,14 +470,23 @@ export const ApplicationFormPage = () => {
     >
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
       <ScrollView
+        ref={scrollRef}
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 24 : 24 },
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        onScroll={(e) => {
+          scrollYRef.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
       >
 
       < Pressable
@@ -356,6 +507,8 @@ export const ApplicationFormPage = () => {
         <Text style={styles.warningText}>{dogNameUnfil}</Text>
 
         {/* בחירת גזע */}
+        <View style={styles.choiceSection}>
+          <Text style={styles.choiceSectionTitle}>גזע</Text>
         <TouchableOpacity
           style={styles.textInput}
           onPress={() => setBreedDropdownVisible(!isBreedDropdownVisible)}
@@ -388,199 +541,358 @@ export const ApplicationFormPage = () => {
 
         <Text style={styles.warningText}>{breedsUnfil}</Text>
 
-
-        <View style={styles.row}>
-          {renderCheckbox(maleChecked, () => {
-            setMaleChecked(!maleChecked);
-            setFemaleChecked(false);
-          })}
-          <Text style={styles.optionText}>                                זכר   </Text>
-
-          {renderCheckbox(femaleChecked, () => {
-            setFemaleChecked(!femaleChecked);
-            setMaleChecked(false);
-          })}
-          <Text style={styles.optionText}>   נקבה        </Text>
+        {renderChoiceRow([
+          {
+            checked: breedUnknownChecked,
+            onToggle: () => {
+              const next = !breedUnknownChecked;
+              setBreedUnknownChecked(next);
+              if (next) {
+                setSelectedBreeds([]);
+                setBreedDropdownVisible(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         </View>
 
+
+        {renderChoiceSection('מין', [
+          {
+            checked: maleChecked,
+            onToggle: () => {
+              setMaleChecked(!maleChecked);
+              setFemaleChecked(false);
+              setSexUnknownChecked(false);
+            },
+            label: 'זכר',
+          },
+          {
+            checked: femaleChecked,
+            onToggle: () => {
+              setFemaleChecked(!femaleChecked);
+              setMaleChecked(false);
+              setSexUnknownChecked(false);
+            },
+            label: 'נקבה',
+          },
+          {
+            checked: sexUnknownChecked,
+            onToggle: () => {
+              const next = !sexUnknownChecked;
+              setSexUnknownChecked(next);
+              if (next) {
+                setMaleChecked(false);
+                setFemaleChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{sexCheckedUnfil}</Text>
 
 
-        <View style={styles.row}>
-          {renderCheckbox(trainedChecked, () => {
-            setTrainedChecked(!trainedChecked);
-            setUntrainedChecked(false);
-          })}
-          <View>
-
-            {maleChecked ? (<Text style={styles.optionText}>                           מאולף  </Text>) :
-              (<Text style={styles.optionText}>                        מאולפת   </Text>)}
-          </View>
-          {renderCheckbox(untrainedChecked, () => {
-            setUntrainedChecked(!untrainedChecked);
-            setTrainedChecked(false);
-          })}
-          {maleChecked ? (<Text style={styles.optionText}>לא מאולף    </Text>) :
-            (<Text style={styles.optionText}>לא מאולפת </Text>)}
-        </View>
+        {renderChoiceSection('אילוף', [
+          {
+            checked: trainedChecked,
+            onToggle: () => {
+              setTrainedChecked(!trainedChecked);
+              setUntrainedChecked(false);
+              setTrainedUnknownChecked(false);
+            },
+            label: maleChecked ? 'מאולף' : 'מאולפת',
+          },
+          {
+            checked: untrainedChecked,
+            onToggle: () => {
+              setUntrainedChecked(!untrainedChecked);
+              setTrainedChecked(false);
+              setTrainedUnknownChecked(false);
+            },
+            label: maleChecked ? 'לא מאולף' : 'לא מאולפת',
+          },
+          {
+            checked: trainedUnknownChecked,
+            onToggle: () => {
+              const next = !trainedUnknownChecked;
+              setTrainedUnknownChecked(next);
+              if (next) {
+                setTrainedChecked(false);
+                setUntrainedChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{trainedCheckedUnfil}</Text>
 
 
-        <View style={styles.row}>
-          {renderCheckbox(vaccinatedChecked, () => {
-            setVaccinatedChecked(!vaccinatedChecked);
-            setNotVaccinatedChecked(false);
-          })}
-          {maleChecked ? (<Text style={styles.optionText}>                          מחוסן    </Text>) :
-            (<Text style={styles.optionText}>                         מחוסנת   </Text>)}
-          {renderCheckbox(notVaccinatedChecked, () => {
-            setNotVaccinatedChecked(!notVaccinatedChecked);
-            setVaccinatedChecked(false);
-          })}
-          {maleChecked ? (<Text style={styles.optionText}>לא מחוסן     </Text>) :
-            (<Text style={styles.optionText}>לא מחוסנת </Text>)}
-        </View>
+        {renderChoiceSection('חיסונים', [
+          {
+            checked: vaccinatedChecked,
+            onToggle: () => {
+              setVaccinatedChecked(!vaccinatedChecked);
+              setNotVaccinatedChecked(false);
+              setVaccinatedUnknownChecked(false);
+            },
+            label: maleChecked ? 'מחוסן' : 'מחוסנת',
+          },
+          {
+            checked: notVaccinatedChecked,
+            onToggle: () => {
+              setNotVaccinatedChecked(!notVaccinatedChecked);
+              setVaccinatedChecked(false);
+              setVaccinatedUnknownChecked(false);
+            },
+            label: maleChecked ? 'לא מחוסן' : 'לא מחוסנת',
+          },
+          {
+            checked: vaccinatedUnknownChecked,
+            onToggle: () => {
+              const next = !vaccinatedUnknownChecked;
+              setVaccinatedUnknownChecked(next);
+              if (next) {
+                setVaccinatedChecked(false);
+                setNotVaccinatedChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{vaccinatedCheckedUnfil}</Text>
 
-        <View style={styles.row}>
-          {renderCheckbox(spayedChecked, () => {
-            setSpayedChecked(!spayedChecked);
-            setNotSpayedChecked(false);
-          })}
-          {maleChecked ? (<Text style={styles.optionText}>                          מסורס   </Text>) :
-            (<Text style={styles.optionText}>                          מעוקרת  </Text>)}
-          {renderCheckbox(notSpayedChecked, () => {
-            setNotSpayedChecked(!notSpayedChecked);
-            setSpayedChecked(false);
-          })}
-          {maleChecked ? (<Text style={styles.optionText}>לא מסורס    </Text>) :
-            (<Text style={styles.optionText}>לא מעוקרת </Text>)}
-        </View>
+        {renderChoiceSection('סירוס / עיקור', [
+          {
+            checked: spayedChecked,
+            onToggle: () => {
+              setSpayedChecked(!spayedChecked);
+              setNotSpayedChecked(false);
+              setSterilizedUnknownChecked(false);
+            },
+            label: maleChecked ? 'מסורס' : 'מעוקרת',
+          },
+          {
+            checked: notSpayedChecked,
+            onToggle: () => {
+              setNotSpayedChecked(!notSpayedChecked);
+              setSpayedChecked(false);
+              setSterilizedUnknownChecked(false);
+            },
+            label: maleChecked ? 'לא מסורס' : 'לא מעוקרת',
+          },
+          {
+            checked: sterilizedUnknownChecked,
+            onToggle: () => {
+              const next = !sterilizedUnknownChecked;
+              setSterilizedUnknownChecked(next);
+              if (next) {
+                setSpayedChecked(false);
+                setNotSpayedChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{spayedCheckedUnfil}</Text>
 
-        <View style={styles.row}>
-          {renderCheckbox(largeChecked, () => {
-            setLargeChecked(!largeChecked);
-            setMediumChecked(false);
-            setSmallChecked(false);
-          })}
-
-          {maleChecked ? (<Text style={styles.optionText}>          גדול     </Text>) :
-            (<Text style={styles.optionText}>        גדולה  </Text>)}
-
-          {renderCheckbox(mediumChecked, () => {
-            setMediumChecked(!mediumChecked);
-            setLargeChecked(false);
-            setSmallChecked(false);
-          })}
-
-          {maleChecked ? (<Text style={styles.optionText}>         בינוני  </Text>) :
-            (<Text style={styles.optionText}>          בינונית  </Text>)}
-
-
-          {renderCheckbox(smallChecked, () => {
-            setSmallChecked(!smallChecked);
-            setLargeChecked(false);
-            setMediumChecked(false);
-          })}
-
-          {maleChecked ? (<Text style={styles.optionText}>  קטן     </Text>) :
-            (<Text style={styles.optionText}> קטנה  </Text>)}
-
-
-        </View>
+        {renderChoiceSection('גודל', [
+          {
+            checked: largeChecked,
+            onToggle: () => {
+              setLargeChecked(!largeChecked);
+              setMediumChecked(false);
+              setSmallChecked(false);
+              setSizeUnknownChecked(false);
+            },
+            label: maleChecked ? 'גדול' : 'גדולה',
+          },
+          {
+            checked: mediumChecked,
+            onToggle: () => {
+              setMediumChecked(!mediumChecked);
+              setLargeChecked(false);
+              setSmallChecked(false);
+              setSizeUnknownChecked(false);
+            },
+            label: maleChecked ? 'בינוני' : 'בינונית',
+          },
+          {
+            checked: smallChecked,
+            onToggle: () => {
+              setSmallChecked(!smallChecked);
+              setLargeChecked(false);
+              setMediumChecked(false);
+              setSizeUnknownChecked(false);
+            },
+            label: maleChecked ? 'קטן' : 'קטנה',
+          },
+          {
+            checked: sizeUnknownChecked,
+            onToggle: () => {
+              const next = !sizeUnknownChecked;
+              setSizeUnknownChecked(next);
+              if (next) {
+                setLargeChecked(false);
+                setMediumChecked(false);
+                setSmallChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ], true)}
         <Text style={styles.warningText}>{sizeCheckedUnfil}</Text>
 
 
-        <View style={styles.row}>
-          {renderCheckbox(houseChecked, () => {
-            setHouseChecked(!houseChecked);
-            setGardenChecked(false);
-          })}
-
-
-          {maleChecked ? (<Text style={styles.optionText}>     מתאים גם לבית </Text>) :
-            (<Text style={styles.optionText}>      מתאימה גם לבית </Text>)}
-
-
-          {renderCheckbox(gardenChecked, () => {
-            setGardenChecked(!gardenChecked);
-            setHouseChecked(false);
-          })}
-
-
-
-          {maleChecked ? (<Text style={styles.optionText}>  מתאים רק לגינה </Text>) :
-            (<Text style={styles.optionText}>  מתאימה רק לגינה </Text>)}
-
-        </View>
+        {renderChoiceSection('מתאים ל', [
+          {
+            checked: houseChecked,
+            onToggle: () => {
+              setHouseChecked(!houseChecked);
+              setGardenChecked(false);
+              setHouseUnknownChecked(false);
+            },
+            label: maleChecked ? 'מתאים גם לבית' : 'מתאימה גם לבית',
+          },
+          {
+            checked: gardenChecked,
+            onToggle: () => {
+              setGardenChecked(!gardenChecked);
+              setHouseChecked(false);
+              setHouseUnknownChecked(false);
+            },
+            label: maleChecked ? 'מתאים רק לגינה' : 'מתאימה רק לגינה',
+          },
+          {
+            checked: houseUnknownChecked,
+            onToggle: () => {
+              const next = !houseUnknownChecked;
+              setHouseUnknownChecked(next);
+              if (next) {
+                setHouseChecked(false);
+                setGardenChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{houseCheckedUnfil}</Text>
 
-        <View style={styles.row}>
-          {renderCheckbox(needsChecked, () => {
-            setNeedsChecked(!needsChecked);
-            setNoNeedsChecked(false);
-          })}
-
-
-          {maleChecked ? (<Text style={styles.optionText}> מחונך לצרכים בחוץ</Text>) :
-            (<Text style={styles.optionText}>    מחונכת לצרכים בחוץ</Text>)}
-
-
-          {renderCheckbox(noNeedsChecked, () => {
-            setNoNeedsChecked(!noNeedsChecked);
-            setNeedsChecked(false);
-          })}
-
-          <Text style={styles.optionText}>עושה צרכים בבית</Text>
-        </View>
+        {renderChoiceSection('חינוך לצרכים', [
+          {
+            checked: needsChecked,
+            onToggle: () => {
+              setNeedsChecked(!needsChecked);
+              setNoNeedsChecked(false);
+              setPottyUnknownChecked(false);
+            },
+            label: maleChecked ? 'מחונך לצרכים בחוץ' : 'מחונכת לצרכים בחוץ',
+          },
+          {
+            checked: noNeedsChecked,
+            onToggle: () => {
+              setNoNeedsChecked(!noNeedsChecked);
+              setNeedsChecked(false);
+              setPottyUnknownChecked(false);
+            },
+            label: 'עושה צרכים בבית',
+          },
+          {
+            checked: pottyUnknownChecked,
+            onToggle: () => {
+              const next = !pottyUnknownChecked;
+              setPottyUnknownChecked(next);
+              if (next) {
+                setNeedsChecked(false);
+                setNoNeedsChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{needsCheckedUnfil}</Text>
 
         
         
-        <View style={styles.row}>
-          {renderCheckbox(hypoallergenicChecked, () => {
-            setHypoallergenicChecked(!hypoallergenicChecked);
-            setNotHypoallergenicChecked(false);
-          })}
-
-
-          {maleChecked ? (<Text style={styles.optionText}> היפואלרגני</Text>) :
-            (<Text style={styles.optionText}>   היפואלרגנית</Text>)}
-
-
-          {renderCheckbox(notHypoallergenicChecked, () => {
-            setNotHypoallergenicChecked(!notHypoallergenicChecked);
-            setHypoallergenicChecked(false);
-          })}
-
-          <Text style={styles.optionText}> לא היפואלרגני\לא ידוע </Text>
-        </View>
+        {renderChoiceSection('היפואלרגני', [
+          {
+            checked: hypoallergenicChecked,
+            onToggle: () => {
+              setHypoallergenicChecked(!hypoallergenicChecked);
+              setNotHypoallergenicChecked(false);
+              setHypoUnknownChecked(false);
+            },
+            label: maleChecked ? 'היפואלרגני' : 'היפואלרגנית',
+          },
+          {
+            checked: notHypoallergenicChecked,
+            onToggle: () => {
+              setNotHypoallergenicChecked(!notHypoallergenicChecked);
+              setHypoallergenicChecked(false);
+              setHypoUnknownChecked(false);
+            },
+            label: 'לא היפואלרגני',
+          },
+          {
+            checked: hypoUnknownChecked,
+            onToggle: () => {
+              const next = !hypoUnknownChecked;
+              setHypoUnknownChecked(next);
+              if (next) {
+                setHypoallergenicChecked(false);
+                setNotHypoallergenicChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
         <Text style={styles.warningText}>{hypoallergenicCheckedUnfil}</Text>
 
 
 
-        <View style={styles.row}>
-          {renderCheckbox(monthsChecked, () => {
-            setMonthsChecked(!monthsChecked);
-            setYearsChecked(false);
-          })}
-          <Text style={styles.optionText}>             חודשים </Text>
+        {renderChoiceSection('גיל', [
+          {
+            checked: monthsChecked,
+            onToggle: () => {
+              setMonthsChecked(!monthsChecked);
+              setYearsChecked(false);
+              setAgeUnknownChecked(false);
+            },
+            label: 'חודשים',
+          },
+          {
+            checked: yearsChecked,
+            onToggle: () => {
+              setYearsChecked(!yearsChecked);
+              setMonthsChecked(false);
+              setAgeUnknownChecked(false);
+            },
+            label: 'שנים',
+          },
+          {
+            checked: ageUnknownChecked,
+            onToggle: () => {
+              const next = !ageUnknownChecked;
+              setAgeUnknownChecked(next);
+              if (next) {
+                setAgeInNumbers('');
+                setMonthsChecked(false);
+                setYearsChecked(false);
+              }
+            },
+            label: 'לא ידוע',
+          },
+        ])}
 
-          {renderCheckbox(yearsChecked, () => {
-            setYearsChecked(!yearsChecked);
-            setMonthsChecked(false);
-          })}
-          <Text style={styles.optionText}> שנים</Text>
-
+        {!ageUnknownChecked ? (
           <TextInput
-            style={styles.ageInput}
+            style={styles.ageInputFull}
             onChangeText={setAgeInNumbers}
             placeholder="גיל:"
             value={ageInNumbers}
             keyboardType="numeric"
           />
-        </View>
+        ) : null}
 
         <View style={{ flexDirection: "row-reverse" }}>
 
@@ -600,7 +912,7 @@ export const ApplicationFormPage = () => {
         <Text style={styles.optionText}> תוים {descriptionCharectersCounter} </Text>
 
         <TextInput
-          style={[styles.textInput, { height: 120 ,marginBottom:-40}]}
+          style={[styles.textInput, styles.descriptionInput]}
           onChangeText={setDescription}
           placeholder=" ספרו לנו על הכלב\ה שלכם: (ב 500 תוים בלבד) "
           value={description}
@@ -614,17 +926,14 @@ export const ApplicationFormPage = () => {
         ) : null}
         <Text style={styles.warningText}>{descriptionUnfil}</Text>
 
-        <View style={{ flexDirection: "row-reverse", flexWrap: 'wrap', paddingBottom:70 }}>
-
-        <Text  style={{fontWeight:'bold', fontSize:16}}>בחר תכונות:</Text>
+        <View style={styles.traitsSection}>
+          <Text style={styles.traitsSectionTitle}>בחר תכונות:</Text>
+          <View style={styles.traitsList}>
       {traits.map((trait, index) => (
         <TouchableOpacity
           key={index}
           onPress={() => toggleTrait(trait)}
-          style={{
-            flexDirection: 'row',
-            marginVertical: 5,
-          }}
+          style={styles.traitRow}
         >
           <View
             style={[
@@ -632,10 +941,11 @@ export const ApplicationFormPage = () => {
               selectedTraits.includes(trait) && styles.traitsStyleSelected,
             ]}
           />
-          <Text style={{paddingRight:15}}>{trait}</Text>
+          <Text style={styles.traitLabel}>{trait}</Text>
         </TouchableOpacity>
       ))}
           </View>
+        </View>
 
         <TouchableOpacity style={styles.imageUploadButton} onPress={pickImage}>
           <Text style={styles.imageUploadText}>העלה תמונה</Text>
@@ -644,38 +954,72 @@ export const ApplicationFormPage = () => {
 
         <Text style={styles.warningText}>{imageUnfil}</Text>
 
-        <Text style={{ fontSize: 18, paddingBottom: 20 }} >פרטי קשר של המוסר: </Text>
+        <View style={styles.contactSection}>
+        <Text style={styles.contactSectionTitle}>פרטי קשר של המוסר:</Text>
+
+        {renderChoiceRow([
+          {
+            checked: isOrganizationChecked,
+            onToggle: () => setIsOrganizationChecked(!isOrganizationChecked),
+            label: 'כלב מעמותה',
+          },
+        ])}
+
+        {isOrganizationChecked ? (
+          <>
+            <TextInput
+              ref={organizationWebsiteRef}
+              style={styles.textInput}
+              onChangeText={setOrganizationWebsite}
+              placeholder="כתובת אתר העמותה:"
+              value={organizationWebsite}
+              autoCapitalize="none"
+              keyboardType="url"
+              onFocus={() => focusContactField(organizationWebsiteRef, 40)}
+              onBlur={() => { activeInputRef.current = null; }}
+            />
+            <Text style={styles.warningText}>{organizationWebsiteUnfil}</Text>
+          </>
+        ) : null}
 
         <TextInput
+          ref={contactNameRef}
           style={styles.textInput}
           onChangeText={setContactName}
-          placeholder="שם איש קשר:"
+          placeholder={isOrganizationChecked ? "שם העמותה:" : "שם איש קשר:"}
           value={contactName}
+          onFocus={() => focusContactField(contactNameRef, 40)}
+          onBlur={() => { activeInputRef.current = null; }}
         />
         <Text style={styles.warningText} >{contactNameUnfil}</Text>
 
 
         <TextInput
+          ref={contactPhoneRef}
           style={styles.textInput}
           onChangeText={setContactPhoneNumber}
           placeholder="מספר טלפון של איש קשר:"
           value={contactPhoneNumber}
-          keyboardType="numeric"
+          keyboardType="phone-pad"
+          onFocus={() => focusContactField(contactPhoneRef, 40)}
+          onBlur={() => { activeInputRef.current = null; }}
         />
 
 
 
         <Text style={styles.warningText} >{contactPhoneNumberUnfil}</Text>
+        </View>
 
 
+      </ScrollView>
+
+        <View style={styles.submitFooter}>
         <Pressable
           style={styles.submitButton}
           onPress={handleSend}>
           <Text style={styles.submitButtonText}>שלח\י</Text>
         </Pressable>
-
-
-      </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </ImageBackground>
   );
@@ -691,7 +1035,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 15,
     paddingTop: 50,
-    paddingBottom: 320,
   },
   backgroundImage: {
     flex: 1,
@@ -719,51 +1062,143 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     fontSize: 16,
     backgroundColor: 'white',
-
+    textAlign: 'right',
+  },
+  descriptionInput: {
+    height: 120,
+    textAlignVertical: 'top',
+  },
+  contactSection: {
+    width: '100%',
+    alignItems: 'stretch',
+    marginTop: 8,
+  },
+  contactSectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'right',
+    alignSelf: 'stretch',
+    marginBottom: 16,
+  },
+  traitsSection: {
+    marginTop: 28,
+    marginBottom: 24,
+    paddingTop: 8,
+  },
+  traitsSectionTitle: {
+    fontWeight: 'bold',
+    fontSize: 16,
+    textAlign: 'right',
+    alignSelf: 'stretch',
+    marginBottom: 12,
+  },
+  traitsList: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+  },
+  traitRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    marginVertical: 5,
+    marginLeft: 12,
+  },
+  traitLabel: {
+    paddingRight: 8,
+    fontSize: 15,
+    textAlign: 'right',
   },
   checkbox: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     borderWidth: 2,
     borderColor: colors.text,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 8,
-
+    flexShrink: 0,
   },
   checked: {
-    width: 16,
-    height: 16,
-    backgroundColor: "black"
+    width: 14,
+    height: 14,
+    backgroundColor: colors.darkPurple,
   },
   optionText: {
     fontSize: 16,
     color: colors.text,
   },
+  choiceRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 14,
+    rowGap: 8,
+    marginBottom: 4,
+  },
+  choiceRowCompact: {
+    gap: 10,
+    rowGap: 6,
+  },
+  choiceSection: {
+    marginBottom: 10,
+  },
+  choiceSectionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.darkPurple,
+    textAlign: 'right',
+    marginBottom: 6,
+  },
+  choiceOption: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  choiceLabel: {
+    fontSize: 14,
+    color: colors.text,
+    textAlign: 'right',
+    lineHeight: 18,
+  },
+  unknownLabel: {
+    color: colors.darkPurple,
+    fontWeight: '500',
+  },
 
   warningText: {
-    fontSize: 16,
-    color: "red",
-    paddingBottom: 60,
-
+    fontSize: 14,
+    color: 'red',
+    textAlign: 'right',
+    marginBottom: 8,
+    marginTop: -4,
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'flex-end',
     marginBottom: 15,
-
   },
   ageInput: {
     borderColor: colors.text,
     borderWidth: 1,
     borderRadius: 8,
     padding: 10,
-    marginLeft: 10,
     fontSize: 16,
     backgroundColor: 'white',
     width: 100,
     textAlign: 'center',
+  },
+  ageInputFull: {
+    borderColor: colors.text,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 12,
+    fontSize: 16,
+    backgroundColor: 'white',
+    textAlign: 'right',
   },
   breedDropdown: {
     borderWidth: 1,
@@ -780,20 +1215,29 @@ const styles = StyleSheet.create({
   breedOptionText: {
     fontSize: 16,
   },
+  submitFooter: {
+    paddingHorizontal: 15,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === 'ios' ? 14 : 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderTopWidth: 1,
+    borderTopColor: colors.darkPurple,
+    alignItems: 'center',
+  },
   submitButton: {
     backgroundColor: colors.white,
     borderColor: colors.darkPurple,
     borderWidth: 1,
-    width: 150,
-    paddingVertical: 10,
+    width: '100%',
+    maxWidth: 200,
+    paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
-    alignSelf: 'center',
-    marginBottom: 24,
   },
   submitButtonText: {
     color: colors.purpleIsh,
     fontSize: 18,
+    fontWeight: '600',
   },
   messageContainer: {
     marginTop: 16,
@@ -831,8 +1275,7 @@ const styles = StyleSheet.create({
       height: 20,
       borderWidth: 1,
       borderColor: 'black',
-      marginRight: 5,
-      marginLeft:15,
+      marginLeft: 6,
   },
   traitsStyleSelected: {
     backgroundColor: colors.darkPurple,

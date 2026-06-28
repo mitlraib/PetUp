@@ -93,7 +93,7 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
       return
   }
 
-  const fileUrl = `${getPublicBaseUrl(req)}/uploads/${req.file.filename}`;
+  const fileUrl = `/uploads/${req.file.filename}`;
   
     res.json({
             status:201,

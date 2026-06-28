@@ -126,7 +126,7 @@ const blockUser = async (senderId) => {
 
   
   return (
-    <ScrollView>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
 
        < Pressable
                 onPress={returnToMainPage}  disabled={isNavigate}>
@@ -164,6 +164,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.purpleIsh,
+  },
+  content: {
+    paddingBottom: 40,
   },
 
   X: {

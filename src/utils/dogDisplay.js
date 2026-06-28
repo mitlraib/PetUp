@@ -1,0 +1,47 @@
+/** @param {boolean|null|undefined} value */
+export function isUnknownBool(value) {
+  return value === null || value === undefined;
+}
+
+/** @param {boolean|null|undefined} value @param {string} yes @param {string} no */
+export function formatBoolField(value, yes, no) {
+  if (isUnknownBool(value)) return null;
+  return value ? yes : no;
+}
+
+/** @param {{ male?: boolean|null, ageUnknown?: boolean, age?: number|null, puppy?: boolean, sizeUnknown?: boolean, size?: string|null, breedUnknown?: boolean, breed?: string[] }} dog @param {boolean} [isMale] */
+export function formatDogSex(dog) {
+  if (isUnknownBool(dog.male)) return null;
+  return dog.male ? 'זכר' : 'נקבה';
+}
+
+export function formatDogAge(dog) {
+  if (dog.ageUnknown || dog.age == null) return null;
+  const unit = dog.puppy === true || dog.puppy === 'true' ? 'חודשים' : 'שנים';
+  return `${dog.age} ${unit}`;
+}
+
+export function formatDogSize(dog, isMale = true) {
+  if (dog.sizeUnknown || !dog.size) return null;
+  if (dog.size === 'large') return isMale ? 'גדול' : 'גדולה';
+  if (dog.size === 'medium') return isMale ? 'בינוני' : 'בינונית';
+  return isMale ? 'קטן' : 'קטנה';
+}
+
+function isUnknownBreedValue(value) {
+  return typeof value === 'string' && value.trim() === 'לא ידוע';
+}
+
+export function formatDogBreed(dog) {
+  if (dog.breedUnknown) return null;
+  if (!dog.breed?.length) return null;
+  const breeds = (Array.isArray(dog.breed) ? dog.breed : [dog.breed])
+    .map((b) => String(b).trim())
+    .filter((b) => b && !isUnknownBreedValue(b));
+  if (!breeds.length) return null;
+  return breeds.join(', ');
+}
+
+export function isOrganizationDog(dog) {
+  return dog?.isOrganization === true;
+}

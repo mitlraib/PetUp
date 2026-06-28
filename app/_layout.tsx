@@ -1,5 +1,5 @@
 import '@/src/utils/forceLtrLayout';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,7 +8,6 @@ import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { ensureApiBaseUrlResolved } from '@/constants/Network';
-import { useColorScheme } from '@/hooks/useColorScheme';
 import { AuthContextProvider } from '@/src/context/AuthContext';
 import { BackgroundMusicProvider } from '@/src/context/BackgroundMusicContext';
 import { DogContextProvider } from '@/src/context/DogContext';
@@ -16,6 +15,17 @@ import { TypographyProvider } from '@/src/context/TypographyContext';
 
 import axios from 'axios';
 import { getStoredString } from '@/src/utils/storage';
+import colors from '@/src/utils/colors';
+
+const PetUpTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.purpleIsh,
+    card: colors.purpleIsh,
+    text: '#1a1a1a',
+  },
+};
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
@@ -27,7 +37,6 @@ axios.interceptors.request.use(async (req) => {
   return req
 })
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
@@ -59,7 +68,7 @@ export default function RootLayout() {
       <DogContextProvider>
         <TypographyProvider>
           <BackgroundMusicProvider>
-            <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <ThemeProvider value={PetUpTheme}>
               <Stack
                 screenOptions={{
                   headerShown: false,

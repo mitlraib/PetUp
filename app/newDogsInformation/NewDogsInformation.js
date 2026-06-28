@@ -1,7 +1,7 @@
 import React, { useState, useEffect,useCallback } from 'react';
 import {
   View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions,
-  Pressable, Alert} from 'react-native';
+  Pressable, Alert, Linking} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import { getApiBaseUrl, resolveApiAssetUrl } from "@/constants/Network";
@@ -12,8 +12,37 @@ import { titles } from '@/src/menu/headers';
 import colors from '@/src/utils/colors';
 import { useAuth } from '@/src/context/AuthContext';
 import { useDogs } from '@/src/context/DogContext';
+import {
+  formatBoolField,
+  formatDogAge,
+  formatDogBreed,
+  formatDogSex,
+  formatDogSize,
+  isOrganizationDog,
+} from '@/src/utils/dogDisplay';
 
 const { width, height } = Dimensions.get('window');
+
+const renderTagRow = (...texts) => {
+  const items = texts.filter(Boolean);
+  if (!items.length) return null;
+  return (
+    <View style={styles.tagsContainer}>
+      {items.map((text, index) => (
+        <Text key={index} style={styles.tagsContainerText}>{text}</Text>
+      ))}
+    </View>
+  );
+};
+
+const renderLabeledRow = (label, value) => {
+  if (!value) return null;
+  return (
+    <View style={styles.tagsContainer}>
+      <Text style={styles.tagsContainerText}>{label}: {value}</Text>
+    </View>
+  );
+};
 
 const NewDogsInformation = () => {
 
@@ -206,101 +235,103 @@ const NewDogsInformation = () => {
         <Text style={styles.loadingText}>טוען פרטים…</Text>
       ) : null}
 
-      {dog && (
+      {dog && (() => {
+        const ageText = formatDogAge(dog);
+        const sexText = formatDogSex(dog);
+        const breedText = formatDogBreed(dog);
+        const sizeText = formatDogSize(dog, dog.male !== false);
+        const isMale = dog.male !== false;
+
+        return (
         <View style={styles.card}>
           <Image source={{ uri: resolveApiAssetUrl(dog.image) }} style={styles.image} onError={console.log} />
           <Text style={styles.imageName}>❤️ {dog.name} ❤️</Text>
+          {isOrganizationDog(dog) ? (
+            <View style={styles.orgBadge}>
+              <Text style={styles.orgBadgeText}>מעמותה</Text>
+            </View>
+          ) : null}
           <Text style={styles.imageDescribe}>{dog.description}</Text>
 
-          <View style={styles.tagsContainer}>
-            <Text style={styles.tagsContainerText}>גיל:   {dog.age} </Text>
-            {dog.puppy === "true" ? (
-              <Text style={{ fontSize: 16, paddingTop: 10 }}>חודשים</Text>
-            ) : (
-              <Text style={{ fontSize: 16, paddingTop: 10 }}>שנים</Text>
-            )}
+          {renderLabeledRow('גיל', ageText)}
+          {renderLabeledRow('מין', sexText)}
 
-          </View>
-          <View style={styles.tagsContainer}>
+          {renderTagRow(
+            formatBoolField(
+              dog.indoor,
+              isMale ? '✔ מתאים לדירה' : '✔ מתאימה לדירה',
+              isMale ? '✔ מתאים לבית עם גינה' : '✔ מתאימה לבית עם גינה'
+            ),
+            formatBoolField(
+              dog.trained,
+              isMale ? '✔ מאולף' : '✔ מאולפת',
+              isMale ? '✔ לא מאולף' : '✔ לא מאולפת'
+            )
+          )}
 
-            {dog.male ? (
-              <Text style={styles.tagsContainerText}>מין:  זכר</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>מין:  נקבה </Text>
-            )}
-          </View>
+          {renderTagRow(
+            formatBoolField(
+              dog.vaccinated,
+              isMale ? '✔ מחוסן' : '✔ מחוסנת',
+              isMale ? '✔ לא מחוסן' : '✔ לא מחוסנת'
+            ),
+            formatBoolField(
+              dog.pottyTrained,
+              isMale ? '✔ מחונך לצרכים בחוץ' : '✔ מחונכת לצרכים בחוץ',
+              isMale ? '✔ לא מחונך לצרכים בחוץ' : '✔ לא מחונכת לצרכים בחוץ'
+            )
+          )}
 
-          <View style={styles.tagsContainer}>
-            {dog.indoor ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מתאים לדירה" : "✔ מתאימה לדירה"} </Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מתאים לבית עם גינה" : "✔ מתאימה לבית עם גינה"}  </Text>
-            )}
-            {dog.trained ? (
-              <Text style={styles.tagsContainerText}> {dog.male ? "✔ מאולף" : "✔ מאולפת"}</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ לא מאולף" : "✔ לא מאולפת"}</Text>
-            )}
-          </View>
+          {renderTagRow(
+            formatBoolField(
+              dog.hypoallergenic,
+              isMale ? '✔ היפואלרגני' : '✔ היפואלרגנית',
+              isMale ? '✔ לא היפואלרגני' : '✔ לא היפואלרגנית'
+            )
+          )}
 
-          <View style={styles.tagsContainer}>
-            {dog.vaccinated ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מחוסן" : "✔ מחוסנת"}</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ לא מחוסן" : "✔ לא מחוסנת"} </Text>
-            )}
-            {dog.pottyTrained ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ מחונך לצרכים בחוץ" : "✔ מחונכת לצרכים בחוץ"}</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}> {dog.male ? "✔ לא מחונך לצרכים בחוץ" : "✔ לא מחונכת לצרכים בחוץ"}</Text>
-            )}
-          </View>
-          
-
-          <View style={styles.tagsContainer}>
-            {dog.hypoallergenic ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ היפואלרגני" : "✔  היפואלרגנית"}</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ לא היפואלרגני/ לא ידוע" : "✔ לא היפואלרגנית/ לא ידוע"} </Text>
-            )}
-           
-          </View>
-
-
-          <View style={styles.tagsContainer}>
-            {dog.sterilized ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔מסורס" : "✔ מעוקרת  "}</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔  לא מסורס " : "✔  לא מעוקרת "}</Text>
-            )}
-            {dog.size === "large" ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ גדול " : "✔ גדולה  "}</Text>
-            ) : dog.size === "medium" ? (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ בינוני " : "✔ בינונית "}</Text>
-            ) : (
-              <Text style={styles.tagsContainerText}>{dog.male ? "✔ קטן  " : "✔ קטנה  "}</Text>
-            )}
-          </View>
+          {renderTagRow(
+            formatBoolField(
+              dog.sterilized,
+              isMale ? '✔ מסורס' : '✔ מעוקרת',
+              isMale ? '✔ לא מסורס' : '✔ לא מעוקרת'
+            ),
+            sizeText ? `✔ ${sizeText}` : null
+          )}
           <View style={{ alignSelf: 'center' }}>
 
             <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
-            <Text style={styles.tagsContainerText}>גזע: {dog.breed}</Text>
-            <Text style={styles.tagsContainerText}>שם איש קשר: {dog.contactName}</Text>
+            {breedText ? (
+              <Text style={styles.tagsContainerText}>גזע: {breedText}</Text>
+            ) : null}
+            <Text style={styles.tagsContainerText}>
+              {isOrganizationDog(dog) ? 'שם העמותה' : 'שם איש קשר'}: {dog.contactName}
+            </Text>
             <Text style={styles.tagsContainerText}>מספר טלפון של איש קשר: {dog.contactTel}</Text>
 
           </View>
+          {isOrganizationDog(dog) && dog.organizationWebsite ? (
+            <Pressable onPress={async () => {
+              const url = dog.organizationWebsite.trim();
+              const normalized = url.startsWith('http') ? url : `https://${url}`;
+              await Linking.openURL(normalized);
+            }}>
+              <Text style={styles.linkText}>בקרו באתר העמותה</Text>
+            </Pressable>
+          ) : dog.owner ? (
           <Pressable
           onPress={() => router.push({pathname: "/newDogsInformation/UserProfile", params: {userId: dog.owner}})} >
-          <Text style={styles.tagsContainerText}> בקר בפרופיל של הבעלים   </Text>
+          <Text style={styles.linkText}> בקר בפרופיל של הבעלים   </Text>
         </Pressable>
+          ) : null}
 
-          <View style={{ flexDirection: 'row' }}>
+          <View style={styles.actionsRow}>
 
-          <Pressable onPress={whenDislikeClicked} disabled={isNavigate}>
+          <Pressable onPress={whenDislikeClicked} disabled={isNavigate} style={styles.actionButton}>
           <Text style={[styles.X, isDisliked && styles.activeDislike]}>X</Text>
         </Pressable>
 
-            <Pressable onPress={whenMessegeClicked}>
+            <Pressable onPress={whenMessegeClicked} style={styles.actionButton}>
               <Image
                 source={require('../../assets/images/messegeIkon.png')}
                 style={styles.messegeIcon}
@@ -309,17 +340,18 @@ const NewDogsInformation = () => {
 
 
             <Pressable
-              style={styles.likeButton}
+              style={[styles.actionButton, styles.likeButton]}
               onPress={whenLikedClicked}
             >
-              <Text style={{ fontSize: 25 }}>{isLiked ? '❤️' : '🤍'}</Text>
+              <Text style={styles.likeIcon}>{isLiked ? '❤️' : '🤍'}</Text>
             </Pressable>
 
 
 
           </View>
         </View>
-      )}
+        );
+      })()}
 
 
       {menuClicked && (
@@ -439,29 +471,67 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     padding: 10
   },
+  orgBadge: {
+    alignSelf: 'center',
+    backgroundColor: colors.orgBadgeBg,
+    borderWidth: 1.5,
+    borderColor: colors.orgBadgeBorder,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 10,
+    marginBottom: 6,
+  },
+  orgBadgeText: {
+    color: colors.orgBadgeText,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  linkText: {
+    fontSize: 16,
+    marginRight: 10,
+    textAlign: 'center',
+    padding: 10,
+    color: colors.darkPurple,
+    textDecorationLine: 'underline',
+    fontWeight: '600',
+  },
   messegeIcon: {
     width: 35,
     height: 35,
-    marginLeft: 15,
-    marginTop: 30
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'center',
+    width: '100%',
+    marginTop: 20,
+    marginBottom: 48,
+    gap: 36,
+  },
+  actionButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 52,
+    minHeight: 52,
   },
   X: {
     fontSize: 28,
     textAlign: 'center',
     color: colors.darkPurple,
-    paddingTop: 25,
-    paddingLeft:100
   },
   activeDislike: {
     color: '#c62828',
     fontWeight: 'bold',
   },
-
   likeButton: {
-    paddingVertical: 10,
-    marginBottom: 90,
-    margin: 20
-  }
+    margin: 0,
+    padding: 0,
+  },
+  likeIcon: {
+    fontSize: 28,
+    textAlign: 'center',
+  },
 },
 );
 

@@ -4,9 +4,21 @@ import { encryptJWT } from '../utils'
 import { authMiddleware } from '../middleware/auth.middleware'
 import UserModel from '../models/user.model'
 
- //  Defining the router for the API routes:
+import { normalizeAssetUrl, toStoredAssetPath } from '../utils/assetUrl'
+
 const router = express.Router()
 
+function getApiPublicBaseUrl(req: express.Request): string {
+    const forwardedProto = req.get('x-forwarded-proto')
+    const proto = forwardedProto ? forwardedProto.split(',')[0].trim() : req.protocol
+    const host = req.get('x-forwarded-host') || req.get('host')
+    return `${proto}://${host}`
+}
+
+function withPublicImage<T extends { image?: string }>(item: T, baseUrl: string): T {
+    if (!item?.image) return item
+    return { ...item, image: normalizeAssetUrl(item.image, baseUrl) }
+}
 
 
 //defines a POST route for the /dog endpoint. 
@@ -15,15 +27,22 @@ router.post('/dog',authMiddleware, async (req, res) => {
     try {
         console.log("Reached")
         const uid = (req as any).user._id
+        const imagePath = toStoredAssetPath(req.body?.image)
         const newDog = await DogModel.create({
             ...req.body,
+            image: imagePath || req.body.image,
             owner: uid
         })
         console.log(newDog)
         const user = await UserModel.findByIdAndUpdate(uid, { $push: { "dogs": newDog._id } })
         .populate("dogs").populate("likes")
+        const baseUrl = getApiPublicBaseUrl(req)
+        const publicDog = withPublicImage(
+            typeof newDog.toObject === 'function' ? newDog.toObject() : newDog,
+            baseUrl
+        )
         res.status(201).json({
-            data: { newDog, newUser: user},
+            data: { newDog: publicDog, newUser: user},
             error: null,
             status: 201
         })
@@ -149,8 +168,15 @@ router.get("/dogs", async (req, res) => {
     
     try {
         const dogs = await DogModel.find()
+        const baseUrl = getApiPublicBaseUrl(req)
+        const data = dogs.map((dog) =>
+            withPublicImage(
+                typeof dog.toObject === 'function' ? dog.toObject() : dog,
+                baseUrl
+            )
+        )
         res.status(200).json({
-            data: dogs,
+            data,
             status: 200,
             error: null
         })

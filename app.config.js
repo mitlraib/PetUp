@@ -9,18 +9,19 @@ module.exports = {
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     scheme: 'myapp',
-    userInterfaceStyle: 'automatic',
+    userInterfaceStyle: 'light',
     splash: {
       image: './assets/images/splash.png',
       resizeMode: 'contain',
-      backgroundColor: '#ffffff',
+      backgroundColor: '#da8ee7',
     },
     android: {
       package: 'com.petup.app',
       supportsRTL: false,
+      softwareKeyboardLayoutMode: 'resize',
       adaptiveIcon: {
         foregroundImage: './assets/images/adaptive-icon.png',
-        backgroundColor: '#ffffff',
+        backgroundColor: '#da8ee7',
       },
     },
     ios: {
