@@ -211,7 +211,11 @@ const NewDogsInformation = () => {
   const goBackToSwipe = useCallback(() => {
     if (isNavigate) return
     setIsNavigate(true)
-    router.replace('/swipepage/SwipePage')
+    if (router.canGoBack()) {
+      router.back()
+    } else {
+      router.replace('/swipepage/SwipePage')
+    }
     setTimeout(() => setIsNavigate(false), 400)
   }, [isNavigate, router])
 

@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '@/src/utils/apiError';
 import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
+import SoundToggleButton from '@/src/components/SoundToggleButton';
 
 
 
@@ -92,16 +93,17 @@ export const Login = () => {
   return (
     <View style={styles.container}>
 
-   
-
         <View style={styles.innerContainer}>
 
-          <View style={styles.langSwitcher}>
-            <Text onPress={hebrewPress}>עב </Text>
-            <Text>  |</Text>
-            <Pressable onPress={englishPress}>
-              <Image source={englishIconImage} style={styles.langIcon} />
-            </Pressable>
+          <View style={styles.topActions}>
+            <SoundToggleButton />
+            <View style={styles.langSwitcher}>
+              <Text onPress={hebrewPress}>עב </Text>
+              <Text>  |</Text>
+              <Pressable onPress={englishPress}>
+                <Image source={englishIconImage} style={styles.langIcon} />
+              </Pressable>
+            </View>
           </View>
 
           <Text style={styles.welcomeText}> {hebrew ? "כניסה לאיזור האישי:" : "Login:"}</Text>
@@ -287,10 +289,16 @@ function createLoginStyles(textScale) {
     marginBottom: spacing.lg,
     paddingTop: spacing.lg
   },
+  topActions: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    marginBottom: spacing.sm,
+  },
   langSwitcher: {
     flexDirection: 'row-reverse',
-    alignSelf: 'flex-end',
-    paddingRight: 15,
     alignItems: 'center',
   },
   langIcon: {

@@ -68,11 +68,6 @@ export default function ContactUs() {
       </Pressable>
 
       <Text style={styles.header}>צור קשר:</Text>
-      {user ? (
-        <Text style={styles.userHint}>
-          {`שולח/ת: ${user.firstName} ${user.lastName} (${user.email})`}
-        </Text>
-      ) : null}
 
       <TextInput
         placeholder="כתבו כאן את ההודעה..."
@@ -113,13 +108,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     zIndex: 1,
     textAlign: 'center',
-  },
-  userHint: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 12,
-    paddingHorizontal: 20,
-    color: '#333',
   },
   textInput: {
     fontSize: 16,

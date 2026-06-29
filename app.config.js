@@ -5,7 +5,7 @@ module.exports = {
   expo: {
     name: 'PetUp',
     slug: 'petup',
-    version: '1.0.2',
+    version: '1.0.3',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     scheme: 'myapp',

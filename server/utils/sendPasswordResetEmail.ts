@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer"
+import { sendAppEmail } from "./mail"
 
 type PasswordResetEmailPayload = {
     toEmail: string
@@ -7,25 +7,6 @@ type PasswordResetEmailPayload = {
 }
 
 export async function sendPasswordResetEmail(payload: PasswordResetEmailPayload) {
-    const host = process.env.SMTP_HOST
-    const smtpUser = process.env.SMTP_USER
-    const smtpPass = process.env.SMTP_PASS
-    const port = Number(process.env.SMTP_PORT || 587)
-
-    if (!host || !smtpUser || !smtpPass) {
-        throw new Error("email_not_configured")
-    }
-
-    const transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure: port === 465,
-        auth: {
-            user: smtpUser,
-            pass: smtpPass,
-        },
-    })
-
     const greeting = payload.firstName ? `שלום ${payload.firstName},` : "שלום,"
     const text = [
         greeting,
@@ -41,8 +22,7 @@ export async function sendPasswordResetEmail(payload: PasswordResetEmailPayload)
         "צוות PetUp",
     ].join("\n")
 
-    await transporter.sendMail({
-        from: smtpUser,
+    await sendAppEmail({
         to: payload.toEmail,
         subject: "PetUp — איפוס סיסמה",
         text,

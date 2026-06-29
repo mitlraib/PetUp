@@ -102,7 +102,6 @@ export default function MyProfile() {
       setUser(response.data.data);
       setImage(profileImageUri(imageUrl));
       setPickedImage(false);
-      Alert.alert('התמונה נשמרה');
     } catch (e) {
       Alert.alert('שגיאה', e?.message || 'לא הצלחנו לשמור את התמונה');
     } finally {

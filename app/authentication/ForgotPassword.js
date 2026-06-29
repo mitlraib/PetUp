@@ -39,8 +39,8 @@ export default function ForgotPassword() {
       Alert.alert(
         hebrew ? 'נשלח קוד לאימייל' : 'Code sent',
         hebrew
-          ? 'אם המייל רשום במערכת, נשלח אליו קוד בן 6 ספרות. בדקו גם בתיקיית הספאם.'
-          : 'If this email is registered, a 6-digit code was sent. Check spam too.',
+          ? 'אם האימייל זהה לזה שאיתו נרשמתם — נשלח אליו קוד בן 6 ספרות.\n\nבדקו גם בתיקיית ספאם / דואר זבל.\nאם לא מגיע — ודאו שהאימייל נכון או צרו קשר דרך "צור קשר".'
+          : 'If this is your registration email, a 6-digit code was sent.\n\nCheck spam. If nothing arrives, verify the email or contact support.',
         [
           {
             text: hebrew ? 'המשך' : 'Continue',

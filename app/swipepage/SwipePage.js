@@ -3,12 +3,12 @@
 //1.Imports:
 // 1.1. React imports:
 
-import React, { useState, useEffect, useMemo,useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View, Image, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Platform,
   Dimensions, Pressable, Alert} from 'react-native';
 import { useRouter } from  'expo-router';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper
 import {useAuth} from '@/src/context/AuthContext'
 import _ from 'lodash';
@@ -99,6 +99,8 @@ const SwipePage = () => {
   const [isNavigate,setIsNavigate]=useState(false)
   const [deckFinished, setDeckFinished] = useState(false);
   const [swiperKey, setSwiperKey] = useState(0);
+  const [cardIndex, setCardIndex] = useState(0);
+  const resumeFromDetailsRef = useRef(null);
 
  
 
@@ -110,12 +112,16 @@ const SwipePage = () => {
 }, [dogs])
 */
 
-  const handleImagePress = useCallback((dogId) => {
+  const handleImagePress = useCallback((dogId, tappedIndex) => {
     if (isNavigate || !dogId) return;
     setIsNavigate(true);
+    resumeFromDetailsRef.current = {
+      dogId: String(dogId),
+      cardIndex: tappedIndex ?? cardIndex,
+    };
     router.push({ pathname: '/newDogsInformation/NewDogsInformation', params: { id: String(dogId) } });
     setTimeout(() => setIsNavigate(false), 600);
-  }, [router, isNavigate]);
+  }, [router, isNavigate, cardIndex]);
 
 
   
@@ -354,12 +360,34 @@ router.navigate('src/menu/myProfile/MyProfile');
   filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked,
   filerOrgChecked, filerPrivateChecked])
 
-  const handleCardTap = useCallback((cardIndex) => {
-    const dog = dogsShown[cardIndex];
+  const handleCardTap = useCallback((tappedIndex) => {
+    const dog = dogsShown[tappedIndex];
     if (dog?._id) {
-      handleImagePress(dog._id);
+      handleImagePress(dog._id, tappedIndex);
     }
   }, [dogsShown, handleImagePress]);
+
+  const handleSwiped = useCallback((swipedIndex) => {
+    setCardIndex(swipedIndex + 1);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      const resume = resumeFromDetailsRef.current;
+      if (!resume) return;
+      resumeFromDetailsRef.current = null;
+
+      const idx = dogsShown.findIndex((d) => getDogId(d) === resume.dogId);
+      const nextIndex =
+        idx >= 0
+          ? idx
+          : Math.min(resume.cardIndex, Math.max(0, dogsShown.length - 1));
+
+      setDeckFinished(false);
+      setCardIndex(nextIndex);
+      setSwiperKey((key) => key + 1);
+    }, [dogsShown]),
+  );
   
 
   //logout:
@@ -398,6 +426,7 @@ router.navigate('src/menu/myProfile/MyProfile');
       return;
     }
     setDeckFinished(false);
+    setCardIndex(0);
     setSwiperKey((key) => key + 1);
   }, [dogsShown.length]);
 
@@ -600,10 +629,11 @@ router.navigate('src/menu/myProfile/MyProfile');
       <Swiper
         key={swiperKey}
         cards={dogsShown}
+        cardIndex={cardIndex}
         renderCard={(dog) => renderCard(dog)}
         onTapCard={handleCardTap}
         onTapCardDeadZone={12}
-        onSwiped={(cardIndex) => console.log(`Swiped card at index: ${cardIndex}`)}
+        onSwiped={handleSwiped}
         onSwipedAll={onDeckFinished}
         backgroundColor={colors.purpleIsh}
       />

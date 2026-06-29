@@ -3,7 +3,7 @@ import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
@@ -12,6 +12,9 @@ import { AuthContextProvider } from '@/src/context/AuthContext';
 import { BackgroundMusicProvider } from '@/src/context/BackgroundMusicContext';
 import { DogContextProvider } from '@/src/context/DogContext';
 import { TypographyProvider } from '@/src/context/TypographyContext';
+import { OnboardingGateContext } from '@/src/context/OnboardingGateContext';
+import OnboardingScreen from './onboarding/OnboardingScreen';
+import { hasCompletedOnboarding, resetOnboarding } from '@/src/utils/onboarding';
 
 import axios from 'axios';
 import { getStoredString } from '@/src/utils/storage';
@@ -41,6 +44,20 @@ export default function RootLayout() {
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
   const [apiUrlReady, setApiUrlReady] = useState(Platform.OS === 'web');
+  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
+
+  const replayOnboarding = useCallback(() => {
+    void resetOnboarding().then(() => setOnboardingDone(false));
+  }, []);
+
+  const onboardingGateValue = useMemo(
+    () => ({ replayOnboarding }),
+    [replayOnboarding],
+  );
+
+  useEffect(() => {
+    hasCompletedOnboarding().then(setOnboardingDone);
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -54,12 +71,12 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (loaded && apiUrlReady) {
+    if (loaded && apiUrlReady && onboardingDone !== null) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, apiUrlReady]);
+  }, [loaded, apiUrlReady, onboardingDone]);
 
-  if (!loaded || !apiUrlReady) {
+  if (!loaded || !apiUrlReady || onboardingDone === null) {
     return null;
   }
 
@@ -69,6 +86,8 @@ export default function RootLayout() {
         <TypographyProvider>
           <BackgroundMusicProvider>
             <ThemeProvider value={PetUpTheme}>
+              <OnboardingGateContext.Provider value={onboardingGateValue}>
+              {onboardingDone ? (
               <Stack
                 screenOptions={{
                   headerShown: false,
@@ -77,6 +96,10 @@ export default function RootLayout() {
                 <Stack.Screen name="swipepage/SwipePage" options={{ headerShown: false }} />
                 <Stack.Screen name="+not-found" />
               </Stack>
+              ) : (
+                <OnboardingScreen onComplete={() => setOnboardingDone(true)} />
+              )}
+              </OnboardingGateContext.Provider>
             </ThemeProvider>
           </BackgroundMusicProvider>
         </TypographyProvider>

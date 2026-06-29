@@ -36,6 +36,9 @@ export function getPasswordResetErrorMessage(error, hebrew) {
     email_not_configured: hebrew
       ? 'שירות המייל לא מוגדר בשרת. צרו קשר עם התמיכה.'
       : 'Email service is not configured. Please contact support.',
+    email_send_failed: hebrew
+      ? 'לא הצלחנו לשלוח מייל. ודאו שהאימייל זהה לזה שאיתו נרשמתם, ובדקו גם בתיקיית ספאם. אם הבעיה נמשכת — צרו קשר.'
+      : 'Could not send the email. Use the same email you registered with and check spam. Contact support if it persists.',
     invalid_reset_code: hebrew ? 'קוד האימות שגוי.' : 'The verification code is incorrect.',
     invalid_password: hebrew
       ? 'הסיסמה חייבת להיות בין 7 ל-30 תווים.'

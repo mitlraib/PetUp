@@ -15,6 +15,7 @@ import axios from 'axios';
 
 import colors from '@/src/utils/colors';
 import { useBackgroundMusic } from '@/src/context/BackgroundMusicContext';
+import { useOnboardingGate } from '@/src/context/OnboardingGateContext';
 import { useTypography } from '@/src/context/TypographyContext';
 import { useAuth } from '@/src/context/AuthContext';
 import { getApiBaseUrl } from '@/constants/Network';
@@ -31,6 +32,7 @@ export default function SettingsPage() {
   const [isNavigate, setIsNavigate] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { muted, toggleMute } = useBackgroundMusic();
+  const { replayOnboarding } = useOnboardingGate();
   const {
     textScale,
     increaseTextScale,
@@ -77,6 +79,17 @@ export default function SettingsPage() {
       Alert.alert('לא הצלחנו לפתוח את הקישור');
     });
   }, []);
+
+  const confirmReplayOnboarding = useCallback(() => {
+    Alert.alert(
+      'מסכי פתיחה',
+      'להציג שוב את מסכי ההיכרות?',
+      [
+        { text: 'ביטול', style: 'cancel' },
+        { text: 'הצג', onPress: replayOnboarding },
+      ],
+    );
+  }, [replayOnboarding]);
 
   const confirmLogout = useCallback(() => {
     Alert.alert(
@@ -188,6 +201,13 @@ export default function SettingsPage() {
         <Text style={[styles.preview, { fontSize: Math.round(17 * textScale * 10) / 10 }]}>
           כך ייראה טקסט רגיל באפליקציה — נעים לקרוא ולמצוא את החבר על ארבע 🐕
         </Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>אפליקציה</Text>
+        <Pressable onPress={confirmReplayOnboarding} style={styles.linkButton}>
+          <Text style={styles.linkButtonText}>צפייה שוב במסכי הפתיחה</Text>
+        </Pressable>
       </View>
 
       <View style={styles.card}>

@@ -2,6 +2,7 @@ import os from 'os'
 import express from 'express'
 import cors from 'cors'
 import database  from './database'
+import { isEmailConfigured, verifyEmailTransport } from './utils/mail'
 import userRouter from './routes/user.routes'
 import dogRouter from "./routes/dog.routes"
 import petRouter from "./routes/pet.routes"
@@ -35,7 +36,11 @@ app.use(cors())
 
 /** Health check — hosting platforms use this for uptime probes */
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, secure: IS_PRODUCTION })
+  res.json({
+    ok: true,
+    secure: IS_PRODUCTION,
+    emailConfigured: isEmailConfigured(),
+  })
 })
 
 /** Public page for Google Play — account deletion instructions */
@@ -128,7 +133,10 @@ app.listen(PORT, '0.0.0.0', () => {
     logLanHealthHints()
 
     database
-        .then(() => console.log("mongodb connected (:"))
+        .then(() => {
+            console.log("mongodb connected (:")
+            void verifyEmailTransport()
+        })
         .catch((err) => console.error("mongodb connection failed:", err.message))
 })
 

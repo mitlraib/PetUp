@@ -2,7 +2,7 @@
 //ApplicationFormPage.js
 import colors from '@/src/utils/colors';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground, KeyboardAvoidingView, Platform, Keyboard, Dimensions } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground, KeyboardAvoidingView, Platform, Keyboard, findNodeHandle } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
@@ -119,91 +119,58 @@ export const ApplicationFormPage = () => {
   const router = useRouter();
 
   const scrollRef = useRef(null);
-  const scrollYRef = useRef(0);
-  const keyboardHeightRef = useRef(0);
+  const scrollContentRef = useRef(null);
   const activeInputRef = useRef(null);
   const contactNameRef = useRef(null);
   const contactPhoneRef = useRef(null);
   const organizationWebsiteRef = useRef(null);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  const scrollContactSectionIntoView = useCallback(() => {
-    const scrollField = () => {
-      scrollRef.current?.scrollToEnd({ animated: true });
-      const inputRef = activeInputRef.current;
-      if (!inputRef?.current) return;
-      inputRef.current.measureInWindow((_x, windowY, _w, height) => {
-        const kbHeight = keyboardHeightRef.current || keyboardHeight || (Platform.OS === 'ios' ? 320 : 280);
-        const windowHeight = Dimensions.get('window').height;
-        const footerSpace = 72;
-        const inputBottom = windowY + height;
-        const visibleBottom = windowHeight - kbHeight - footerSpace;
-        const overlap = inputBottom - visibleBottom + 16;
-        if (overlap > 0) {
-          scrollRef.current?.scrollTo({
-            y: scrollYRef.current + overlap,
-            animated: true,
-          });
-        }
-      });
+  const scrollFieldIntoView = useCallback((inputRef, extraOffset = 24) => {
+    activeInputRef.current = inputRef;
+    const run = () => {
+      const input = inputRef.current;
+      const contentNode = scrollContentRef.current;
+      const scrollNode = scrollRef.current;
+      if (!input || !contentNode || !scrollNode) return;
+
+      const contentHandle = findNodeHandle(contentNode);
+      if (!contentHandle) return;
+
+      input.measureLayout(
+        contentHandle,
+        (_x, y) => {
+          scrollNode.scrollTo({ y: Math.max(0, y - extraOffset), animated: true });
+        },
+        () => {},
+      );
     };
 
-    setTimeout(scrollField, Platform.OS === 'ios' ? 60 : 100);
-    setTimeout(scrollField, Platform.OS === 'ios' ? 250 : 300);
-    setTimeout(scrollField, Platform.OS === 'ios' ? 500 : 550);
-  }, [keyboardHeight]);
+    requestAnimationFrame(run);
+    setTimeout(run, Platform.OS === 'ios' ? 250 : 150);
+  }, []);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const showSub = Keyboard.addListener(showEvent, (e) => {
-      const height = e.endCoordinates.height;
-      keyboardHeightRef.current = height;
-      setKeyboardHeight(height);
+    const showSub = Keyboard.addListener(showEvent, () => {
       if (activeInputRef.current) {
-        scrollContactSectionIntoView();
+        scrollFieldIntoView(activeInputRef.current, 24);
       }
     });
-    const hideSub = Keyboard.addListener(hideEvent, () => {
-      keyboardHeightRef.current = 0;
-      setKeyboardHeight(0);
-      activeInputRef.current = null;
-    });
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        activeInputRef.current = null;
+      },
+    );
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, [scrollContactSectionIntoView]);
+  }, [scrollFieldIntoView]);
 
-  const scrollInputIntoView = useCallback((inputRef, extraScroll = 24) => {
-    activeInputRef.current = inputRef;
-    const scrollField = () => {
-      inputRef.current?.measureInWindow((_x, windowY, _w, height) => {
-        const kbHeight = keyboardHeightRef.current || keyboardHeight || (Platform.OS === 'ios' ? 320 : 280);
-        const windowHeight = Dimensions.get('window').height;
-        const footerSpace = 72;
-        const inputBottom = windowY + height;
-        const visibleBottom = windowHeight - kbHeight - footerSpace;
-        const overlap = inputBottom - visibleBottom + 32 + extraScroll;
-        if (overlap > 0) {
-          scrollRef.current?.scrollTo({
-            y: scrollYRef.current + overlap,
-            animated: true,
-          });
-        }
-      });
-    };
-
-    scrollField();
-    setTimeout(scrollField, Platform.OS === 'ios' ? 80 : 120);
-    setTimeout(scrollField, Platform.OS === 'ios' ? 320 : 400);
-  }, [keyboardHeight]);
-
-  const focusContactField = useCallback((inputRef, extraScroll = 0) => {
-    activeInputRef.current = inputRef;
-    scrollInputIntoView(inputRef, extraScroll);
-    scrollContactSectionIntoView();
-  }, [scrollInputIntoView, scrollContactSectionIntoView]);
+  const focusContactField = useCallback((inputRef, extraOffset = 24) => {
+    scrollFieldIntoView(inputRef, extraOffset);
+  }, [scrollFieldIntoView]);
 
 
   const renderChoiceOption = (checked, onToggle, label) => (
@@ -470,24 +437,18 @@ export const ApplicationFormPage = () => {
     >
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        enabled={Platform.OS === 'ios'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
       >
       <ScrollView
         ref={scrollRef}
         style={styles.scrollView}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 24 : 24 },
-        ]}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-        onScroll={(e) => {
-          scrollYRef.current = e.nativeEvent.contentOffset.y;
-        }}
-        scrollEventThrottle={16}
       >
+      <View ref={scrollContentRef} collapsable={false}>
 
       < Pressable
           onPress={returnToMainPage}  disabled={isNavigate}>
@@ -1010,7 +971,7 @@ export const ApplicationFormPage = () => {
         <Text style={styles.warningText} >{contactPhoneNumberUnfil}</Text>
         </View>
 
-
+      </View>
       </ScrollView>
 
         <View style={styles.submitFooter}>
@@ -1035,6 +996,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 15,
     paddingTop: 50,
+    paddingBottom: 100,
   },
   backgroundImage: {
     flex: 1,

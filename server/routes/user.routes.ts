@@ -159,7 +159,12 @@ router.post("/forgot-password", async (req, res) => {
                     error: "email_not_configured",
                 })
             }
-            throw emailError
+            console.error("Failed to send password reset email:", emailError)
+            return res.status(503).json({
+                status: 503,
+                data: null,
+                error: "email_send_failed",
+            })
         }
 
         return res.status(200).json(genericOk)
