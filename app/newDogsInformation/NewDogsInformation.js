@@ -5,6 +5,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import { getApiBaseUrl, resolveApiAssetUrl } from "@/constants/Network";
+import DogPhotoWithOrgLogo from '@/src/components/DogPhotoWithOrgLogo';
 import axios from 'axios';
 import _ from 'lodash';
 
@@ -248,13 +249,14 @@ const NewDogsInformation = () => {
 
         return (
         <View style={styles.card}>
-          <Image source={{ uri: resolveApiAssetUrl(dog.image) }} style={styles.image} onError={console.log} />
+          <DogPhotoWithOrgLogo
+            dog={dog}
+            imageUri={resolveApiAssetUrl(dog.image)}
+            containerStyle={styles.image}
+            resizeMode="cover"
+            logoSize={48}
+          />
           <Text style={styles.imageName}>❤️ {dog.name} ❤️</Text>
-          {isOrganizationDog(dog) ? (
-            <View style={styles.orgBadge}>
-              <Text style={styles.orgBadgeText}>מעמותה</Text>
-            </View>
-          ) : null}
           <Text style={styles.imageDescribe}>{dog.description}</Text>
 
           {renderLabeledRow('גיל', ageText)}
@@ -474,21 +476,6 @@ const styles = StyleSheet.create({
     marginRight: 10,
     textAlign: 'center',
     padding: 10
-  },
-  orgBadge: {
-    alignSelf: 'center',
-    backgroundColor: colors.orgBadgeBg,
-    borderWidth: 1.5,
-    borderColor: colors.orgBadgeBorder,
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 10,
-    marginBottom: 6,
-  },
-  orgBadgeText: {
-    color: colors.orgBadgeText,
-    fontSize: 12,
-    fontWeight: '600',
   },
   linkText: {
     fontSize: 16,

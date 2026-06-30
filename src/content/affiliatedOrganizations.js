@@ -12,3 +12,32 @@ export const AFFILIATED_ORGANIZATIONS = [
     logo: require('../../assets/images/organizations/letlive-logo.png'),
   },
 ];
+
+function normalizeOrgUrl(url) {
+  return String(url || '').trim().toLowerCase().replace(/\/$/, '');
+}
+
+/** @param {{ contactName?: string, organizationWebsite?: string, isOrganization?: boolean }} dog */
+export function getAffiliatedOrganization(dog) {
+  if (!dog) return null;
+  const contact = String(dog.contactName || '').trim();
+  const site = normalizeOrgUrl(dog.organizationWebsite);
+  return (
+    AFFILIATED_ORGANIZATIONS.find(
+      (org) =>
+        org.name === contact ||
+        (site && normalizeOrgUrl(org.website) === site) ||
+        (site && site.includes('letlive.org.il') && org.id === 'letlive'),
+    ) ?? null
+  );
+}
+
+/** @param {{ contactName?: string, organizationWebsite?: string, isOrganization?: boolean }} dog */
+export function getOrganizationLogo(dog) {
+  const org = getAffiliatedOrganization(dog);
+  if (org?.logo) return org.logo;
+  if (dog?.isOrganization === true && AFFILIATED_ORGANIZATIONS[0]?.logo) {
+    return AFFILIATED_ORGANIZATIONS[0].logo;
+  }
+  return null;
+}

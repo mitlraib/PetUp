@@ -15,7 +15,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest --watchAll",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "import:letlive": "npm --prefix server run import:letlive",
+    "restore:letlive-photos": "npm --prefix server run restore:letlive-photos"
   },
   "jest": {
     "preset": "jest-expo"

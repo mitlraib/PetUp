@@ -6,14 +6,12 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View, Image, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Platform,
-  Dimensions, Pressable, Alert} from 'react-native';
+  Dimensions, Pressable, Alert, ScrollView} from 'react-native';
 import { useRouter } from  'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper
 import {useAuth} from '@/src/context/AuthContext'
-import _ from 'lodash';
 import Icon from 'react-native-vector-icons/Entypo';
-import { Button } from 'react-native-paper';
 
 
 // 1.1. Local imports:
@@ -26,15 +24,41 @@ import menuLineIconImage from '../../assets/images/menuLineIcon.jpg';
 import searchIconImage from '../../assets/images/searchIcon.png'; 
 import { useDogs } from '@/src/context/DogContext';
 import { resolveApiAssetUrl } from '@/constants/Network';
+import DogPhotoWithOrgLogo from '@/src/components/DogPhotoWithOrgLogo';
 import {
   formatDogAge,
   formatDogBreed,
   formatDogSex,
-  isOrganizationDog,
 } from '@/src/utils/dogDisplay';
 
 //Functions:
 const { width, height } = Dimensions.get('window');
+
+function FilterChipRow({ label, options, styles }) {
+  return (
+    <View style={styles.filterRow}>
+      <Text style={styles.filterRowLabel}>{label}</Text>
+      <View style={styles.filterChipsRow}>
+        {options.map((opt) => (
+          <Pressable
+            key={opt.id}
+            style={[styles.filterChip, opt.active && styles.filterChipActive]}
+            onPress={opt.onPress}
+          >
+            <Text style={[styles.filterChipText, opt.active && styles.filterChipTextActive]}>
+              {opt.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function toggleExclusivePair(setA, setB, nextA) {
+  setA(nextA);
+  if (nextA) setB(false);
+}
 
 function getDogId(dog) {
   return String(dog?._id || dog);
@@ -127,9 +151,47 @@ const SwipePage = () => {
   
   
   //FilterArrowIsPressed function:
-  const filterArrowPress =  _.debounce(() => {
-    setfilterArrowIsPressed(!filterArrowIsPressed)
-  } , 1000);
+  const toggleFilterPanel = useCallback(() => {
+    setfilterArrowIsPressed((prev) => !prev);
+  }, []);
+
+  const clearAllFilters = useCallback(() => {
+    setFilerMaleChecked(false);
+    setFilerFemaleChecked(false);
+    setFilerIndoorChecked(false);
+    setFilerGardenChecked(false);
+    setFilerTrainedChecked(false);
+    setFilerUnTrainedChecked(false);
+    setFilerVaccinatedChecked(false);
+    setFilerNotVaccinatedChecked(false);
+    setFilerPottyTrainedChecked(false);
+    setFilerNotPottyTrainedChecked(false);
+    setFilerHypoallergenicChecked(false);
+    setFilerNotHypoallergenicChecked(false);
+    setFilerSterilizedChecked(false);
+    setFilerUnSterilizedChecked(false);
+    setFilerOrgChecked(false);
+    setFilerPrivateChecked(false);
+  }, []);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filerMaleChecked || filerFemaleChecked) count += 1;
+    if (filerIndoorChecked || filerGardenChecked) count += 1;
+    if (filerTrainedChecked || filerUnTrainedChecked) count += 1;
+    if (filerVaccinatedChecked || filerNotVaccinatedChecked) count += 1;
+    if (filerPottyTrainedChecked || filerNotPottyTrainedChecked) count += 1;
+    if (filerHypoallergenicChecked || filerNotHypoallergenicChecked) count += 1;
+    if (filerSterilizedChecked || filerUnSterilizedChecked) count += 1;
+    if (filerOrgChecked || filerPrivateChecked) count += 1;
+    return count;
+  }, [
+    filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked,
+    filerTrainedChecked, filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked,
+    filerPottyTrainedChecked, filerNotPottyTrainedChecked, filerHypoallergenicChecked,
+    filerNotHypoallergenicChecked, filerSterilizedChecked, filerUnSterilizedChecked,
+    filerOrgChecked, filerPrivateChecked,
+  ]);
 
 
 //setMenuClicked:
@@ -137,15 +199,6 @@ const SwipePage = () => {
     setMenuClicked((prev) => !prev);
   };
 
-
-//renderCheckbox:
-  const renderCheckbox = (isChecked, onChange) => (
-    <TouchableOpacity
-      style={styles.checkbox}
-      onPress={onChange}>
-      {isChecked && <View style={styles.checked} />}
-    </TouchableOpacity>
-  );
 
 //Menu:
 const handleMenuItemPress = (title) => {
@@ -229,15 +282,17 @@ router.navigate('src/menu/myProfile/MyProfile');
       <View style={styles.card}>
         
         {dog.image && isNaN(parseInt(dog.image)) && !failedImageIds[dog._id] ? (
-            <Image
-              source={{ uri: resolveApiAssetUrl(dog.image) }}
+            <DogPhotoWithOrgLogo
+              dog={dog}
+              imageUri={resolveApiAssetUrl(dog.image)}
+              containerStyle={styles.image}
+              resizeMode="contain"
+              logoSize={44}
               onError={() => {
                 const fixed = resolveApiAssetUrl(dog.image)
                 console.log('[Dog image failed]', fixed)
                 setFailedImageIds(prev => ({ ...prev, [dog._id]: true }))
               }}
-              resizeMode="contain"
-              style={styles.image}
             />
         ) : null}
         {(!dog.image || failedImageIds[dog._id]) && (
@@ -255,12 +310,6 @@ router.navigate('src/menu/myProfile/MyProfile');
             },
           ]}
         >🐾 {dog.name} 🐾</Text>
-
-        {isOrganizationDog(dog) ? (
-          <View style={styles.orgBadge}>
-            <Text style={styles.orgBadgeText}>מעמותה</Text>
-          </View>
-        ) : null}
 
         {(() => {
           const ageText = formatDogAge(dog);
@@ -455,174 +504,202 @@ router.navigate('src/menu/myProfile/MyProfile');
         {/* Search: */}
         <View style={styles.searchContainer}>
           <Pressable
-            style={styles.filterIcon}
-            onPress={filterArrowPress}>
-        <Icon name="funnel" size={24} color="#800000" />
-        </Pressable>
-
+            style={styles.filterIconBtn}
+            onPress={toggleFilterPanel}
+            accessibilityRole="button"
+            accessibilityLabel="סינון"
+          >
+            <Icon name="funnel" size={22} color={colors.darkPurple} />
+            {activeFilterCount > 0 ? (
+              <View style={styles.filterIconBadge}>
+                <Text style={styles.filterIconBadgeText}>{activeFilterCount}</Text>
+              </View>
+            ) : null}
+          </Pressable>
           <TextInput
             style={styles.searchStyle}
             onChangeText={setSearchQuery}
-            placeholder={"search"}
+            placeholder="חיפוש לפי שם..."
+            placeholderTextColor={colors.inputPlaceholder}
           />
-          <Pressable>
-            <Image 
-              source={searchIconImage}
-              style={styles.searchIcon}
-            />
+          <Image
+            source={searchIconImage}
+            style={styles.searchIcon}
+          />
+        </View>
+      </View>
+
+      {filterArrowIsPressed ? (
+      <View style={styles.filterCard}>
+        <View style={styles.filterCardHeader}>
+          <Text style={styles.filterHeaderTitle}>סינון</Text>
+          <Pressable onPress={toggleFilterPanel} hitSlop={10} style={styles.filterCloseBtn}>
+            <Icon name="cross" size={22} color={colors.darkPurple} />
           </Pressable>
         </View>
+
+          <ScrollView
+            style={styles.filterCardBody}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <FilterChipRow
+              styles={styles}
+              label="מין"
+              options={[
+                {
+                  id: 'male',
+                  label: 'זכר',
+                  active: filerMaleChecked,
+                  onPress: () => toggleExclusivePair(setFilerMaleChecked, setFilerFemaleChecked, !filerMaleChecked),
+                },
+                {
+                  id: 'female',
+                  label: 'נקבה',
+                  active: filerFemaleChecked,
+                  onPress: () => toggleExclusivePair(setFilerFemaleChecked, setFilerMaleChecked, !filerFemaleChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="סביבת מגורים"
+              options={[
+                {
+                  id: 'indoor',
+                  label: 'דירה',
+                  active: filerIndoorChecked,
+                  onPress: () => toggleExclusivePair(setFilerIndoorChecked, setFilerGardenChecked, !filerIndoorChecked),
+                },
+                {
+                  id: 'garden',
+                  label: 'בית עם חצר',
+                  active: filerGardenChecked,
+                  onPress: () => toggleExclusivePair(setFilerGardenChecked, setFilerIndoorChecked, !filerGardenChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="אילוף"
+              options={[
+                {
+                  id: 'trained',
+                  label: 'מאולף',
+                  active: filerTrainedChecked,
+                  onPress: () => toggleExclusivePair(setFilerTrainedChecked, setFilerUnTrainedChecked, !filerTrainedChecked),
+                },
+                {
+                  id: 'untrained',
+                  label: 'לא מאולף',
+                  active: filerUnTrainedChecked,
+                  onPress: () => toggleExclusivePair(setFilerUnTrainedChecked, setFilerTrainedChecked, !filerUnTrainedChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="חיסונים"
+              options={[
+                {
+                  id: 'vaccinated',
+                  label: 'מחוסן',
+                  active: filerVaccinatedChecked,
+                  onPress: () => toggleExclusivePair(setFilerVaccinatedChecked, setFilerNotVaccinatedChecked, !filerVaccinatedChecked),
+                },
+                {
+                  id: 'not-vaccinated',
+                  label: 'לא מחוסן',
+                  active: filerNotVaccinatedChecked,
+                  onPress: () => toggleExclusivePair(setFilerNotVaccinatedChecked, setFilerVaccinatedChecked, !filerNotVaccinatedChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="צרכים"
+              options={[
+                {
+                  id: 'potty',
+                  label: 'מחונך בחוץ',
+                  active: filerPottyTrainedChecked,
+                  onPress: () => toggleExclusivePair(setFilerPottyTrainedChecked, setFilerNotPottyTrainedChecked, !filerPottyTrainedChecked),
+                },
+                {
+                  id: 'not-potty',
+                  label: 'לא מחונך',
+                  active: filerNotPottyTrainedChecked,
+                  onPress: () => toggleExclusivePair(setFilerNotPottyTrainedChecked, setFilerPottyTrainedChecked, !filerNotPottyTrainedChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="אלרגיות"
+              options={[
+                {
+                  id: 'hypo',
+                  label: 'היפואלרגני',
+                  active: filerHypoallergenicChecked,
+                  onPress: () => toggleExclusivePair(setFilerHypoallergenicChecked, setFilerNotHypoallergenicChecked, !filerHypoallergenicChecked),
+                },
+                {
+                  id: 'not-hypo',
+                  label: 'לא היפואלרגני',
+                  active: filerNotHypoallergenicChecked,
+                  onPress: () => toggleExclusivePair(setFilerNotHypoallergenicChecked, setFilerHypoallergenicChecked, !filerNotHypoallergenicChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="סירוס / עיקור"
+              options={[
+                {
+                  id: 'sterilized',
+                  label: 'כן',
+                  active: filerSterilizedChecked,
+                  onPress: () => toggleExclusivePair(setFilerSterilizedChecked, setFilerUnSterilizedChecked, !filerSterilizedChecked),
+                },
+                {
+                  id: 'not-sterilized',
+                  label: 'לא',
+                  active: filerUnSterilizedChecked,
+                  onPress: () => toggleExclusivePair(setFilerUnSterilizedChecked, setFilerSterilizedChecked, !filerUnSterilizedChecked),
+                },
+              ]}
+            />
+            <FilterChipRow
+              styles={styles}
+              label="מקור המודעה"
+              options={[
+                {
+                  id: 'org',
+                  label: 'עמותה',
+                  active: filerOrgChecked,
+                  onPress: () => toggleExclusivePair(setFilerOrgChecked, setFilerPrivateChecked, !filerOrgChecked),
+                },
+                {
+                  id: 'private',
+                  label: 'פרטי',
+                  active: filerPrivateChecked,
+                  onPress: () => toggleExclusivePair(setFilerPrivateChecked, setFilerOrgChecked, !filerPrivateChecked),
+                },
+              ]}
+            />
+
+            <View style={styles.filterActions}>
+              <Pressable style={styles.filterClearBtn} onPress={clearAllFilters}>
+                <Text style={styles.filterClearBtnText}>נקה הכל</Text>
+              </Pressable>
+              <Pressable style={styles.filterApplyBtn} onPress={toggleFilterPanel}>
+                <Text style={styles.filterApplyBtnText}>החל סינון</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
       </View>
-      
-       {/* Search filter: */}
-
-      {filterArrowIsPressed && (
-        <View style={styles.filerContainer}>
-               
-
-          <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerMaleChecked, () => {
-             setFilerMaleChecked(d => !d);
-             setFilerFemaleChecked(false);
-             console.log("Male")
-          })}
-          <Text style={styles.optionText}>   זכר   </Text>
-
-          {renderCheckbox(filerFemaleChecked, () => {
-            setFilerFemaleChecked(d => !d);
-            setFilerMaleChecked(false);
-            console.log("Female")
-          })}
-          <Text style={styles.optionText}>   נקבה        </Text>
-        </View>
-      
-          
-        <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerIndoorChecked, () => {
-             setFilerIndoorChecked(d => !d);
-             setFilerGardenChecked(false);
-             console.log("Indoor")
-          })}
-          <Text style={styles.optionText}>  מתאים לגידול בדירה    </Text>
-
-          {renderCheckbox(filerGardenChecked, () => {
-            setFilerGardenChecked(d => !d);
-            setFilerIndoorChecked(false);
-            console.log("Garden")
-          })}
-          <Text style={styles.optionText}>   מתאים לבית עם חצר  </Text>
-          </View>
-          
-
-        <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerTrainedChecked, () => {
-             setFilerTrainedChecked(d => !d);
-             setFilerUnTrainedChecked(false);
-             console.log("Trained")
-          })}
-          <Text style={styles.optionText}>   מאולף   </Text>
-
-          {renderCheckbox(filerUnTrainedChecked, () => {
-            setFilerUnTrainedChecked(d => !d);
-            setFilerTrainedChecked(false);
-            console.log("not trained")
-          })}
-          <Text style={styles.optionText}>   לא מאולף        </Text>
-        </View>
-      
-          
-        <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerVaccinatedChecked, () => {
-             setFilerVaccinatedChecked(d => !d);
-             setFilerNotVaccinatedChecked(false);
-             console.log("vaccinated")
-          })}
-          <Text style={styles.optionText}>  מחוסן   </Text>
-
-          {renderCheckbox(filerNotVaccinatedChecked, () => {
-            setFilerNotVaccinatedChecked(d => !d);
-            setFilerVaccinatedChecked(false);
-            console.log("not vaccinated")
-          })}
-          <Text style={styles.optionText}>  לא מחוסן </Text>
-          </View>
-          
-
-          <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerPottyTrainedChecked, () => {
-             setFilerPottyTrainedChecked(d => !d);
-             setFilerNotPottyTrainedChecked(false);
-             console.log("PottyTrained")
-          })}
-          <Text style={styles.optionText}>  מחונך לצרכים בחוץ   </Text>
-
-          {renderCheckbox(filerNotPottyTrainedChecked, () => {
-            setFilerNotPottyTrainedChecked(d => !d);
-            setFilerPottyTrainedChecked(false);
-            console.log("not PottyTrained")
-          })}
-          <Text style={styles.optionText}>  לא מחונך לצרכים בחוץ   </Text>
-          </View>
-
-
-
-          <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerHypoallergenicChecked, () => {
-             setFilerHypoallergenicChecked(d => !d);
-             setFilerNotHypoallergenicChecked(false);
-             console.log("Hypoallergenic")
-          })}
-          <Text style={styles.optionText}> היפואלרגני     </Text>
-
-          {renderCheckbox(filerNotHypoallergenicChecked, () => {
-            setFilerNotHypoallergenicChecked(d => !d);
-            setFilerHypoallergenicChecked(false);
-            console.log("Not hypoallergenic")
-          })}
-          <Text style={styles.optionText}>  לא היפואלרגני     </Text>
-          </View>
-
-          
-          
-          <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerSterilizedChecked, () => {
-             setFilerSterilizedChecked(d => !d);
-             setFilerUnSterilizedChecked(false);
-             console.log("Sterilized")
-          })}
-          <Text style={styles.optionText}> אחרי סירוס או עיקור   </Text>
-
-          {renderCheckbox(filerUnSterilizedChecked, () => {
-            setFilerUnSterilizedChecked(d => !d);
-            setFilerSterilizedChecked(false);
-            console.log("not Sterilized")
-          })}
-          <Text style={styles.optionText}>  לא עבר סירוס או עיקור     </Text>
-          </View>
-
-          <View style={{ flexDirection:'row-reverse' }}>
-           {renderCheckbox(filerOrgChecked, () => {
-             setFilerOrgChecked(d => !d);
-             setFilerPrivateChecked(false);
-          })}
-          <Text style={styles.optionText}> כלבי עמותה </Text>
-
-          {renderCheckbox(filerPrivateChecked, () => {
-            setFilerPrivateChecked(d => !d);
-            setFilerOrgChecked(false);
-          })}
-          <Text style={styles.optionText}> כלבים פרטיים </Text>
-          </View>
-
-          <View style={styles.endFilterButton}>
-        <TouchableOpacity onPress={filterArrowPress} style={styles.endFilterButton}>
-          <Text style={styles.endFilterButtonText}>סינון</Text>
-        </TouchableOpacity>
-      </View>
-          </View>
-        
-      
-      )}
+      ) : null}
 
 {/* swipe card: */}
       {!deckFinished && dogsShown.length > 0 ? (
@@ -710,44 +787,159 @@ function createSwipePageStyles(textScale) {
     alignItems: 'center',
     marginTop: spacing.sm,
     marginLeft: spacing.lg,
+    flex: 1,
+    maxWidth: 280,
   },
   searchStyle: {
+    flex: 1,
     height: spacing.xxl,
-    width: 200,
     backgroundColor: colors.white,
     borderRadius: 20,
     paddingHorizontal: spacing.sm,
-    paddingBottom:6,
+    paddingBottom: 6,
     paddingTop: 6,
-    
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   searchIcon: {
     width: spacing.xl,
     height: spacing.xl,
     marginLeft: 6,
   },
-  filterIcon: {
-    marginLeft: 5,
-    zIndex: 7,
-
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderWidth: 2,
-    borderColor: colors.text,
-    justifyContent: 'center',
+  filterIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.white,
     alignItems: 'center',
-    marginRight: 8,
-    marginTop:spacing.lg 
+    justifyContent: 'center',
+    marginLeft: 6,
+    position: 'relative',
   },
-  checked: {
-    width: spacing.sm,
-    height: spacing.sm,
-    backgroundColor: "black",
+  filterIconBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: colors.darkPurple,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  optionText: {
-   paddingTop: fs.lg,
+  filterIconBadgeText: {
+    color: colors.white,
+    fontSize: sz(10),
+    fontWeight: '700',
+  },
+  filterCard: {
+    alignSelf: 'center',
+    width: width - 24,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+    backgroundColor: colors.pinkIsh,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.orgBadgeBorder,
+    overflow: 'hidden',
+    zIndex: 5,
+  },
+  filterCardHeader: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(53, 6, 62, 0.12)',
+  },
+  filterCloseBtn: {
+    padding: 4,
+  },
+  filterHeaderTitle: {
+    fontSize: sz(18),
+    fontWeight: '700',
+    color: colors.darkPurple,
+    writingDirection: 'rtl',
+  },
+  filterCardBody: {
+    maxHeight: 300,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  filterRow: {
+    marginTop: spacing.sm,
+  },
+  filterRowLabel: {
+    fontSize: sz(14),
+    fontWeight: '600',
+    color: colors.darkBlue,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: 6,
+  },
+  filterChipsRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: colors.darkBlue,
+    backgroundColor: colors.white,
+  },
+  filterChipActive: {
+    backgroundColor: colors.darkPurple,
+    borderColor: colors.darkPurple,
+  },
+  filterChipText: {
+    fontSize: sz(13),
+    color: colors.darkBlue,
+    writingDirection: 'rtl',
+  },
+  filterChipTextActive: {
+    color: colors.white,
+    fontWeight: '600',
+  },
+  filterActions: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(53, 6, 62, 0.12)',
+  },
+  filterClearBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.darkBlue,
+    alignItems: 'center',
+    backgroundColor: colors.white,
+  },
+  filterClearBtnText: {
+    fontSize: sz(15),
+    color: colors.darkBlue,
+    fontWeight: '600',
+  },
+  filterApplyBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    backgroundColor: colors.darkPurple,
+  },
+  filterApplyBtnText: {
+    fontSize: sz(15),
+    color: colors.white,
+    fontWeight: '700',
   },
   menu: {
     position: 'absolute',
@@ -806,21 +998,6 @@ function createSwipePageStyles(textScale) {
     color: colors.textColor,
     margin: 5,
   },
-  orgBadge: {
-    alignSelf: 'center',
-    backgroundColor: colors.orgBadgeBg,
-    borderWidth: 1.5,
-    borderColor: colors.orgBadgeBorder,
-    paddingHorizontal: sz(11),
-    paddingVertical: sz(4),
-    borderRadius: sz(10),
-    marginBottom: sz(4),
-  },
-  orgBadgeText: {
-    color: colors.orgBadgeText,
-    fontSize: sz(12),
-    fontWeight: '600',
-  },
   arrowButton: {
     position: 'absolute',
     bottom: 10,
@@ -844,31 +1021,6 @@ function createSwipePageStyles(textScale) {
   arrowIcon: {
     width: '100%',
     height: '100%',
-  },
-  filerContainer: {
-    backgroundColor:colors.pinkIsh,
-    width: 370,
-    height: 370,
-    padding: 10,
-    marginLeft:20,
-    zIndex: 2, 
-  },
-  filersText: {
-    fontSize: sz(22),
-    color:colors.darkBlue
-  },
-
-  endFilterButton: {
-    width: 70,
-    height: 35,
-    marginTop: 10,
-    alignSelf:'center',
-    backgroundColor:colors.purpleIsh
-  },
-  endFilterButtonText: {
-    fontSize: sz(18),
-    textAlign:'center',
-    color:colors.darkPurple
   },
   endScreen: {
     flex: 1,

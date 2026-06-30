@@ -43,5 +43,11 @@ export function formatDogBreed(dog) {
 }
 
 export function isOrganizationDog(dog) {
-  return dog?.isOrganization === true;
+  if (dog?.isOrganization === true) return true;
+  const contact = String(dog?.contactName || '').trim();
+  if (!contact) return false;
+  // Lazy import pattern avoided — duplicate minimal check via website/name
+  const site = String(dog?.organizationWebsite || '').toLowerCase();
+  if (site.includes('letlive.org.il')) return true;
+  return contact === 'תנו לחיות לחיות';
 }

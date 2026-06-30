@@ -4,10 +4,12 @@ import sharp from "sharp"
 
 const LOGO_PATH = path.join(__dirname, "../../assets/images/organizations/letlive-logo.png")
 const TARGETS = [
+    path.join(__dirname, "../uploads/letlive/letlive-lav.jpeg"),
     path.join(__dirname, "../uploads/letlive/letlive-buddy.jpeg"),
     path.join(__dirname, "../uploads/letlive/letlive-maya-v2.jpg"),
     path.join(__dirname, "../uploads/letlive/letlive-sheleg-v2.jpg"),
     path.join(__dirname, "../imports/letlive/dog1.jpeg"),
+    path.join(__dirname, "../imports/letlive/dog2.jpeg"),
     path.join(__dirname, "../imports/letlive/dog3.jpg"),
     path.join(__dirname, "../imports/letlive/dog4.jpg"),
 ]
@@ -48,7 +50,7 @@ async function watermarkPhoto(photoPath: string) {
     const image = sharp(photoPath)
     const meta = await image.metadata()
     const width = meta.width || 1200
-    const logoWidth = Math.round(width * 0.26)
+    const logoWidth = Math.round(width * 0.11)
     const logoPng = await prepareLogo(logoWidth)
     const logoMeta = await sharp(logoPng).metadata()
 
