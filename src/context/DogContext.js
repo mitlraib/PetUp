@@ -23,7 +23,7 @@ export const DogContextProvider = ({ children }) => {
         const fetchDogs = async () => {
           try {
             const response = await axios.get(`${getApiBaseUrl()}/api/dog/dogs`, { timeout: 20000 })
-            if (!cancelled) setDogs(response.data.data)
+            if (!cancelled) setDogs(Array.isArray(response.data?.data) ? response.data.data : [])
         } catch (error) {
           if (cancelled) return
           const base = getApiBaseUrl()

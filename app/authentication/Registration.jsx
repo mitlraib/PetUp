@@ -289,7 +289,7 @@ export const Registration = ({ }) => {
                 style={[styles.textInput,{textAlign: hebrew? "right" : "left"}]}
                 onChangeText={setFirstName}
                 autoComplete='given-name'
-                placeholder={hebrew?"שם פרטי:":"First name:"}
+                placeholder={hebrew ? 'שם פרטי: *' : 'First name: *'}
                 placeholderTextColor={colors.inputPlaceholder}
               />
             </View>
@@ -303,7 +303,7 @@ export const Registration = ({ }) => {
                 id='lastName'
                 style={[styles.textInput,{textAlign: hebrew? "right" : "left"}]}
                 onChangeText={setLastName}
-                placeholder={hebrew ? "שם משפחה:" : "Last name:"}
+                placeholder={hebrew ? 'שם משפחה: *' : 'Last name: *'}
                 placeholderTextColor={colors.inputPlaceholder}
                 autoComplete='family-name'
               />
@@ -328,14 +328,14 @@ export const Registration = ({ }) => {
                     },
                   ]}
                   onChangeText={setPassword}
-                  placeholder={hebrew ? '' : 'Password:'}
+                  placeholder={hebrew ? '' : 'Password: *'}
                   placeholderTextColor={colors.inputPlaceholder}
                   secureTextEntry={!showPassword}
                   value={password}
                 />
                 {hebrew && !password ? (
                   <Text pointerEvents="none" style={styles.passwordPlaceholder}>
-                    סיסמה:
+                    סיסמה: *
                   </Text>
                 ) : null}
                 <Pressable
@@ -360,7 +360,7 @@ export const Registration = ({ }) => {
                 id='mail'
                 style = {[ styles.textInput ,{ textAlign: hebrew?"right":"left"}]}
                 onChangeText={setMail}
-                placeholder={hebrew? "אימייל: ": "Email:" }
+                placeholder={hebrew ? 'אימייל: *' : 'Email: *'}
                 placeholderTextColor={colors.inputPlaceholder}
             
               />
@@ -380,7 +380,7 @@ export const Registration = ({ }) => {
                 onFocus={() => scrollInputIntoView(telRef, 140)}
                 keyboardType="numeric"
                 value={tel}
-                placeholder={hebrew ? "טלפון:" : "tel:"}
+                placeholder={hebrew ? 'טלפון: *' : 'Phone: *'}
                 placeholderTextColor={colors.inputPlaceholder}
               />
              

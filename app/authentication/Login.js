@@ -127,6 +127,7 @@ export const Login = () => {
           
 
           {/* Password: */}
+          <View style={styles.passwordBlock}>
           <View style={styles.passwordFieldWrap}>
             <TextInput
               style={[
@@ -174,6 +175,7 @@ export const Login = () => {
               {hebrew ? 'שכחתי סיסמה' : 'Forgot password?'}
             </Text>
           </Pressable>
+          </View>
 
           {/* Login button: */}
           <Pressable
@@ -237,11 +239,15 @@ function createLoginStyles(textScale) {
     height: 40,
     paddingHorizontal: 10,
   },
-  passwordFieldWrap: {
+  passwordBlock: {
     width: 320,
+    alignSelf: 'center',
+  },
+  passwordFieldWrap: {
+    width: '100%',
     position: 'relative',
     marginTop: spacing.lg,
-    marginBottom: spacing.md,
+    marginBottom: 0,
   },
   eyeButton: {
     position: 'absolute',
@@ -317,14 +323,15 @@ function createLoginStyles(textScale) {
     textDecorationLine: 'underline',
   },
   forgotBtn: {
-    alignSelf: 'flex-end',
-    width: 320,
+    alignSelf: 'stretch',
+    marginTop: 6,
     marginBottom: spacing.sm,
   },
   forgotText: {
     fontSize: fs.md,
     color: colors.darkPurple,
     textAlign: 'right',
+    writingDirection: 'rtl',
     textDecorationLine: 'underline',
   },
 });

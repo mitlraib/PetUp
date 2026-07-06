@@ -121,22 +121,23 @@ export const ApplicationFormPage = () => {
   const scrollRef = useRef(null);
   const scrollContentRef = useRef(null);
   const activeInputRef = useRef(null);
-  const contactNameRef = useRef(null);
-  const contactPhoneRef = useRef(null);
-  const organizationWebsiteRef = useRef(null);
+  const contactNameWrapperRef = useRef(null);
+  const contactPhoneWrapperRef = useRef(null);
+  const organizationWebsiteWrapperRef = useRef(null);
 
-  const scrollFieldIntoView = useCallback((inputRef, extraOffset = 24) => {
-    activeInputRef.current = inputRef;
+  const scrollFieldIntoView = useCallback((wrapperRef, extraOffset = 24) => {
+    activeInputRef.current = wrapperRef;
     const run = () => {
-      const input = inputRef.current;
+      const wrapper = wrapperRef?.current;
       const contentNode = scrollContentRef.current;
       const scrollNode = scrollRef.current;
-      if (!input || !contentNode || !scrollNode) return;
+      if (!wrapper || !contentNode || !scrollNode) return;
+      if (typeof wrapper.measureLayout !== 'function') return;
 
       const contentHandle = findNodeHandle(contentNode);
       if (!contentHandle) return;
 
-      input.measureLayout(
+      wrapper.measureLayout(
         contentHandle,
         (_x, y) => {
           scrollNode.scrollTo({ y: Math.max(0, y - extraOffset), animated: true });
@@ -168,8 +169,8 @@ export const ApplicationFormPage = () => {
     };
   }, [scrollFieldIntoView]);
 
-  const focusContactField = useCallback((inputRef, extraOffset = 24) => {
-    scrollFieldIntoView(inputRef, extraOffset);
+  const focusContactField = useCallback((wrapperRef, extraOffset = 24) => {
+    scrollFieldIntoView(wrapperRef, extraOffset);
   }, [scrollFieldIntoView]);
 
 
@@ -928,43 +929,46 @@ export const ApplicationFormPage = () => {
 
         {isOrganizationChecked ? (
           <>
-            <TextInput
-              ref={organizationWebsiteRef}
-              style={styles.textInput}
-              onChangeText={setOrganizationWebsite}
-              placeholder="כתובת אתר העמותה:"
-              value={organizationWebsite}
-              autoCapitalize="none"
-              keyboardType="url"
-              onFocus={() => focusContactField(organizationWebsiteRef, 40)}
-              onBlur={() => { activeInputRef.current = null; }}
-            />
+            <View ref={organizationWebsiteWrapperRef} collapsable={false}>
+              <TextInput
+                style={styles.textInput}
+                onChangeText={setOrganizationWebsite}
+                placeholder="כתובת אתר העמותה:"
+                value={organizationWebsite}
+                autoCapitalize="none"
+                keyboardType="url"
+                onFocus={() => focusContactField(organizationWebsiteWrapperRef, 40)}
+                onBlur={() => { activeInputRef.current = null; }}
+              />
+            </View>
             <Text style={styles.warningText}>{organizationWebsiteUnfil}</Text>
           </>
         ) : null}
 
-        <TextInput
-          ref={contactNameRef}
-          style={styles.textInput}
-          onChangeText={setContactName}
-          placeholder={isOrganizationChecked ? "שם העמותה:" : "שם איש קשר:"}
-          value={contactName}
-          onFocus={() => focusContactField(contactNameRef, 40)}
-          onBlur={() => { activeInputRef.current = null; }}
-        />
+        <View ref={contactNameWrapperRef} collapsable={false}>
+          <TextInput
+            style={styles.textInput}
+            onChangeText={setContactName}
+            placeholder={isOrganizationChecked ? "שם העמותה:" : "שם איש קשר:"}
+            value={contactName}
+            onFocus={() => focusContactField(contactNameWrapperRef, 40)}
+            onBlur={() => { activeInputRef.current = null; }}
+          />
+        </View>
         <Text style={styles.warningText} >{contactNameUnfil}</Text>
 
 
-        <TextInput
-          ref={contactPhoneRef}
-          style={styles.textInput}
-          onChangeText={setContactPhoneNumber}
-          placeholder="מספר טלפון של איש קשר:"
-          value={contactPhoneNumber}
-          keyboardType="phone-pad"
-          onFocus={() => focusContactField(contactPhoneRef, 40)}
-          onBlur={() => { activeInputRef.current = null; }}
-        />
+        <View ref={contactPhoneWrapperRef} collapsable={false}>
+          <TextInput
+            style={styles.textInput}
+            onChangeText={setContactPhoneNumber}
+            placeholder="מספר טלפון של איש קשר:"
+            value={contactPhoneNumber}
+            keyboardType="phone-pad"
+            onFocus={() => focusContactField(contactPhoneWrapperRef, 40)}
+            onBlur={() => { activeInputRef.current = null; }}
+          />
+        </View>
 
 
 

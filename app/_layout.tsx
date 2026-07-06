@@ -4,8 +4,9 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { ActivityIndicator, Image, Platform, StyleSheet, View } from 'react-native';
 import 'react-native-reanimated';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ensureApiBaseUrlResolved } from '@/constants/Network';
 import { AuthContextProvider } from '@/src/context/AuthContext';
@@ -14,7 +15,7 @@ import { DogContextProvider } from '@/src/context/DogContext';
 import { TypographyProvider } from '@/src/context/TypographyContext';
 import { OnboardingGateContext } from '@/src/context/OnboardingGateContext';
 import OnboardingScreen from './onboarding/OnboardingScreen';
-import { hasCompletedOnboarding, resetOnboarding } from '@/src/utils/onboarding';
+import { hasCompletedOnboarding, resetAllIntros } from '@/src/utils/onboarding';
 
 import axios from 'axios';
 import { getStoredString } from '@/src/utils/storage';
@@ -47,7 +48,7 @@ export default function RootLayout() {
   const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
 
   const replayOnboarding = useCallback(() => {
-    void resetOnboarding().then(() => setOnboardingDone(false));
+    void resetAllIntros().then(() => setOnboardingDone(false));
   }, []);
 
   const onboardingGateValue = useMemo(
@@ -77,33 +78,91 @@ export default function RootLayout() {
   }, [loaded, apiUrlReady, onboardingDone]);
 
   if (!loaded || !apiUrlReady || onboardingDone === null) {
-    return null;
+    return <AppLoadingScreen />;
   }
 
   return (
-    <AuthContextProvider>
-      <DogContextProvider>
-        <TypographyProvider>
-          <BackgroundMusicProvider>
-            <ThemeProvider value={PetUpTheme}>
-              <OnboardingGateContext.Provider value={onboardingGateValue}>
-              {onboardingDone ? (
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                }}
-              >
-                <Stack.Screen name="swipepage/SwipePage" options={{ headerShown: false }} />
-                <Stack.Screen name="+not-found" />
-              </Stack>
-              ) : (
-                <OnboardingScreen onComplete={() => setOnboardingDone(true)} />
-              )}
-              </OnboardingGateContext.Provider>
-            </ThemeProvider>
-          </BackgroundMusicProvider>
-        </TypographyProvider>
-      </DogContextProvider>
-    </AuthContextProvider>
+    <SafeAreaProvider>
+      <AuthContextProvider>
+        <DogContextProvider>
+          <TypographyProvider>
+            <BackgroundMusicProvider>
+              <ThemeProvider value={PetUpTheme}>
+                <OnboardingGateContext.Provider value={onboardingGateValue}>
+                  <RootSafeFrame>
+                    {onboardingDone ? (
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                        }}
+                      >
+                        <Stack.Screen name="swipepage/SwipePage" options={{ headerShown: false }} />
+                        <Stack.Screen name="+not-found" />
+                      </Stack>
+                    ) : (
+                      <OnboardingScreen onComplete={() => setOnboardingDone(true)} />
+                    )}
+                  </RootSafeFrame>
+                </OnboardingGateContext.Provider>
+              </ThemeProvider>
+            </BackgroundMusicProvider>
+          </TypographyProvider>
+        </DogContextProvider>
+      </AuthContextProvider>
+    </SafeAreaProvider>
   );
 }
+
+function AppLoadingScreen() {
+  return (
+    <View style={styles.bootScreen}>
+      <Image
+        source={require('../assets/images/splash.png')}
+        style={styles.bootLogo}
+        resizeMode="contain"
+        accessibilityLabel="PetUp"
+      />
+      <ActivityIndicator size="large" color={colors.darkPurple} style={styles.bootSpinner} />
+    </View>
+  );
+}
+
+function RootSafeFrame({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={styles.root}>
+      <View style={{ height: insets.top, backgroundColor: colors.purpleIsh }} />
+      <View style={styles.topDivider} />
+      <View style={styles.content}>{children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bootScreen: {
+    flex: 1,
+    backgroundColor: colors.purpleIsh,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  bootLogo: {
+    width: 220,
+    height: 220,
+  },
+  bootSpinner: {
+    marginTop: 28,
+  },
+  root: {
+    flex: 1,
+    backgroundColor: colors.purpleIsh,
+  },
+  topDivider: {
+    height: 1,
+    backgroundColor: 'rgba(53, 6, 62, 0.18)',
+  },
+  content: {
+    flex: 1,
+  },
+});

@@ -77,10 +77,11 @@ async function watermarkPhoto(photoPath: string) {
 }
 
 async function main() {
-    for (const target of TARGETS) {
-        await watermarkPhoto(target)
-    }
-    console.log("Done.")
+    console.error(
+        "watermark:letlive is disabled — it bakes logos into photos and causes double logos with the app.\n" +
+            "Use: npm run restore:letlive-photos"
+    )
+    process.exit(1)
 }
 
 main().catch((err) => {

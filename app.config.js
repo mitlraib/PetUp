@@ -5,7 +5,7 @@ module.exports = {
   expo: {
     name: 'PetUp',
     slug: 'petup',
-    version: '1.0.4',
+    version: '1.0.5',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     scheme: 'myapp',
@@ -34,6 +34,15 @@ module.exports = {
     },
     plugins: [
       'expo-router',
+      [
+        'expo-splash-screen',
+        {
+          backgroundColor: '#da8ee7',
+          image: './assets/images/splash.png',
+          imageWidth: 220,
+          resizeMode: 'contain',
+        },
+      ],
       [
         'expo-build-properties',
         {

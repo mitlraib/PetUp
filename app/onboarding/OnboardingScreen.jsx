@@ -71,7 +71,9 @@ export default function OnboardingScreen({ onComplete }) {
 
   const renderSlide = ({ item }) => (
     <View style={[styles.slide, styles.slideContent]}>
-      <Image source={require('../../assets/images/icon.png')} style={styles.logo} />
+      <View style={styles.logoWrap}>
+        <Image source={require('../../assets/images/splash.png')} style={styles.logo} resizeMode="contain" />
+      </View>
       <Text style={styles.emoji}>{item.emoji}</Text>
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.body}>{item.body}</Text>
@@ -154,11 +156,17 @@ const styles = StyleSheet.create({
   slideContent: {
     transform: [{ scaleX: -1 }],
   },
+  logoWrap: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    overflow: 'hidden',
+    marginBottom: spacing.lg,
+    alignSelf: 'center',
+  },
   logo: {
     width: 96,
     height: 96,
-    borderRadius: 22,
-    marginBottom: spacing.lg,
   },
   emoji: {
     fontSize: 56,

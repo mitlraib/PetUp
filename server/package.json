@@ -13,6 +13,7 @@
     "restore:letlive-photos": "tsx scripts/restoreLetlivePhotos.ts",
     "watermark:letlive": "tsx scripts/watermarkLetlivePhotos.ts",
     "recolor:letlive-logo": "tsx scripts/recolorLetliveLogo.ts",
+    "generate:app-icons": "tsx scripts/generateAppIcons.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

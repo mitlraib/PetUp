@@ -8,7 +8,11 @@ import React, {
   useState,
 } from 'react';
 import { AppState, type AppStateStatus, Platform } from 'react-native';
-import { Audio, type AVPlaybackStatus } from 'expo-av';
+import {
+  createAudioPlayer,
+  setAudioModeAsync,
+  type AudioPlayer,
+} from 'expo-audio';
 
 import { getStoredString, storeString } from '@/src/utils/storage';
 
@@ -41,7 +45,7 @@ export function BackgroundMusicProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const playerRef = useRef<AudioPlayer | null>(null);
   const mutedRef = useRef(false);
   const [muted, setMuted] = useState(false);
   const [storageLoaded, setStorageLoaded] = useState(false);
@@ -68,38 +72,26 @@ export function BackgroundMusicProvider({
 
     const run = async () => {
       try {
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false,
-          shouldDuckAndroid: true,
-          playThroughEarpieceAndroid: false,
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          interruptionMode: 'duckOthers',
         });
 
-        const { sound } = await Audio.Sound.createAsync(
-          { uri: BGM_URI },
-          {
-            isLooping: true,
-            volume: BGM_VOLUME,
-            shouldPlay: false,
-          },
-          (status: AVPlaybackStatus) => {
-            if (!status.isLoaded && 'error' in status && status.error) {
-              console.warn('[BackgroundMusic] playback status', status.error);
-            }
-          },
-          true,
-        );
+        const player = createAudioPlayer({ uri: BGM_URI });
+        player.loop = true;
+        player.volume = BGM_VOLUME;
 
         if (cancelled) {
-          await sound.unloadAsync();
+          player.remove();
           return;
         }
 
-        soundRef.current = sound;
+        playerRef.current = player;
         setSoundReady(true);
 
         if (!mutedRef.current) {
-          await sound.playAsync();
+          player.play();
         }
       } catch (e) {
         console.warn('[BackgroundMusic] init failed', e);
@@ -110,42 +102,48 @@ export function BackgroundMusicProvider({
 
     return () => {
       cancelled = true;
-      const s = soundRef.current;
-      soundRef.current = null;
+      const player = playerRef.current;
+      playerRef.current = null;
       setSoundReady(false);
-      if (s) {
-        void s.unloadAsync();
+      if (player) {
+        player.remove();
       }
     };
   }, [storageLoaded]);
 
   useEffect(() => {
-    if (!soundReady || !soundRef.current || Platform.OS === 'web') return;
-    const s = soundRef.current;
-    void (async () => {
-      try {
-        if (muted) {
-          await s.pauseAsync();
-        } else {
-          await s.playAsync();
-        }
-      } catch (e) {
-        console.warn('[BackgroundMusic] play/pause', e);
+    if (!soundReady || !playerRef.current || Platform.OS === 'web') return;
+    const player = playerRef.current;
+    try {
+      if (muted) {
+        player.pause();
+      } else {
+        player.play();
       }
-    })();
+    } catch (e) {
+      console.warn('[BackgroundMusic] play/pause', e);
+    }
   }, [muted, soundReady]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const onAppState = (state: AppStateStatus) => {
-      const s = soundRef.current;
-      if (!s) return;
+      const player = playerRef.current;
+      if (!player) return;
       if (state !== 'active') {
-        void s.pauseAsync().catch(() => {});
+        try {
+          player.pause();
+        } catch {
+          // ignore
+        }
         return;
       }
       if (!mutedRef.current) {
-        void s.playAsync().catch(() => {});
+        try {
+          player.play();
+        } catch {
+          // ignore
+        }
       }
     };
 

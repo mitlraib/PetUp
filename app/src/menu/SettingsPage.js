@@ -82,8 +82,8 @@ export default function SettingsPage() {
 
   const confirmReplayOnboarding = useCallback(() => {
     Alert.alert(
-      'מסכי פתיחה',
-      'להציג שוב את מסכי ההיכרות?',
+      'מסכי פתיחה והסברים',
+      'להציג שוב את מסכי ההיכרות, ההסברים בעמוד הסווייפ וההסברים בדף פרטי הכלב?',
       [
         { text: 'ביטול', style: 'cancel' },
         { text: 'הצג', onPress: replayOnboarding },
@@ -206,7 +206,7 @@ export default function SettingsPage() {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>אפליקציה</Text>
         <Pressable onPress={confirmReplayOnboarding} style={styles.linkButton}>
-          <Text style={styles.linkButtonText}>צפייה שוב במסכי הפתיחה</Text>
+          <Text style={styles.linkButtonText}>צפייה שוב במסכי הפתיחה וההסברים</Text>
         </Pressable>
       </View>
 
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: 'bold',
-    textAlign: 'right',
+    textAlign: 'center',
     writingDirection: 'rtl',
     marginBottom: 20,
     color: '#111',
@@ -297,14 +297,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 18,
+    alignItems: 'center',
   },
   cardTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    textAlign: 'right',
+    textAlign: 'center',
     writingDirection: 'rtl',
     marginBottom: 12,
     color: '#111',
+    width: '100%',
   },
   row: {
     flexDirection: 'row-reverse',
@@ -321,10 +323,11 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 12,
-    textAlign: 'right',
+    textAlign: 'center',
     writingDirection: 'rtl',
     color: '#444',
     marginTop: 10,
+    width: '100%',
   },
   fontRow: {
     flexDirection: 'row-reverse',

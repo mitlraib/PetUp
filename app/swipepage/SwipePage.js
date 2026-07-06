@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  View, Image, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Platform,
+  View, Image, Text, TextInput, TouchableOpacity, StyleSheet, Platform,
   Dimensions, Pressable, Alert, ScrollView} from 'react-native';
 import { useRouter } from  'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -19,6 +19,9 @@ import { titles } from '@/src/menu/headers';
 import colors from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
+import { getStoredString, storeString } from '@/src/utils/storage';
+import { SWIPE_TUTORIAL_KEY } from '@/src/utils/onboarding';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import arrowImage from '../../assets/images/upArrow.png'; 
 import menuLineIconImage from '../../assets/images/menuLineIcon.jpg'; 
 import searchIconImage from '../../assets/images/searchIcon.png'; 
@@ -33,6 +36,122 @@ import {
 
 //Functions:
 const { width, height } = Dimensions.get('window');
+const CARD_WIDTH = width - 32;
+const CARD_HORIZONTAL_MARGIN = 16;
+const CARD_HEIGHT = Math.min(540, Math.round(height * 0.58));
+const HEADER_TOP_NUDGE = 4;
+const SWIPER_HEADER_OFFSET = spacing.sm + spacing.cubeSize + spacing.sm + 4 + HEADER_TOP_NUDGE;
+const TUTORIAL_BUBBLE_WIDTH = Math.min(width - 32, 320);
+const TUTORIAL_BUBBLE_EST_HEIGHT = 148;
+const TUTORIAL_ARROW_SIZE = 10;
+
+const TUTORIAL_STEPS = [
+  {
+    id: 'menu',
+    anchor: 'menu',
+    placement: 'below',
+    title: 'כאן התפריט',
+    text: 'מכאן מגיעים ללייקים, הגדרות, פרופיל ועוד מסכים באפליקציה.',
+  },
+  {
+    id: 'filter',
+    anchor: 'search',
+    placement: 'below',
+    title: 'כאן הסינון',
+    text: 'כאן מחפשים לפי שם ופותחים סינון לפי מין, אילוף, מקום מגורים ועוד.',
+  },
+  {
+    id: 'card',
+    anchor: 'card',
+    placement: 'above',
+    title: 'זה כרטיס הכלב',
+    text: 'לחיצה על הכרטיס פותחת את כל הפרטים. שם אפשר לסמן ❤️ לייק או X.',
+  },
+  {
+    id: 'swipe',
+    anchor: 'card',
+    placement: 'below',
+    title: 'מעבר בין כלבים',
+    text: 'כדי לראות כלב נוסף, החליקי את הכרטיס לצד.',
+  },
+];
+
+function getTutorialAnchorRect(rawRect, stepId) {
+  if (stepId !== 'card' && stepId !== 'swipe') return rawRect;
+
+  const cardHeight = Math.min(rawRect.height * 0.55, height * 0.52);
+  return {
+    ...rawRect,
+    height: cardHeight,
+  };
+}
+
+function computeTutorialBubbleLayout(anchor, placement) {
+  if (!anchor?.width || !anchor?.height) return null;
+
+  const gap = 8;
+  const arrow = TUTORIAL_ARROW_SIZE;
+  const centerX = anchor.x + anchor.width / 2;
+  let top;
+  let arrowDirection;
+
+  if (placement === 'below') {
+    top = anchor.y + anchor.height + gap + arrow;
+    arrowDirection = 'up';
+  } else {
+    top = anchor.y - gap - arrow - TUTORIAL_BUBBLE_EST_HEIGHT;
+    arrowDirection = 'down';
+  }
+
+  let left = centerX - TUTORIAL_BUBBLE_WIDTH / 2;
+  left = Math.max(12, Math.min(left, width - TUTORIAL_BUBBLE_WIDTH - 12));
+
+  const arrowLeft = Math.max(
+    16,
+    Math.min(centerX - left - arrow, TUTORIAL_BUBBLE_WIDTH - 32),
+  );
+
+  return {
+    top: Math.max(12, top),
+    left,
+    width: TUTORIAL_BUBBLE_WIDTH,
+    arrowDirection,
+    arrowLeft,
+    arrowTop: arrowDirection === 'up' ? -arrow : TUTORIAL_BUBBLE_EST_HEIGHT,
+  };
+}
+
+function TutorialArrow({ direction, style }) {
+  const arrow = TUTORIAL_ARROW_SIZE;
+  const base = {
+    width: 0,
+    height: 0,
+    position: 'absolute',
+    borderStyle: 'solid',
+    backgroundColor: 'transparent',
+  };
+
+  const variant =
+    direction === 'up'
+      ? {
+          borderLeftWidth: arrow,
+          borderRightWidth: arrow,
+          borderBottomWidth: arrow,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderBottomColor: colors.darkPurple,
+        }
+      : {
+          borderLeftWidth: arrow,
+          borderRightWidth: arrow,
+          borderTopWidth: arrow,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderTopColor: colors.darkPurple,
+        };
+
+  return <View style={[base, variant, style]} />;
+}
 
 function FilterChipRow({ label, options, styles }) {
   return (
@@ -55,6 +174,56 @@ function FilterChipRow({ label, options, styles }) {
   );
 }
 
+function FilterScrollArea({ styles, children }) {
+  const [metrics, setMetrics] = useState({ contentH: 0, layoutH: 0, scrollY: 0 });
+
+  const canScroll = metrics.contentH > metrics.layoutH + 4;
+  const scrollRange = Math.max(1, metrics.contentH - metrics.layoutH);
+  const thumbRatio = metrics.layoutH / Math.max(metrics.contentH, metrics.layoutH);
+  const thumbHeight = Math.max(24, metrics.layoutH * thumbRatio);
+  const maxThumbTop = Math.max(0, metrics.layoutH - thumbHeight);
+  const thumbTop = canScroll ? (metrics.scrollY / scrollRange) * maxThumbTop : 0;
+  const showMoreBelow = canScroll && metrics.scrollY < scrollRange - 6;
+
+  return (
+    <View style={styles.filterScrollWrap}>
+      <ScrollView
+        style={styles.filterCardBody}
+        contentContainerStyle={styles.filterCardBodyContent}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        onLayout={(event) => {
+          const layoutH = event.nativeEvent.layout.height;
+          setMetrics((prev) => ({ ...prev, layoutH }));
+        }}
+        onContentSizeChange={(_, contentH) => {
+          setMetrics((prev) => ({ ...prev, contentH }));
+        }}
+        onScroll={(event) => {
+          const scrollY = event.nativeEvent.contentOffset.y;
+          setMetrics((prev) => ({ ...prev, scrollY }));
+        }}
+        scrollEventThrottle={16}
+      >
+        {children}
+      </ScrollView>
+
+      {canScroll ? (
+        <View style={styles.filterScrollTrack} pointerEvents="none">
+          <View style={[styles.filterScrollThumb, { height: thumbHeight, top: thumbTop }]} />
+        </View>
+      ) : null}
+
+      {showMoreBelow ? (
+        <View style={styles.filterScrollMoreHint} pointerEvents="none">
+          <Icon name="chevron-down" size={18} color={colors.darkPurple} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function toggleExclusivePair(setA, setB, nextA) {
   setA(nextA);
   if (nextA) setB(false);
@@ -73,6 +242,7 @@ function isDogRated(dog, user) {
 
 const SwipePage = () => {
   const { textScale } = useTypography();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createSwipePageStyles(textScale), [textScale]);
 
 //States:
@@ -125,6 +295,193 @@ const SwipePage = () => {
   const [swiperKey, setSwiperKey] = useState(0);
   const [cardIndex, setCardIndex] = useState(0);
   const resumeFromDetailsRef = useRef(null);
+  const menuTutorialRef = useRef(null);
+  const searchTutorialRef = useRef(null);
+  const cardTutorialRef = useRef(null);
+  const [tutorialVisible, setTutorialVisible] = useState(false);
+  const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
+  const [tutorialAnchorRect, setTutorialAnchorRect] = useState(null);
+  const [tutorialBubbleLayout, setTutorialBubbleLayout] = useState(null);
+  const [swiperAreaHeight, setSwiperAreaHeight] = useState(0);
+
+  const onSwiperAreaLayout = useCallback((event) => {
+    setSwiperAreaHeight(event.nativeEvent.layout.height);
+  }, []);
+
+  const swiperCardLayout = useMemo(() => {
+    const fallbackArea = Math.max(0, height - insets.top - 1 - SWIPER_HEADER_OFFSET);
+    const areaHeight = swiperAreaHeight > 0 ? swiperAreaHeight : fallbackArea;
+    const top = Math.max(8, Math.round((areaHeight - CARD_HEIGHT) / 2));
+    const marginBottom = Math.max(0, height - top * 2 - CARD_HEIGHT);
+    return { top, height: CARD_HEIGHT, marginBottom };
+  }, [swiperAreaHeight, insets.top, filterArrowIsPressed]);
+
+  const dogsShown = useMemo(() => {
+    let dogsFiltered = dogs ?? [];
+    if (filerMaleChecked) {
+      dogsFiltered = dogsFiltered.filter(d => d.male)
+    }
+    if ( filerFemaleChecked ) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.male)
+    }
+    if (filerGardenChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.indoor)
+    }
+    if (filerIndoorChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.indoor)
+    }
+
+    if (filerUnTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.trained)
+    }
+    if (filerTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.trained)
+    }
+
+    if (filerNotVaccinatedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.vaccinated)
+    }
+    if (filerVaccinatedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.vaccinated)
+    }
+
+    if (filerNotPottyTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.pottyTrained)
+    }
+    if (filerPottyTrainedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.pottyTrained)
+    }
+
+    if (filerNotHypoallergenicChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.hypoallergenic)
+    }
+    if (filerHypoallergenicChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.hypoallergenic)
+    }
+
+    if (filerSterilizedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => d.sterilized)
+    }
+    if (filerUnSterilizedChecked) {
+      dogsFiltered =  dogsFiltered.filter(d => !d.sterilized)
+    }
+    if (filerOrgChecked) {
+      dogsFiltered = dogsFiltered.filter(d => d.isOrganization)
+    }
+    if (filerPrivateChecked) {
+      dogsFiltered = dogsFiltered.filter(d => !d.isOrganization)
+    }
+    if (searchQuery) {
+      dogsFiltered = dogsFiltered.filter(d => (d.name ?? '').toLowerCase().includes(searchQuery))
+    }
+    dogsFiltered = dogsFiltered.filter((dog) => !isDogRated(dog, user))
+
+    return dogsFiltered
+  }, [dogs, user, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
+    filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
+  filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked,
+  filerOrgChecked, filerPrivateChecked]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      getStoredString(SWIPE_TUTORIAL_KEY).then((value) => {
+        if (!cancelled && value !== '1') {
+          setTutorialVisible(true);
+          setTutorialStepIndex(0);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
+
+  const closeTutorial = useCallback(() => {
+    setTutorialVisible(false);
+    setTutorialAnchorRect(null);
+    setTutorialBubbleLayout(null);
+    void storeString(SWIPE_TUTORIAL_KEY, '1');
+  }, []);
+
+  const nextTutorialStep = useCallback(() => {
+    if (tutorialStepIndex >= TUTORIAL_STEPS.length - 1) {
+      closeTutorial();
+      return;
+    }
+    setTutorialStepIndex((prev) => prev + 1);
+  }, [closeTutorial, tutorialStepIndex]);
+
+  const tutorialAnchorRefs = useMemo(
+    () => ({
+      menu: menuTutorialRef,
+      search: searchTutorialRef,
+      card: cardTutorialRef,
+    }),
+    [],
+  );
+
+  const refineTutorialBubbleAbove = useCallback((bubbleHeight) => {
+    const step = TUTORIAL_STEPS[tutorialStepIndex];
+    if (!tutorialAnchorRect || step?.placement !== 'above' || !bubbleHeight) return;
+
+    const gap = 8;
+    const arrow = TUTORIAL_ARROW_SIZE;
+    const centerX = tutorialAnchorRect.x + tutorialAnchorRect.width / 2;
+    const top = tutorialAnchorRect.y - gap - arrow - bubbleHeight;
+    let left = centerX - TUTORIAL_BUBBLE_WIDTH / 2;
+    left = Math.max(12, Math.min(left, width - TUTORIAL_BUBBLE_WIDTH - 12));
+    const arrowLeft = Math.max(
+      16,
+      Math.min(centerX - left - arrow, TUTORIAL_BUBBLE_WIDTH - 32),
+    );
+
+    setTutorialBubbleLayout({
+      top: Math.max(12, top),
+      left,
+      width: TUTORIAL_BUBBLE_WIDTH,
+      arrowDirection: 'down',
+      arrowLeft,
+      arrowTop: bubbleHeight,
+    });
+  }, [tutorialAnchorRect, tutorialStepIndex]);
+
+  const measureTutorialAnchor = useCallback(() => {
+    const step = TUTORIAL_STEPS[tutorialStepIndex];
+    const anchorRef = tutorialAnchorRefs[step?.anchor];
+    if (!anchorRef?.current) return;
+
+    anchorRef.current.measureInWindow((x, y, w, h) => {
+      if (!w || !h) return;
+      const anchor = getTutorialAnchorRect({ x, y, width: w, height: h }, step.id);
+      setTutorialAnchorRect(anchor);
+      setTutorialBubbleLayout(computeTutorialBubbleLayout(anchor, step.placement));
+    });
+  }, [tutorialAnchorRefs, tutorialStepIndex]);
+
+  useEffect(() => {
+    if (!tutorialVisible) return undefined;
+
+    setTutorialAnchorRect(null);
+    setTutorialBubbleLayout(null);
+
+    const run = () => measureTutorialAnchor();
+    run();
+    const t1 = setTimeout(run, 120);
+    const t2 = setTimeout(run, 320);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [
+    tutorialVisible,
+    tutorialStepIndex,
+    filterArrowIsPressed,
+    dogsShown.length,
+    deckFinished,
+    measureTutorialAnchor,
+  ]);
 
  
 
@@ -238,7 +595,7 @@ router.navigate('src/menu/myProfile/MyProfile');
       whenMenuClicked();
       router.navigate('src/menu/MyDogProfilePage');
     }
-    else if (title === "אזור ידע") {
+    else if (title === "פינת טיפים") {
       whenMenuClicked();
       router.navigate('src/menu/KnowledgeHubPage');
     }
@@ -276,9 +633,9 @@ router.navigate('src/menu/myProfile/MyProfile');
     if (!dog) {
       return <Text>Dog data is not available.</Text>;
     }
-    console.log(dog)
 
     return (
+      <View style={styles.cardShell}>
       <View style={styles.card}>
         
         {dog.image && isNaN(parseInt(dog.image)) && !failedImageIds[dog._id] ? (
@@ -287,7 +644,6 @@ router.navigate('src/menu/myProfile/MyProfile');
               imageUri={resolveApiAssetUrl(dog.image)}
               containerStyle={styles.image}
               resizeMode="contain"
-              logoSize={44}
               onError={() => {
                 const fixed = resolveApiAssetUrl(dog.image)
                 console.log('[Dog image failed]', fixed)
@@ -306,7 +662,7 @@ router.navigate('src/menu/myProfile/MyProfile');
             styles.imageName,
             {
               fontSize:
-                Math.round((dog.name.length > 10 ? 23 : 30) * textScale * 10) / 10,
+                Math.round(((dog.name?.length ?? 0) > 10 ? 23 : 30) * textScale * 10) / 10,
             },
           ]}
         >🐾 {dog.name} 🐾</Text>
@@ -316,11 +672,9 @@ router.navigate('src/menu/myProfile/MyProfile');
           const sexText = formatDogSex(dog);
           const breedText = formatDogBreed(dog);
           return (
-            <>
+            <View style={styles.cardBody}>
               {ageText ? (
-                <View style={styles.tagsContainer}>
-                  <Text style={styles.tagsContainerText}>גיל: {ageText}</Text>
-                </View>
+                <Text style={styles.tagsContainerText}>גיל: {ageText}</Text>
               ) : null}
 
               {sexText ? (
@@ -331,83 +685,17 @@ router.navigate('src/menu/myProfile/MyProfile');
               {breedText ? (
                 <Text style={styles.tagsContainerText}>גזע: {breedText}</Text>
               ) : null}
-            </>
+            </View>
           );
         })()}
       
+      </View>
       </View>
     );
   };
 
 
   
-
-  const dogsShown = useMemo(() => {
-    let dogsFiltered = dogs
-    if (filerMaleChecked) {
-      dogsFiltered = dogsFiltered.filter(d => d.male)
-    }
-    if ( filerFemaleChecked ) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.male)
-    }
-    if (filerGardenChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.indoor)
-    }
-    if (filerIndoorChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.indoor)
-    }
-
-    if (filerUnTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.trained)
-    }
-    if (filerTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.trained)
-    }
-
-    if (filerNotVaccinatedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.vaccinated)
-    }
-    if (filerVaccinatedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.vaccinated)
-    }
-
-    if (filerNotPottyTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.pottyTrained)
-    }
-    if (filerPottyTrainedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.pottyTrained)
-    }
-
-    if (filerNotHypoallergenicChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.hypoallergenic)
-    }
-    if (filerHypoallergenicChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.hypoallergenic)
-    }
-
-    if (filerSterilizedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => d.sterilized)
-    }
-    if (filerUnSterilizedChecked) {
-      dogsFiltered =  dogsFiltered.filter(d => !d.sterilized)
-    }
-    if (filerOrgChecked) {
-      dogsFiltered = dogsFiltered.filter(d => d.isOrganization)
-    }
-    if (filerPrivateChecked) {
-      dogsFiltered = dogsFiltered.filter(d => !d.isOrganization)
-    }
-    if (searchQuery) {
-      dogsFiltered = dogsFiltered.filter(d => d.name.toLowerCase().includes(searchQuery))
-    }
-    dogsFiltered = dogsFiltered.filter((dog) => !isDogRated(dog, user))
-    console.log('Filtered dogs:', dogsFiltered);
-
-    return dogsFiltered
-  }, [dogs, user, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
-    filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
-  filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked,
-  filerOrgChecked, filerPrivateChecked])
 
   const handleCardTap = useCallback((tappedIndex) => {
     const dog = dogsShown[tappedIndex];
@@ -483,6 +771,14 @@ router.navigate('src/menu/myProfile/MyProfile');
     setDeckFinished(true);
   }, []);
 
+  const openLikedDogs = useCallback(() => {
+    router.navigate('src/menu/MyLikedDogs');
+  }, [router]);
+
+  const openDislikedDogs = useCallback(() => {
+    router.navigate('src/menu/DislikedDogsHistory');
+  }, [router]);
+
 
   //Display:
   return (
@@ -491,6 +787,8 @@ router.navigate('src/menu/myProfile/MyProfile');
 
         {/* Menu: */}
         <Pressable
+          ref={menuTutorialRef}
+          collapsable={false}
           onPress={whenMenuClicked}
           style={styles.menuIconContainer}>
          
@@ -502,7 +800,7 @@ router.navigate('src/menu/myProfile/MyProfile');
         </Pressable>
 
         {/* Search: */}
-        <View style={styles.searchContainer}>
+        <View ref={searchTutorialRef} collapsable={false} style={styles.searchContainer}>
           <Pressable
             style={styles.filterIconBtn}
             onPress={toggleFilterPanel}
@@ -538,12 +836,7 @@ router.navigate('src/menu/myProfile/MyProfile');
           </Pressable>
         </View>
 
-          <ScrollView
-            style={styles.filterCardBody}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
+          <FilterScrollArea styles={styles}>
             <FilterChipRow
               styles={styles}
               label="מין"
@@ -697,44 +990,57 @@ router.navigate('src/menu/myProfile/MyProfile');
                 <Text style={styles.filterApplyBtnText}>החל סינון</Text>
               </Pressable>
             </View>
-          </ScrollView>
+          </FilterScrollArea>
       </View>
       ) : null}
 
 {/* swipe card: */}
       {!deckFinished && dogsShown.length > 0 ? (
-      <Swiper
-        key={swiperKey}
-        cards={dogsShown}
-        cardIndex={cardIndex}
-        renderCard={(dog) => renderCard(dog)}
-        onTapCard={handleCardTap}
-        onTapCardDeadZone={12}
-        onSwiped={handleSwiped}
-        onSwipedAll={onDeckFinished}
-        backgroundColor={colors.purpleIsh}
-      />
-      ) : null}
-
-      {(deckFinished || dogsShown.length === 0) && (
+      <View
+        ref={cardTutorialRef}
+        collapsable={false}
+        style={styles.swiperArea}
+        onLayout={onSwiperAreaLayout}
+        pointerEvents="box-none"
+      >
+        <Swiper
+          key={swiperKey}
+          cards={dogsShown}
+          cardIndex={cardIndex}
+          renderCard={(dog) => renderCard(dog)}
+          onTapCard={handleCardTap}
+          onTapCardDeadZone={12}
+          onSwiped={handleSwiped}
+          onSwipedAll={onDeckFinished}
+          backgroundColor={colors.purpleIsh}
+          marginTop={0}
+          marginBottom={swiperCardLayout.marginBottom}
+          cardVerticalMargin={swiperCardLayout.top}
+          cardHorizontalMargin={CARD_HORIZONTAL_MARGIN}
+          cardStyle={{ height: swiperCardLayout.height }}
+          containerStyle={styles.swiperInnerContainer}
+        />
+      </View>
+      ) : (deckFinished || dogsShown.length === 0) ? (
         <View style={styles.endScreen}>
           <Text style={styles.endTitle}>
-            {dogsShown.length === 0
-              ? 'אין כרגע כלבים שלא דורגו 🐕'
-              : 'סיימת לדפדף בכל הכלבים 🙈'}
-          </Text>
-          <Text style={styles.endSubtitle}>
-            {dogsShown.length === 0
-              ? 'כשיתווספו מודעות חדשות — הן יופיעו כאן.'
-              : 'אפשר לדפדף שוב רק על כלבים שלא סומנו בלייק או דיסלייק.'}
+            {dogsShown.length === 0 ? 'מצטערים, אין כאן כלבים שעומדים בקריטריונים 🐕' : 'כבר ראית את כל הכלבים! 🐾'}
           </Text>
           {dogsShown.length > 0 ? (
-            <Pressable onPress={restartUnratedDeck} style={styles.restartButton}>
-              <Text style={styles.restartButtonText}>דפדוף מחדש על כלבים שלא דורגו</Text>
-            </Pressable>
+            <View style={styles.endActions}>
+              <Pressable onPress={restartUnratedDeck} style={styles.restartButton}>
+                <Text style={styles.restartButtonText}>אני רוצה שוב !</Text>
+              </Pressable>
+              <Pressable onPress={openLikedDogs} style={styles.secondaryEndButton}>
+                <Text style={styles.secondaryEndButtonText}>לרשימת הכלבים שאהבתי</Text>
+              </Pressable>
+              <Pressable onPress={openDislikedDogs} style={styles.secondaryEndButton}>
+                <Text style={styles.secondaryEndButtonText}>לרשימת הכלבים שסימנתי ב-X</Text>
+              </Pressable>
+            </View>
           ) : null}
         </View>
-      )}
+      ) : null}
 
 
 
@@ -751,11 +1057,76 @@ router.navigate('src/menu/myProfile/MyProfile');
           ))}
         </View>
       )}
+
+      {tutorialVisible ? (
+        <View style={styles.tutorialOverlay} pointerEvents="box-none">
+          <Pressable style={styles.tutorialBackdrop} onPress={closeTutorial} />
+
+          {tutorialAnchorRect ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.tutorialHighlight,
+                {
+                  left: tutorialAnchorRect.x - 5,
+                  top: tutorialAnchorRect.y - 5,
+                  width: tutorialAnchorRect.width + 10,
+                  height: tutorialAnchorRect.height + 10,
+                },
+              ]}
+            />
+          ) : null}
+
+          {tutorialBubbleLayout ? (
+            <View
+              style={[
+                styles.tutorialBubble,
+                {
+                  top: tutorialBubbleLayout.top,
+                  left: tutorialBubbleLayout.left,
+                  width: tutorialBubbleLayout.width,
+                },
+              ]}
+              onLayout={(event) => {
+                const bubbleHeight = event.nativeEvent.layout.height;
+                const step = TUTORIAL_STEPS[tutorialStepIndex];
+                if (step?.placement === 'above') {
+                  refineTutorialBubbleAbove(bubbleHeight);
+                }
+              }}
+            >
+              <TutorialArrow
+                direction={tutorialBubbleLayout.arrowDirection}
+                style={{
+                  left: tutorialBubbleLayout.arrowLeft,
+                  top: tutorialBubbleLayout.arrowTop,
+                }}
+              />
+              <Text style={styles.tutorialTitle}>
+                {TUTORIAL_STEPS[tutorialStepIndex]?.title}
+              </Text>
+              <Text style={styles.tutorialText}>
+                {TUTORIAL_STEPS[tutorialStepIndex]?.text}
+              </Text>
+              <View style={styles.tutorialActions}>
+                <Pressable onPress={closeTutorial} style={styles.tutorialSecondaryBtn}>
+                  <Text style={styles.tutorialSecondaryBtnText}>סגור</Text>
+                </Pressable>
+                <Pressable onPress={nextTutorialStep} style={styles.tutorialPrimaryBtn}>
+                  <Text style={styles.tutorialPrimaryBtnText}>
+                    {tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? 'סיימתי' : 'הבא'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 };
 
-function createSwipePageStyles(textScale) {
+function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   const fs = buildScaledFontSizes(textScale);
   const sz = (n) => Math.round(n * textScale * 10) / 10;
 
@@ -763,14 +1134,12 @@ function createSwipePageStyles(textScale) {
   container: {
     flex: 1,
     backgroundColor: colors.purpleIsh,
-    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-
   },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
-     marginTop: 2*(spacing.lg),
+    marginTop: spacing.sm + HEADER_TOP_NUDGE,
     paddingHorizontal: 6,
     zIndex: 6, // Make sure the header is above other components
   },
@@ -785,7 +1154,6 @@ function createSwipePageStyles(textScale) {
   searchContainer: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    marginTop: spacing.sm,
     marginLeft: spacing.lg,
     flex: 1,
     maxWidth: 280,
@@ -843,30 +1211,64 @@ function createSwipePageStyles(textScale) {
     borderWidth: 1.5,
     borderColor: colors.orgBadgeBorder,
     overflow: 'hidden',
-    zIndex: 5,
+    zIndex: 8,
   },
   filterCardHeader: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(53, 6, 62, 0.12)',
+    position: 'relative',
   },
   filterCloseBtn: {
     padding: 4,
+    position: 'absolute',
+    left: spacing.md,
   },
   filterHeaderTitle: {
     fontSize: sz(18),
     fontWeight: '700',
     color: colors.darkPurple,
     writingDirection: 'rtl',
+    textAlign: 'center',
   },
   filterCardBody: {
     maxHeight: 300,
+  },
+  filterCardBodyContent: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
+    paddingRight: spacing.md + 10,
+  },
+  filterScrollWrap: {
+    position: 'relative',
+  },
+  filterScrollTrack: {
+    position: 'absolute',
+    right: 8,
+    top: 10,
+    bottom: 10,
+    width: 5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(53, 6, 62, 0.14)',
+  },
+  filterScrollThumb: {
+    position: 'absolute',
+    right: 0,
+    width: 5,
+    borderRadius: 3,
+    backgroundColor: colors.darkPurple,
+  },
+  filterScrollMoreHint: {
+    position: 'absolute',
+    bottom: 2,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    opacity: 0.85,
   },
   filterRow: {
     marginTop: spacing.sm,
@@ -875,7 +1277,7 @@ function createSwipePageStyles(textScale) {
     fontSize: sz(14),
     fontWeight: '600',
     color: colors.darkBlue,
-    textAlign: 'right',
+    textAlign: 'center',
     writingDirection: 'rtl',
     marginBottom: 6,
   },
@@ -883,6 +1285,7 @@ function createSwipePageStyles(textScale) {
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
     gap: 8,
+    justifyContent: 'center',
   },
   filterChip: {
     paddingHorizontal: 12,
@@ -965,24 +1368,40 @@ function createSwipePageStyles(textScale) {
     paddingTop: 20,
     textAlign: 'right'
   },
+  cardShell: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   card: {
-    width: 350,
-    height:540,
+    width: CARD_WIDTH,
+    height: cardHeight,
     backgroundColor: colors.white,
     borderRadius: spacing.sm,
-    padding: spacing.sm,
-    marginTop:60,
+    paddingHorizontal: spacing.sm,
+    paddingTop: 4,
+    paddingBottom: spacing.sm,
     alignItems: 'center',
+    alignSelf: 'center',
+  },
+  cardBody: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 0,
   },
   image: {
     width: '100%',
-    height: '70%',
+    height: '62%',
     borderRadius: 5,
   },
   imageName: {
-    marginTop:-50,
+    marginTop: 2,
+    marginBottom: 2,
     fontWeight: 'bold',
-    marginVertical: 5,
+    textAlign: 'center',
+    width: '100%',
+    writingDirection: 'rtl',
   },
   imageDescribe: {
     fontSize: sz(100),
@@ -991,12 +1410,17 @@ function createSwipePageStyles(textScale) {
   tagsContainer: {
     flexDirection: 'row-reverse',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    width: '100%',
   },
   tagsContainerText: {
-    fontSize: sz(18),
+    fontSize: sz(17),
     color: colors.textColor,
-    margin: 5,
+    marginVertical: 2,
+    lineHeight: sz(20),
+    textAlign: 'center',
+    width: '100%',
+    writingDirection: 'rtl',
   },
   arrowButton: {
     position: 'absolute',
@@ -1036,26 +1460,128 @@ function createSwipePageStyles(textScale) {
     color: colors.darkPurple,
     marginBottom: 12,
   },
-  endSubtitle: {
-    fontSize: sz(16),
-    textAlign: 'center',
-    color: '#333',
-    lineHeight: 22,
-    marginBottom: 24,
+  endActions: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 12,
   },
   restartButton: {
-    backgroundColor: colors.pinkIsh,
-    borderColor: colors.darkBlue,
+    backgroundColor: colors.white,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
     borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 20,
+    width: '100%',
+    maxWidth: 320,
   },
   restartButtonText: {
     fontSize: sz(16),
-    color: colors.darkBlue,
+    color: colors.darkPurple,
     textAlign: 'center',
     fontWeight: '600',
+    writingDirection: 'rtl',
+  },
+  secondaryEndButton: {
+    backgroundColor: colors.white,
+    borderColor: colors.darkPurple,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    width: '100%',
+    maxWidth: 320,
+  },
+  secondaryEndButtonText: {
+    fontSize: sz(16),
+    color: colors.darkPurple,
+    textAlign: 'center',
+    fontWeight: '600',
+    writingDirection: 'rtl',
+  },
+  tutorialOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 20,
+  },
+  tutorialBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+  },
+  tutorialHighlight: {
+    position: 'absolute',
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  swiperArea: {
+    flex: 1,
+    zIndex: 1,
+  },
+  swiperInnerContainer: {
+    top: 0,
+    zIndex: 1,
+  },
+  tutorialBubble: {
+    position: 'absolute',
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: colors.darkPurple,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 8,
+  },
+  tutorialTitle: {
+    fontSize: sz(18),
+    fontWeight: '700',
+    color: colors.darkPurple,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    marginBottom: 8,
+  },
+  tutorialText: {
+    fontSize: sz(14),
+    color: colors.darkBlue,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    lineHeight: 22,
+  },
+  tutorialActions: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 14,
+  },
+  tutorialPrimaryBtn: {
+    backgroundColor: colors.darkPurple,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+  },
+  tutorialPrimaryBtnText: {
+    color: colors.white,
+    fontSize: sz(14),
+    fontWeight: '700',
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  tutorialSecondaryBtn: {
+    backgroundColor: colors.pinkIsh,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+  },
+  tutorialSecondaryBtnText: {
+    color: colors.darkPurple,
+    fontSize: sz(14),
+    fontWeight: '700',
+    textAlign: 'center',
+    writingDirection: 'rtl',
   },
  
 });

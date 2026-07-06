@@ -1,4 +1,4 @@
-import React, { useState, useEffect,useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions,
   Pressable, Alert, Linking} from 'react-native';
@@ -21,8 +21,99 @@ import {
   formatDogSize,
   isOrganizationDog,
 } from '@/src/utils/dogDisplay';
+import { getStoredString, storeString } from '@/src/utils/storage';
+import { DETAILS_TUTORIAL_KEY } from '@/src/utils/onboarding';
 
 const { width, height } = Dimensions.get('window');
+const TUTORIAL_BUBBLE_WIDTH = Math.min(width - 32, 320);
+const TUTORIAL_BUBBLE_EST_HEIGHT = 148;
+const TUTORIAL_ARROW_SIZE = 10;
+
+const DETAILS_TUTORIAL_STEPS = [
+  {
+    id: 'like',
+    anchor: 'like',
+    placement: 'above',
+    title: 'כאן לוחצים לייק',
+    text: 'לחצי כאן כדי לסמן ❤️ ולהוסיף את הכלב לרשימת הלייקים.',
+  },
+  {
+    id: 'dislike',
+    anchor: 'dislike',
+    placement: 'above',
+    title: 'כאן דיסלייק',
+    text: 'לחצי כאן כדי לסמן X אם הכלב פחות מתאים לך.',
+  },
+];
+
+function computeTutorialBubbleLayout(anchor, placement) {
+  if (!anchor?.width || !anchor?.height) return null;
+
+  const gap = 8;
+  const arrow = TUTORIAL_ARROW_SIZE;
+  const centerX = anchor.x + anchor.width / 2;
+  let top;
+  let arrowDirection;
+
+  if (placement === 'below') {
+    top = anchor.y + anchor.height + gap + arrow;
+    arrowDirection = 'up';
+  } else {
+    top = anchor.y - gap - arrow - TUTORIAL_BUBBLE_EST_HEIGHT;
+    arrowDirection = 'down';
+  }
+
+  let left = centerX - TUTORIAL_BUBBLE_WIDTH / 2;
+  left = Math.max(12, Math.min(left, width - TUTORIAL_BUBBLE_WIDTH - 12));
+
+  const arrowLeft = Math.max(
+    16,
+    Math.min(centerX - left - arrow, TUTORIAL_BUBBLE_WIDTH - 32),
+  );
+
+  return {
+    top: Math.max(12, top),
+    left,
+    width: TUTORIAL_BUBBLE_WIDTH,
+    arrowDirection,
+    arrowLeft,
+    arrowTop: arrowDirection === 'up' ? -arrow : TUTORIAL_BUBBLE_EST_HEIGHT,
+  };
+}
+
+function TutorialArrow({ direction, style }) {
+  const arrow = TUTORIAL_ARROW_SIZE;
+  const base = {
+    width: 0,
+    height: 0,
+    position: 'absolute',
+    borderStyle: 'solid',
+    backgroundColor: 'transparent',
+  };
+
+  const variant =
+    direction === 'up'
+      ? {
+          borderLeftWidth: arrow,
+          borderRightWidth: arrow,
+          borderBottomWidth: arrow,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderBottomColor: colors.darkPurple,
+        }
+      : {
+          borderLeftWidth: arrow,
+          borderRightWidth: arrow,
+          borderTopWidth: arrow,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderTopColor: colors.darkPurple,
+        };
+
+  return <View style={[base, variant, style]} />;
+}
+
+const normalizeTagText = (text) => String(text || '').replace(/^✔\s*/, '').trim();
 
 const renderTagRow = (...texts) => {
   const items = texts.filter(Boolean);
@@ -30,17 +121,10 @@ const renderTagRow = (...texts) => {
   return (
     <View style={styles.tagsContainer}>
       {items.map((text, index) => (
-        <Text key={index} style={styles.tagsContainerText}>{text}</Text>
+        <View key={index} style={styles.tagChip}>
+          <Text style={styles.tagChipText}>{normalizeTagText(text)}</Text>
+        </View>
       ))}
-    </View>
-  );
-};
-
-const renderLabeledRow = (label, value) => {
-  if (!value) return null;
-  return (
-    <View style={styles.tagsContainer}>
-      <Text style={styles.tagsContainerText}>{label}: {value}</Text>
     </View>
   );
 };
@@ -56,6 +140,107 @@ const NewDogsInformation = () => {
   const router = useRouter();
   const [dog, setDog] = useState(undefined);
   const [isNavigate,setIsNavigate]=useState(false)
+  const scrollViewRef = useRef(null);
+  const likeTutorialRef = useRef(null);
+  const dislikeTutorialRef = useRef(null);
+  const [tutorialVisible, setTutorialVisible] = useState(false);
+  const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
+  const [tutorialAnchorRect, setTutorialAnchorRect] = useState(null);
+  const [tutorialBubbleLayout, setTutorialBubbleLayout] = useState(null);
+
+  const tutorialAnchorRefs = useMemo(
+    () => ({
+      like: likeTutorialRef,
+      dislike: dislikeTutorialRef,
+    }),
+    [],
+  );
+
+  const closeTutorial = useCallback(() => {
+    setTutorialVisible(false);
+    setTutorialAnchorRect(null);
+    setTutorialBubbleLayout(null);
+    void storeString(DETAILS_TUTORIAL_KEY, '1');
+  }, []);
+
+  const nextTutorialStep = useCallback(() => {
+    if (tutorialStepIndex >= DETAILS_TUTORIAL_STEPS.length - 1) {
+      closeTutorial();
+      return;
+    }
+    setTutorialStepIndex((prev) => prev + 1);
+  }, [closeTutorial, tutorialStepIndex]);
+
+  const refineTutorialBubbleAbove = useCallback((bubbleHeight) => {
+    const step = DETAILS_TUTORIAL_STEPS[tutorialStepIndex];
+    if (!tutorialAnchorRect || step?.placement !== 'above' || !bubbleHeight) return;
+
+    const gap = 8;
+    const arrow = TUTORIAL_ARROW_SIZE;
+    const centerX = tutorialAnchorRect.x + tutorialAnchorRect.width / 2;
+    const top = tutorialAnchorRect.y - gap - arrow - bubbleHeight;
+    let left = centerX - TUTORIAL_BUBBLE_WIDTH / 2;
+    left = Math.max(12, Math.min(left, width - TUTORIAL_BUBBLE_WIDTH - 12));
+    const arrowLeft = Math.max(
+      16,
+      Math.min(centerX - left - arrow, TUTORIAL_BUBBLE_WIDTH - 32),
+    );
+
+    setTutorialBubbleLayout({
+      top: Math.max(12, top),
+      left,
+      width: TUTORIAL_BUBBLE_WIDTH,
+      arrowDirection: 'down',
+      arrowLeft,
+      arrowTop: bubbleHeight,
+    });
+  }, [tutorialAnchorRect, tutorialStepIndex]);
+
+  const measureTutorialAnchor = useCallback(() => {
+    const step = DETAILS_TUTORIAL_STEPS[tutorialStepIndex];
+    const anchorRef = tutorialAnchorRefs[step?.anchor];
+    if (!anchorRef?.current) return;
+
+    anchorRef.current.measureInWindow((x, y, w, h) => {
+      if (!w || !h) return;
+      const anchor = { x, y, width: w, height: h };
+      setTutorialAnchorRect(anchor);
+      setTutorialBubbleLayout(computeTutorialBubbleLayout(anchor, step.placement));
+    });
+  }, [tutorialAnchorRefs, tutorialStepIndex]);
+
+  useEffect(() => {
+    if (!dog) return undefined;
+    let cancelled = false;
+    getStoredString(DETAILS_TUTORIAL_KEY).then((value) => {
+      if (!cancelled && value !== '1') {
+        setTutorialVisible(true);
+        setTutorialStepIndex(0);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dog]);
+
+  useEffect(() => {
+    if (!tutorialVisible || !dog) return undefined;
+
+    setTutorialAnchorRect(null);
+    setTutorialBubbleLayout(null);
+    scrollViewRef.current?.scrollToEnd({ animated: true });
+
+    const run = () => measureTutorialAnchor();
+    const t1 = setTimeout(run, 180);
+    const t2 = setTimeout(run, 420);
+    const t3 = setTimeout(run, 700);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [tutorialVisible, tutorialStepIndex, dog, measureTutorialAnchor]);
 
 
   /** מיידי: כלב שכבר נטען ל־DogContext (מסך דפדוף) — בלי המתנה לרשת */
@@ -192,7 +377,7 @@ const NewDogsInformation = () => {
       whenMenuClicked();
       router.navigate('src/menu/MyDogProfilePage');
     }
-    else if (title === "אזור ידע") {
+    else if (title === "פינת טיפים") {
       whenMenuClicked();
       router.navigate('src/menu/KnowledgeHubPage');
     }
@@ -221,20 +406,25 @@ const NewDogsInformation = () => {
   }, [isNavigate, router])
 
   return (
-    <ScrollView style={styles.container}>
-
+    <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={goBackToSwipe} disabled={isNavigate} style={styles.backToSwipeBtn}>
-          <Text style={styles.backToSwipeText}>← חזרה לדפדוף</Text>
-        </Pressable>
         <Pressable onPress={whenMenuClicked} style={styles.menuIconContainer}>
           <Image
             source={require('../../assets/images/menuLineIcon.jpg')}
             style={styles.menuIcon}
           />
         </Pressable>
+        <Pressable onPress={goBackToSwipe} disabled={isNavigate} style={styles.backToSwipeBtn}>
+          <Text style={styles.backToSwipeText}>← חזרה לעמוד הראשי</Text>
+        </Pressable>
        
       </View>
+
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+      >
 
       {!dog && id ? (
         <Text style={styles.loadingText}>טוען פרטים…</Text>
@@ -254,15 +444,14 @@ const NewDogsInformation = () => {
             imageUri={resolveApiAssetUrl(dog.image)}
             containerStyle={styles.image}
             resizeMode="cover"
-            logoSize={48}
           />
           <Text style={styles.imageName}>❤️ {dog.name} ❤️</Text>
           <Text style={styles.imageDescribe}>{dog.description}</Text>
 
-          {renderLabeledRow('גיל', ageText)}
-          {renderLabeledRow('מין', sexText)}
-
           {renderTagRow(
+            ageText ? `גיל: ${ageText}` : null,
+            sexText ? `מין: ${sexText}` : null,
+            sizeText ? sizeText : null,
             formatBoolField(
               dog.indoor,
               isMale ? '✔ מתאים לדירה' : '✔ מתאימה לדירה',
@@ -272,10 +461,7 @@ const NewDogsInformation = () => {
               dog.trained,
               isMale ? '✔ מאולף' : '✔ מאולפת',
               isMale ? '✔ לא מאולף' : '✔ לא מאולפת'
-            )
-          )}
-
-          {renderTagRow(
+            ),
             formatBoolField(
               dog.vaccinated,
               isMale ? '✔ מחוסן' : '✔ מחוסנת',
@@ -285,7 +471,7 @@ const NewDogsInformation = () => {
               dog.pottyTrained,
               isMale ? '✔ מחונך לצרכים בחוץ' : '✔ מחונכת לצרכים בחוץ',
               isMale ? '✔ לא מחונך לצרכים בחוץ' : '✔ לא מחונכת לצרכים בחוץ'
-            )
+            ),
           )}
 
           {renderTagRow(
@@ -293,18 +479,14 @@ const NewDogsInformation = () => {
               dog.hypoallergenic,
               isMale ? '✔ היפואלרגני' : '✔ היפואלרגנית',
               isMale ? '✔ לא היפואלרגני' : '✔ לא היפואלרגנית'
-            )
-          )}
-
-          {renderTagRow(
+            ),
             formatBoolField(
               dog.sterilized,
               isMale ? '✔ מסורס' : '✔ מעוקרת',
               isMale ? '✔ לא מסורס' : '✔ לא מעוקרת'
             ),
-            sizeText ? `✔ ${sizeText}` : null
           )}
-          <View style={{ alignSelf: 'center' }}>
+          <View style={styles.cardMetaBlock}>
 
             <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
             {breedText ? (
@@ -333,19 +515,29 @@ const NewDogsInformation = () => {
 
           <View style={styles.actionsRow}>
 
-          <Pressable onPress={whenDislikeClicked} disabled={isNavigate} style={styles.actionButton}>
+          <Pressable
+            ref={dislikeTutorialRef}
+            collapsable={false}
+            onPress={whenDislikeClicked}
+            disabled={isNavigate}
+            style={styles.actionButton}
+          >
           <Text style={[styles.X, isDisliked && styles.activeDislike]}>X</Text>
         </Pressable>
 
+            {!isOrganizationDog(dog) ? (
             <Pressable onPress={whenMessegeClicked} style={styles.actionButton}>
               <Image
                 source={require('../../assets/images/messegeIkon.png')}
                 style={styles.messegeIcon}
               />
             </Pressable>
+            ) : null}
 
 
             <Pressable
+              ref={likeTutorialRef}
+              collapsable={false}
               style={[styles.actionButton, styles.likeButton]}
               onPress={whenLikedClicked}
             >
@@ -359,6 +551,8 @@ const NewDogsInformation = () => {
         );
       })()}
 
+
+      </ScrollView>
 
       {menuClicked && (
         <View style={styles.menu}>
@@ -374,7 +568,72 @@ const NewDogsInformation = () => {
       )}
 
 
-    </ScrollView>
+      {tutorialVisible ? (
+        <View style={styles.tutorialOverlay} pointerEvents="box-none">
+          <Pressable style={styles.tutorialBackdrop} onPress={closeTutorial} />
+
+          {tutorialAnchorRect ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.tutorialHighlight,
+                {
+                  left: tutorialAnchorRect.x - 5,
+                  top: tutorialAnchorRect.y - 5,
+                  width: tutorialAnchorRect.width + 10,
+                  height: tutorialAnchorRect.height + 10,
+                },
+              ]}
+            />
+          ) : null}
+
+          {tutorialBubbleLayout ? (
+            <View
+              style={[
+                styles.tutorialBubble,
+                {
+                  top: tutorialBubbleLayout.top,
+                  left: tutorialBubbleLayout.left,
+                  width: tutorialBubbleLayout.width,
+                },
+              ]}
+              onLayout={(event) => {
+                const bubbleHeight = event.nativeEvent.layout.height;
+                const step = DETAILS_TUTORIAL_STEPS[tutorialStepIndex];
+                if (step?.placement === 'above') {
+                  refineTutorialBubbleAbove(bubbleHeight);
+                }
+              }}
+            >
+              <TutorialArrow
+                direction={tutorialBubbleLayout.arrowDirection}
+                style={{
+                  left: tutorialBubbleLayout.arrowLeft,
+                  top: tutorialBubbleLayout.arrowTop,
+                }}
+              />
+              <Text style={styles.tutorialTitle}>
+                {DETAILS_TUTORIAL_STEPS[tutorialStepIndex]?.title}
+              </Text>
+              <Text style={styles.tutorialText}>
+                {DETAILS_TUTORIAL_STEPS[tutorialStepIndex]?.text}
+              </Text>
+              <View style={styles.tutorialActions}>
+                <Pressable onPress={closeTutorial} style={styles.tutorialSecondaryBtn}>
+                  <Text style={styles.tutorialSecondaryBtnText}>סגור</Text>
+                </Pressable>
+                <Pressable onPress={nextTutorialStep} style={styles.tutorialPrimaryBtn}>
+                  <Text style={styles.tutorialPrimaryBtnText}>
+                    {tutorialStepIndex === DETAILS_TUTORIAL_STEPS.length - 1 ? 'סיימתי' : 'הבא'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+    </View>
   );
 };
 
@@ -383,6 +642,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.purpleIsh,
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 32,
+  },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -390,6 +655,7 @@ const styles = StyleSheet.create({
     marginTop: 40,
     paddingHorizontal: 6,
     zIndex: 6,
+    backgroundColor: colors.purpleIsh,
   },
   backToSwipeBtn: {
     paddingVertical: 8,
@@ -444,10 +710,13 @@ const styles = StyleSheet.create({
   },
 
   card: {
+    alignSelf: 'center',
+    width: width - 20,
     padding: 10,
-    margin: 10,
+    marginVertical: 10,
     borderRadius: 5,
     elevation: 2,
+    alignItems: 'center',
   },
   image: {
     width: '100%',
@@ -459,32 +728,63 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     textAlign: 'center',
-    padding: 10
+    padding: 10,
+    width: '100%',
+    writingDirection: 'rtl',
   },
   imageDescribe: {
     fontSize: 16,
     textAlign: 'center',
-    margin: 10,
+    marginTop: 6,
+    marginBottom: 4,
+    width: '100%',
+    writingDirection: 'rtl',
   },
   tagsContainer: {
     flexDirection: 'row-reverse',
     justifyContent: 'center',
-    marginBottom: 20,
+    flexWrap: 'wrap',
+    marginBottom: 6,
+    width: '100%',
+    gap: 6,
   },
   tagsContainerText: {
     fontSize: 16,
-    marginRight: 10,
+    marginVertical: 2,
     textAlign: 'center',
-    padding: 10
+    paddingHorizontal: 10,
+    width: '100%',
+    writingDirection: 'rtl',
+  },
+  tagChip: {
+    backgroundColor: 'rgba(255, 198, 255, 0.72)',
+    borderColor: colors.darkPurple,
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    maxWidth: '100%',
+  },
+  tagChipText: {
+    fontSize: 14,
+    color: colors.darkPurple,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    fontWeight: '600',
   },
   linkText: {
     fontSize: 16,
-    marginRight: 10,
     textAlign: 'center',
     padding: 10,
     color: colors.darkPurple,
     textDecorationLine: 'underline',
     fontWeight: '600',
+    width: '100%',
+    writingDirection: 'rtl',
+  },
+  cardMetaBlock: {
+    width: '100%',
+    alignItems: 'center',
   },
   messegeIcon: {
     width: 35,
@@ -522,6 +822,83 @@ const styles = StyleSheet.create({
   likeIcon: {
     fontSize: 28,
     textAlign: 'center',
+  },
+  tutorialOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 20,
+  },
+  tutorialBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+  },
+  tutorialHighlight: {
+    position: 'absolute',
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.white,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  tutorialBubble: {
+    position: 'absolute',
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: colors.darkPurple,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 8,
+  },
+  tutorialTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.darkPurple,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    marginBottom: 8,
+  },
+  tutorialText: {
+    fontSize: 14,
+    color: colors.darkBlue,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    lineHeight: 22,
+  },
+  tutorialActions: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 14,
+  },
+  tutorialPrimaryBtn: {
+    backgroundColor: colors.darkPurple,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+  },
+  tutorialPrimaryBtnText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  tutorialSecondaryBtn: {
+    backgroundColor: colors.pinkIsh,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+    borderColor: colors.darkPurple,
+  },
+  tutorialSecondaryBtnText: {
+    color: colors.darkPurple,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    writingDirection: 'rtl',
   },
 },
 );

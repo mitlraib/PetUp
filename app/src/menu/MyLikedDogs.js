@@ -102,16 +102,20 @@ marginBottom:100
     color: "black",
     paddingTop:100,
     padding: 40,
-    alignSelf:'center'
-
+    alignSelf:'center',
+    textAlign: 'center',
+    width: '100%',
+    writingDirection: 'rtl',
   },
   noDogs: {
     fontSize: 22,
     color: "black",
     paddingTop:100,
     padding: 40,
-    alignSelf:'center'
-
+    alignSelf:'center',
+    textAlign: 'center',
+    width: '100%',
+    writingDirection: 'rtl',
   },
   X: {
     fontSize: 14,
@@ -138,6 +142,10 @@ marginBottom:100
     color: "black",
     marginTop:40,
     backgroundColor:colors.pinkIsh,
-    padding: 5
+    padding: 5,
+    textAlign: 'center',
+    alignSelf: 'center',
+    width: '90%',
+    writingDirection: 'rtl',
   }
 })
