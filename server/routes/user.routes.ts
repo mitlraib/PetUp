@@ -67,11 +67,11 @@ router.post("/login", async (req, res) => {
         
         console.log(existingUser)
         if (!existingUser) {
-            throw new Error("User not found")
+            throw new Error("user_not_found")
         }
 
         if (!existingUser.comparePassword(req.body.password)) {
-            throw new Error("Email or password incorrect")
+            throw new Error("email_or_password_incorrect")
         }
 
 
@@ -159,7 +159,9 @@ router.post("/forgot-password", async (req, res) => {
                     error: "email_not_configured",
                 })
             }
-            console.error("Failed to send password reset email:", emailError)
+            const smtpCode = emailError?.responseCode || emailError?.code
+            const smtpMsg = emailError?.response || emailError?.message
+            console.error("Failed to send password reset email:", smtpCode, smtpMsg)
             return res.status(503).json({
                 status: 503,
                 data: null,

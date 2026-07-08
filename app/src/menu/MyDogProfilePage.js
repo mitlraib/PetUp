@@ -5,16 +5,20 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
+  KeyboardAvoidingView,
   Image,
   TextInput,
   Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { uploadImageUri, displayImageUri } from '@/src/utils/uploadServerImage';
 import { parseDateInput, formatDisplayDate } from '@/src/utils/parseDateInput';
@@ -44,6 +48,27 @@ export default function MyDogProfilePage() {
   const [medicalInfo, setMedicalInfo] = useState('');
   const [imageUri, setImageUri] = useState(null);
   const [localImage, setLocalImage] = useState(null);
+
+  const openBirthDatePicker = useCallback(() => {
+    if (Platform.OS !== 'android') {
+      Alert.alert('בחירת תאריך', 'בחירת תאריך מהלוח זמינה כרגע באנדרואיד.');
+      return;
+    }
+
+    const initialDate = parseDateInput(birthDate) || new Date();
+    const safeDate = initialDate > new Date() ? new Date() : initialDate;
+
+    DateTimePickerAndroid.open({
+      value: safeDate,
+      mode: 'date',
+      is24Hour: true,
+      maximumDate: new Date(),
+      onChange: (_, selectedDate) => {
+        if (!selectedDate) return;
+        setBirthDate(formatDisplayDate(selectedDate));
+      },
+    });
+  }, [birthDate]);
 
   const returnToMainPage = useCallback(() => {
     if (isNavigate) return;
@@ -186,85 +211,137 @@ export default function MyDogProfilePage() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Pressable onPress={returnToMainPage} disabled={isNavigate}>
-        <Text style={styles.back}>X חזור</Text>
-      </Pressable>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 24}
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <Pressable onPress={returnToMainPage} disabled={isNavigate}>
+          <Text style={styles.back}>X חזור</Text>
+        </Pressable>
 
-      <Text style={styles.title}>פרופיל הכלב שלי</Text>
-      <Text style={styles.subtitle}>כרטיס אישי עם פרטים בסיסיים ומידע רפואי.</Text>
+        <Text style={styles.title}>פרופיל הכלב שלי</Text>
+        <Text style={styles.subtitle}>כרטיס אישי עם פרטים בסיסיים ומידע רפואי.</Text>
 
-      {loading ? <ActivityIndicator style={{ marginTop: 24 }} color={colors.darkPurple} /> : null}
+        {loading ? <ActivityIndicator style={{ marginTop: 24 }} color={colors.darkPurple} /> : null}
 
-      {dogs.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dogTabs}>
-          {dogs.map((dog) => (
-            <Pressable
-              key={dog._id}
-              onPress={() => selectDog(dog)}
-              style={[styles.dogTab, selectedId === dog._id && styles.dogTabActive]}
-            >
-              <Text style={styles.dogTabText}>{dog.name}</Text>
+        {dogs.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dogTabs}>
+            {dogs.map((dog) => (
+              <Pressable
+                key={dog._id}
+                onPress={() => selectDog(dog)}
+                style={[styles.dogTab, selectedId === dog._id && styles.dogTabActive]}
+              >
+                <Text style={styles.dogTabText}>{dog.name}</Text>
+              </Pressable>
+            ))}
+            <Pressable onPress={resetForm} style={styles.dogTab}>
+              <Text style={styles.dogTabText}>+ חדש</Text>
+            </Pressable>
+          </ScrollView>
+        ) : null}
+
+        <Pressable onPress={pickImage} style={styles.imageWrap}>
+          <Image source={imageUri ? { uri: imageUri } : ProfileImage} style={styles.image} />
+          <Text style={styles.imageHint}>לחצו לבחירת תמונה</Text>
+        </Pressable>
+
+        <TextInput
+          style={styles.input}
+          placeholder="שם הכלב"
+          placeholderTextColor={colors.inputPlaceholder}
+          value={name}
+          onChangeText={setName}
+          textAlign="right"
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="גזע הכלב"
+          placeholderTextColor={colors.inputPlaceholder}
+          value={breed}
+          onChangeText={setBreed}
+          textAlign="right"
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="משקל בק״ג"
+          placeholderTextColor={colors.inputPlaceholder}
+          value={weight}
+          onChangeText={setWeight}
+          keyboardType="numeric"
+          textAlign="right"
+        />
+        <Pressable onPress={openBirthDatePicker}>
+          <TextInput
+            style={styles.input}
+            placeholder="תאריך לידה"
+            placeholderTextColor={colors.inputPlaceholder}
+            value={birthDate}
+            editable={false}
+            pointerEvents="none"
+            textAlign="right"
+          />
+        </Pressable>
+        <View style={styles.row}>
+          <TextInput
+            style={[styles.input, { flex: 1 }]}
+            placeholder="גיל"
+            placeholderTextColor={colors.inputPlaceholder}
+            value={age}
+            onChangeText={setAge}
+            keyboardType="numeric"
+            textAlign="right"
+          />
+          <Pressable onPress={() => setAgeUnit('months')} style={[styles.unitBtn, ageUnit === 'months' && styles.unitBtnActive]}>
+            <Text>חודשים</Text>
+          </Pressable>
+          <Pressable onPress={() => setAgeUnit('years')} style={[styles.unitBtn, ageUnit === 'years' && styles.unitBtnActive]}>
+            <Text>שנים</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.label}>גודל</Text>
+        <View style={styles.row}>
+          {SIZE_OPTIONS.map((opt) => (
+            <Pressable key={opt.id} onPress={() => setSize(opt.id)} style={[styles.unitBtn, size === opt.id && styles.unitBtnActive]}>
+              <Text>{opt.label}</Text>
             </Pressable>
           ))}
-          <Pressable onPress={resetForm} style={styles.dogTab}>
-            <Text style={styles.dogTabText}>+ חדש</Text>
+        </View>
+
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          placeholder="מידע רפואי חשוב: אלרגיות, תרופות קבועות, מחלות או רגישויות"
+          placeholderTextColor={colors.inputPlaceholder}
+          value={medicalInfo}
+          onChangeText={setMedicalInfo}
+          multiline
+          textAlignVertical="top"
+          textAlign="right"
+        />
+
+        <Pressable onPress={saveDog} style={styles.primaryBtn} disabled={saving}>
+          <Text style={styles.primaryBtnText}>{saving ? 'שומר...' : 'שמור פרופיל'}</Text>
+        </Pressable>
+
+        <Pressable onPress={openMedicalBook} style={styles.secondaryBtn}>
+          <Text style={styles.secondaryBtnText}>ספר רפואה קטן</Text>
+        </Pressable>
+
+        {dogs.length <= 1 ? (
+          <Pressable onPress={resetForm} style={styles.linkBtn}>
+            <Text style={styles.linkBtnText}>הוספת כלב נוסף</Text>
           </Pressable>
-        </ScrollView>
-      ) : null}
-
-      <Pressable onPress={pickImage} style={styles.imageWrap}>
-        <Image source={imageUri ? { uri: imageUri } : ProfileImage} style={styles.image} />
-        <Text style={styles.imageHint}>לחצו לבחירת תמונה</Text>
-      </Pressable>
-
-      <TextInput style={styles.input} placeholder="שם הכלב" value={name} onChangeText={setName} textAlign="right" />
-      <TextInput style={styles.input} placeholder="גזע" value={breed} onChangeText={setBreed} textAlign="right" />
-      <TextInput style={styles.input} placeholder="משקל (ק״ג)" value={weight} onChangeText={setWeight} keyboardType="numeric" textAlign="right" />
-      <TextInput style={styles.input} placeholder="תאריך לידה (DD/MM/YYYY)" value={birthDate} onChangeText={setBirthDate} textAlign="right" keyboardType="numbers-and-punctuation" />
-      <View style={styles.row}>
-        <TextInput style={[styles.input, { flex: 1 }]} placeholder="גיל" value={age} onChangeText={setAge} keyboardType="numeric" textAlign="right" />
-        <Pressable onPress={() => setAgeUnit('months')} style={[styles.unitBtn, ageUnit === 'months' && styles.unitBtnActive]}>
-          <Text>חודשים</Text>
-        </Pressable>
-        <Pressable onPress={() => setAgeUnit('years')} style={[styles.unitBtn, ageUnit === 'years' && styles.unitBtnActive]}>
-          <Text>שנים</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.label}>גודל</Text>
-      <View style={styles.row}>
-        {SIZE_OPTIONS.map((opt) => (
-          <Pressable key={opt.id} onPress={() => setSize(opt.id)} style={[styles.unitBtn, size === opt.id && styles.unitBtnActive]}>
-            <Text>{opt.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        placeholder="מידע רפואי בסיסי (אלרגיות, תרופות, מצבים כרוניים...)"
-        value={medicalInfo}
-        onChangeText={setMedicalInfo}
-        multiline
-        textAlignVertical="top"
-        textAlign="right"
-      />
-
-      <Pressable onPress={saveDog} style={styles.primaryBtn} disabled={saving}>
-        <Text style={styles.primaryBtnText}>{saving ? 'שומר...' : 'שמור פרופיל'}</Text>
-      </Pressable>
-
-      <Pressable onPress={openMedicalBook} style={styles.secondaryBtn}>
-        <Text style={styles.secondaryBtnText}>ספר רפואה קטן</Text>
-      </Pressable>
-
-      {dogs.length <= 1 ? (
-        <Pressable onPress={resetForm} style={styles.linkBtn}>
-          <Text style={styles.linkBtnText}>הוספת כלב נוסף</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -272,24 +349,24 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.purpleIsh },
   content: { padding: 16, paddingBottom: 40 },
   back: { fontSize: 14, textAlign: 'right', color: colors.darkPurple, paddingTop: 60 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 12, color: '#111' },
-  subtitle: { fontSize: 14, textAlign: 'right', color: '#333', marginBottom: 16, lineHeight: 20 },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 12, color: colors.text },
+  subtitle: { fontSize: 14, textAlign: 'right', color: colors.textMuted, marginBottom: 16, lineHeight: 20 },
   dogTabs: { marginBottom: 12 },
-  dogTab: { padding: 10, marginLeft: 8, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#ccc' },
+  dogTab: { padding: 10, marginLeft: 8, backgroundColor: colors.surface, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.cardBorder },
   dogTabActive: { backgroundColor: colors.pinkIsh, borderColor: colors.darkPurple },
-  dogTabText: { fontSize: 14 },
+  dogTabText: { fontSize: 14, color: colors.text },
   imageWrap: { alignSelf: 'center', marginBottom: 16 },
   image: { width: 160, height: 160, borderRadius: 80 },
   imageHint: { textAlign: 'center', marginTop: 8, color: colors.darkPurple },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#bbb', borderRadius: 10, padding: 12, marginBottom: 10, fontSize: 16 },
+  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: radii.lg, padding: 12, marginBottom: 10, fontSize: 16, color: colors.text, writingDirection: 'rtl' },
   textArea: { minHeight: 90 },
-  label: { textAlign: 'right', marginBottom: 8, fontWeight: '600' },
+  label: { textAlign: 'right', marginBottom: 8, fontWeight: '600', color: colors.text },
   row: { flexDirection: 'row-reverse', gap: 8, marginBottom: 10, alignItems: 'center' },
-  unitBtn: { padding: 10, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#ccc' },
+  unitBtn: { padding: 10, backgroundColor: colors.surface, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.cardBorder },
   unitBtnActive: { backgroundColor: colors.pinkIsh, borderColor: colors.darkPurple },
-  primaryBtn: { backgroundColor: colors.pinkIsh, borderRadius: 12, padding: 14, marginTop: 8, borderWidth: 1, borderColor: colors.darkPurple },
-  primaryBtnText: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: colors.darkBlue },
-  secondaryBtn: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginTop: 10, borderWidth: 1, borderColor: colors.darkPurple },
+  primaryBtn: { backgroundColor: colors.darkPurple, borderRadius: radii.pill, padding: 14, marginTop: 8 },
+  primaryBtnText: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: colors.white },
+  secondaryBtn: { backgroundColor: colors.surface, borderRadius: radii.pill, padding: 14, marginTop: 10, borderWidth: 1, borderColor: colors.darkPurple },
   secondaryBtnText: { textAlign: 'center', fontSize: 16, color: colors.darkPurple },
   linkBtn: { marginTop: 16 },
   linkBtnText: { textAlign: 'center', color: colors.darkPurple, textDecorationLine: 'underline' },

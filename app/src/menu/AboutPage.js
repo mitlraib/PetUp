@@ -5,7 +5,9 @@ import { useRouter } from 'expo-router';
 
 import littlePoxi from '../../../assets/images/poxi.jpeg';
 import bigPoxi from '../../../assets/images/bigpoxi.jpeg';
+import brandLogo from '../../../assets/images/logo.png';
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { useBackgroundMusic } from '@/src/context/BackgroundMusicContext';
 
 export default function AboutPage() {
@@ -44,7 +46,7 @@ export default function AboutPage() {
               <Text style={styles.X} > X חזור </Text>
             </Pressable>
           
-
+      <Image source={brandLogo} style={styles.brandLogo} resizeMode="contain" />
       <Text style={styles.title} >אודות:</Text>
       <Text style={styles.text}  >היי! שמי מיטל לרנר.</Text>
       <Text style={styles.text}>בשנת 2023 התחתנתי עם בעלי דולב ויחד רצינו לאמץ כלב 🐶 </Text>
@@ -96,11 +98,18 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     marginVertical: 12,
     marginRight: 4,
-    borderRadius: 8,
+    borderRadius: radii.md,
+  },
+  brandLogo: {
+    width: 140,
+    height: 140,
+    alignSelf: 'center',
+    marginTop: 8,
+    marginBottom: 4,
   },
   title: {
     fontSize: 18,
-    color: "black",
+    color: colors.text,
     paddingVertical: 16,
     fontWeight:'bold',
     textAlign: 'right',
@@ -109,7 +118,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 14,
-    color: "black",
+    color: colors.text,
     paddingVertical: 6,
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -127,13 +136,15 @@ const styles = StyleSheet.create({
   musicBlock: {
     marginTop: 24,
     marginBottom: 32,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    padding: 16,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
   musicCredit: {
     fontSize: 11,
-    color: '#222',
+    color: colors.textMuted,
     textAlign: 'right',
     writingDirection: 'rtl',
     lineHeight: 16,
@@ -141,16 +152,15 @@ const styles = StyleSheet.create({
   },
   musicToggle: {
     alignSelf: 'flex-end',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.darkPurple,
-    backgroundColor: colors.white,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: radii.pill,
+    backgroundColor: colors.darkPurple,
   },
   musicToggleText: {
     fontSize: 14,
-    color: colors.darkPurple,
+    color: colors.white,
     textAlign: 'right',
+    fontWeight: '600',
   },
 })

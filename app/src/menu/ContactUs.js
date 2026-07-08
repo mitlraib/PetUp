@@ -5,6 +5,7 @@ import React, { useState, useCallback } from 'react';
 import axios from 'axios';
 import { getApiBaseUrl } from '@/constants/Network';
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 export default function ContactUs() {
   const [message, setMessage] = useState('');
@@ -85,7 +86,7 @@ export default function ContactUs() {
         disabled={sending}
       >
         {sending ? (
-          <ActivityIndicator color={colors.darkBlue} />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.sendButtonText}>שלח</Text>
         )}
@@ -108,27 +109,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     zIndex: 1,
     textAlign: 'center',
+    color: colors.text,
   },
   textInput: {
     fontSize: 16,
     padding: 20,
     margin: 40,
-    borderColor: 'black',
-    borderWidth: 2,
+    borderColor: colors.darkPurple,
+    borderWidth: 1,
     minHeight: 140,
     zIndex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.lg,
+    color: colors.text,
+    textAlign: 'right',
   },
   sendButton: {
-    width: 120,
-    height: 44,
-    backgroundColor: colors.pinkIsh,
+    width: 140,
+    height: 48,
+    backgroundColor: colors.darkPurple,
     alignSelf: 'center',
     justifyContent: 'center',
     alignItems: 'center',
-    borderColor: colors.darkBlue,
-    borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: radii.pill,
     zIndex: 1,
   },
   sendButtonDisabled: {
@@ -136,8 +139,9 @@ const styles = StyleSheet.create({
   },
   sendButtonText: {
     fontSize: 18,
-    color: colors.darkBlue,
+    color: colors.white,
     textAlign: 'center',
+    fontWeight: '600',
   },
   X: {
     fontSize: 14,

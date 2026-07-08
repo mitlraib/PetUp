@@ -3,7 +3,7 @@ import { Text, View, TextInput, StyleSheet,StatusBar,Platform, Image, Pressable,
 import { useRouter } from 'expo-router';
 
 import { colors } from '@/src/utils/colors';
-import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getApiErrorMessage } from '@/src/utils/apiError';
 
@@ -11,6 +11,8 @@ import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
 import SoundToggleButton from '@/src/components/SoundToggleButton';
+
+const logoImage = require('../../assets/images/logo.png');
 
 
 
@@ -105,6 +107,8 @@ export const Login = () => {
               </Pressable>
             </View>
           </View>
+
+          <Image source={logoImage} style={styles.logo} resizeMode="contain" />
 
           <Text style={styles.welcomeText}> {hebrew ? "כניסה לאיזור האישי:" : "Login:"}</Text>
 
@@ -230,14 +234,22 @@ function createLoginStyles(textScale) {
     width: '100%',
     paddingHorizontal: spacing.lg,
   },
+  logo: {
+    width: 140,
+    height: 140,
+    marginBottom: spacing.md,
+  },
   textInput: {
     marginTop: spacing.lg,
     marginBottom: spacing.md,
-    backgroundColor: colors.pinkIsh,
-    borderColor: colors.darkBlue,
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.darkPurple,
+    borderWidth: 1,
+    borderRadius: radii.lg,
     width: 320,
-    height: 40,
-    paddingHorizontal: 10,
+    height: 48,
+    paddingHorizontal: 16,
+    color: colors.text,
   },
   passwordBlock: {
     width: 320,
@@ -270,9 +282,9 @@ function createLoginStyles(textScale) {
     position: 'absolute',
     top: 0,
     left: 42,
-    right: 10,
-    height: 40,
-    lineHeight: 40,
+    right: 16,
+    height: 48,
+    lineHeight: 48,
     textAlign: 'right',
     writingDirection: 'rtl',
     color: colors.inputPlaceholder,
@@ -280,20 +292,22 @@ function createLoginStyles(textScale) {
   button: {
     marginTop: spacing.md,
     width: '80%',
-    height: 45,
-    backgroundColor: colors.white,
+    height: 48,
+    backgroundColor: colors.darkPurple,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 5,
+    borderRadius: radii.pill,
   },
   buttonText: {
-    color: colors.purple,
+    color: colors.white,
     fontSize: sz(22),
+    fontWeight: '600',
   },
   welcomeText: {
     fontSize: fs.xxl,
     marginBottom: spacing.lg,
-    paddingTop: spacing.lg
+    paddingTop: spacing.sm,
+    color: colors.text,
   },
   topActions: {
     flexDirection: 'row',
@@ -314,13 +328,14 @@ function createLoginStyles(textScale) {
   registerFooter: {
     marginTop: spacing.lg,
     fontSize: fs.md,
-    color: colors.white,
+    color: colors.textMuted,
     textAlign: 'center',
     writingDirection: 'rtl',
   },
   registerLink: {
     fontWeight: '600',
     textDecorationLine: 'underline',
+    color: colors.darkPurple,
   },
   forgotBtn: {
     alignSelf: 'stretch',

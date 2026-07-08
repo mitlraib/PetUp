@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { useAuth } from '@/src/context/AuthContext';
 
@@ -123,26 +124,28 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     marginTop: 10,
   },
   subtitle: {
     fontSize: 14,
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#333',
+    color: colors.textMuted,
     marginTop: 8,
     marginBottom: 18,
   },
   emptyText: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#333',
+    color: colors.textMuted,
     marginTop: 24,
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 12,
     marginBottom: 12,
     flexDirection: 'row-reverse',
@@ -162,26 +165,25 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
   },
   email: {
     fontSize: 13,
     textAlign: 'right',
-    color: '#444',
+    color: colors.textMuted,
     marginTop: 4,
   },
   unblockButton: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.darkPurple,
-    borderRadius: 10,
+    backgroundColor: colors.darkPurple,
+    borderRadius: radii.pill,
     paddingVertical: 8,
     paddingHorizontal: 12,
     marginRight: 8,
   },
   unblockText: {
-    color: colors.darkPurple,
+    color: colors.white,
     fontSize: 14,
     textAlign: 'center',
+    fontWeight: '600',
   },
 });

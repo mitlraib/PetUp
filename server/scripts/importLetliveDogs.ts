@@ -2,10 +2,14 @@ import "dotenv/config"
 import fs from "fs"
 import path from "path"
 import mongoose from "mongoose"
+import sharp from "sharp"
 import DogModel from "../models/dog.model"
 
 const UPLOADS_DIR = path.join(__dirname, "../uploads/letlive")
 const IMPORTS_DIR = path.join(__dirname, "../imports/letlive")
+
+const MAX_EDGE = 1600
+const JPEG_QUALITY = 82
 
 const ORG_WEBSITE = "https://www.letlive.org.il/?post_type=pet"
 
@@ -75,14 +79,26 @@ const LETLIVE_DOGS = [
     },
 ]
 
-function copyImage(sourceFile: string, uploadName: string): string {
+async function copyImage(sourceFile: string, uploadName: string): Promise<string> {
     const from = path.join(IMPORTS_DIR, sourceFile)
     if (!fs.existsSync(from)) {
         throw new Error(`Missing image: ${from}`)
     }
     fs.mkdirSync(UPLOADS_DIR, { recursive: true })
     const to = path.join(UPLOADS_DIR, uploadName)
-    fs.copyFileSync(from, to)
+    const ext = path.extname(uploadName).toLowerCase()
+    let pipeline = sharp(from).rotate().resize({
+        width: MAX_EDGE,
+        height: MAX_EDGE,
+        fit: "inside",
+        withoutEnlargement: true,
+    })
+    if (ext === ".png") {
+        pipeline = pipeline.png({ compressionLevel: 8 })
+    } else {
+        pipeline = pipeline.jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
+    }
+    await pipeline.toFile(to)
     return `/uploads/letlive/${uploadName}`
 }
 
@@ -101,7 +117,7 @@ async function main() {
             contactName: ORG_CONTACT.contactName,
         })
         if (existing) {
-            const image = copyImage(dog.sourceFile, dog.uploadName)
+            const image = await copyImage(dog.sourceFile, dog.uploadName)
             await DogModel.updateOne(
                 { _id: existing._id },
                 {
@@ -118,7 +134,7 @@ async function main() {
             continue
         }
 
-        const image = copyImage(dog.sourceFile, dog.uploadName)
+        const image = await copyImage(dog.sourceFile, dog.uploadName)
         const created = await DogModel.create({
             name: dog.name,
             description: dog.description,

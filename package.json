@@ -1,7 +1,7 @@
 {
   "name": "petup_another_fifted_draft",
   "main": "expo-router/entry",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "scripts": {
     "server": "npm --prefix server run dev",
     "api:firewall": "powershell -ExecutionPolicy Bypass -File ./scripts/allow-api-port-5000.ps1",
@@ -25,6 +25,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/datetimepicker": "^9.1.0",
     "@react-navigation/native": "^7.0.0",
     "axios": "^1.7.7",
     "expo": "~54.0.34",

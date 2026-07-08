@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { displayImageUri } from '@/src/utils/uploadServerImage';
 
@@ -162,26 +163,26 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.purpleIsh },
   content: { padding: 16, paddingBottom: 40 },
   back: { fontSize: 14, textAlign: 'right', color: colors.darkPurple, paddingTop: 60 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 10 },
-  subtitle: { fontSize: 14, textAlign: 'right', color: '#333', marginBottom: 12 },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 10, color: colors.text },
+  subtitle: { fontSize: 14, textAlign: 'right', color: colors.textMuted, marginBottom: 12 },
   row: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#ccc' },
+  chip: { paddingVertical: 8, paddingHorizontal: 12, backgroundColor: colors.surface, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.cardBorder },
   chipActive: { backgroundColor: colors.pinkIsh, borderColor: colors.darkPurple },
   ageRow: { flexDirection: 'row-reverse', gap: 8, marginBottom: 12 },
-  ageInput: { flex: 1, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#ccc', padding: 10 },
+  ageInput: { flex: 1, backgroundColor: colors.surfaceMuted, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.darkPurple, padding: 10 },
   actionRow: { gap: 8, marginBottom: 16 },
-  primaryBtn: { backgroundColor: '#ffcdd2', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#c62828' },
-  primaryBtnText: { textAlign: 'center', fontWeight: '600', color: '#b71c1c' },
-  secondaryBtn: { backgroundColor: '#c8e6c9', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#2e7d32' },
-  secondaryBtnText: { textAlign: 'center', fontWeight: '600', color: '#1b5e20' },
-  empty: { textAlign: 'center', marginTop: 24, fontSize: 16 },
-  card: { backgroundColor: 'rgba(255,255,255,0.75)', borderRadius: 12, padding: 12, marginBottom: 12 },
+  primaryBtn: { backgroundColor: colors.darkPurple, borderRadius: radii.pill, padding: 12 },
+  primaryBtnText: { textAlign: 'center', fontWeight: '600', color: colors.white },
+  secondaryBtn: { backgroundColor: colors.surface, borderRadius: radii.pill, padding: 12, borderWidth: 1, borderColor: colors.darkPurple },
+  secondaryBtnText: { textAlign: 'center', fontWeight: '600', color: colors.darkPurple },
+  empty: { textAlign: 'center', marginTop: 24, fontSize: 16, color: colors.textMuted },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.cardBorder, padding: 12, marginBottom: 12 },
   cardHeader: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 8 },
-  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, overflow: 'hidden', fontWeight: 'bold', fontSize: 12 },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.sm, overflow: 'hidden', fontWeight: 'bold', fontSize: 12 },
   badgeLost: { backgroundColor: '#ffcdd2', color: '#b71c1c' },
   badgeFound: { backgroundColor: '#c8e6c9', color: '#1b5e20' },
-  cardTitle: { fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'right' },
-  cardImage: { width: '100%', height: 160, borderRadius: 8, marginBottom: 8 },
-  cardText: { fontSize: 14, textAlign: 'right', marginBottom: 2 },
+  cardTitle: { fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'right', color: colors.text },
+  cardImage: { width: '100%', height: 160, borderRadius: radii.md, marginBottom: 8 },
+  cardText: { fontSize: 14, textAlign: 'right', marginBottom: 2, color: colors.text },
   posterLink: { textAlign: 'right', marginTop: 8, color: colors.darkPurple, fontWeight: '600' },
 });

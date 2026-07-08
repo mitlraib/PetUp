@@ -6,7 +6,7 @@ import {
 import { useRouter } from 'expo-router';
 
 import { colors } from '@/src/utils/colors';
-import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getRegistrationAlert } from '@/src/utils/apiError';
 import eyeIconImage from '../../assets/images/eye.png';
@@ -115,79 +115,84 @@ export const Registration = ({ }) => {
 
   // הפיכת מספר הטלפון למספרים בלבד:
   const handleTelChange = (text) => {
-    const numericText = text.replace(/[^0-9]/g, '');
+    const numericText = text.replace(/[^0-9]/g, '').slice(0, 10);
     setTel(numericText);
   };
 
   const validateFields = () => {
-    let isValid=true
-  
+    let isValid = true
 
+    // תמיד מאפסים קודם — כדי שהודעות ישנות ייעלמו כששדה תוקן
+    let nextFirstName = ''
+    let nextLastName = ''
+    let nextPassword = ''
+    let nextMail = ''
+    let nextTel = ''
 
-  // ולידציה של שם :
-    if (!(firstName.length>1)) {
+    if (firstName.trim().length < 1) {
       isValid = false
-      
-      if (firstName.length < 1) {
-        {hebrew ? (setFirstNameMessage('נא למלא שם פרטי ')):(setFirstNameMessage( 'Please fill your first name!')) }
-      }
-      if (0<firstName.length < 2) {
-        {hebrew ? (setFirstNameMessage('השם הפרטי קצר מדי!')):(setFirstNameMessage( 'Your first name is too short!')) }
-      }
+      nextFirstName = hebrew ? 'נא למלא שם פרטי' : 'Please fill your first name!'
+    } else if (firstName.trim().length < 2) {
+      isValid = false
+      nextFirstName = hebrew ? 'השם הפרטי קצר מדי!' : 'Your first name is too short!'
     }
 
-    if (!(lastName.length>1)) {
+    if (lastName.trim().length < 1) {
       isValid = false
-      
-      
-      if (lastName.length < 1) {
-        {hebrew ? (setLastNameMessage('נא למלא שם משפחה ')):(setLastNameMessage( 'Please fill your last name!')) }
-      }
-      if (0<lastName.length < 2) {
-        {hebrew ? (setLastNameMessage('שם המשפחה קצר מדי!')):(setLastNameMessage( 'Your last name is too short!')) }
-      }
+      nextLastName = hebrew ? 'נא למלא שם משפחה' : 'Please fill your last name!'
+    } else if (lastName.trim().length < 2) {
+      isValid = false
+      nextLastName = hebrew ? 'שם המשפחה קצר מדי!' : 'Your last name is too short!'
     }
 
-  // ולידציה של סיסמה:
-    if (!(password.length > 6 && password.length <= 30)) {
+    if (password.length < 7) {
       isValid = false
-      if (password.length < 7) { 
-        {hebrew ? (setPasswordMessage('הסיסמה חייבת להיות מעל 6 ספרות!')) :
-          (setPasswordMessage('Password must include more than 6 charecters...'))}
-      }
-      if (password.length > 30) {
-        { hebrew ? (setPasswordMessage('אופסס.. הסתחררנו... לסיסמה יש יותר מדי ספרות...')) :
-          (setPasswordMessage('Your password is too long!'))}
-      }
-    }
-    
-    
-  // ולידציה של מייל:
-  if (!(mail.includes("@"))) {
-    isValid = false
-    {hebrew ? (setMailMessage('אופס.. נראה שהמייל לא תקין...')) :
-      setMailMessage('Your mail is unvalid!')}
-  }
-
-    // ולידציה של מספר טלפון:
-    if (!((tel.length === 9 || tel.length === 10) && tel[0] === '0')) {
-      
+      nextPassword = hebrew
+        ? 'הסיסמה חייבת להיות מעל 6 תווים!'
+        : 'Password must include more than 6 characters...'
+    } else if (password.length > 30) {
       isValid = false
-
-      if (tel.length < 9) {
-        {hebrew ? (setTelMessage('אופס.. נראה לנו שחסר לך כמה ספרות..')) :
-           (setTelMessage('This number is too short!'))}
-      } 
-
-      if (tel.length > 10) {
-        {hebrew ? ('אופס.. נראה לנו שיש לך כמה ספרות מיותרות כאן..'):('This number is too long!')}
-      }
-
-      if (tel[0] !== '0') {
-        { hebrew ? ('שים לב! מספר הטלפון חייב להתחיל בספרה 0!') : ('phone number must start with 0 !') }
-      }
+      nextPassword = hebrew
+        ? 'אופסס.. הסתחררנו... לסיסמה יש יותר מדי תווים...'
+        : 'Your password is too long!'
     }
 
+    if (!(mail.includes('@') && mail.trim().length > 3)) {
+      isValid = false
+      nextMail = hebrew ? 'אופס.. נראה שהמייל לא תקין...' : 'Your mail is invalid!'
+    }
+
+    const phoneDigits = tel.replace(/\D/g, '')
+    if (phoneDigits.length === 0) {
+      isValid = false
+      nextTel = hebrew ? 'נא למלא מספר טלפון' : 'Please fill your phone number!'
+    } else if (phoneDigits.length > 10) {
+      isValid = false
+      nextTel = hebrew
+        ? 'מספר הטלפון ארוך מדי (עד 10 ספרות)'
+        : 'Phone number is too long (max 10 digits)'
+    } else if (phoneDigits.length < 9) {
+      isValid = false
+      nextTel = hebrew
+        ? 'מספר הטלפון קצר מדי (לפחות 9 ספרות)'
+        : 'Phone number is too short (min 9 digits)'
+    } else if (phoneDigits[0] !== '0') {
+      isValid = false
+      nextTel = hebrew
+        ? 'שימו לב! מספר הטלפון חייב להתחיל בספרה 0'
+        : 'Phone number must start with 0'
+    } else if (!(phoneDigits.length === 9 || phoneDigits.length === 10)) {
+      isValid = false
+      nextTel = hebrew
+        ? 'אופס.. מספר הטלפון לא תקין'
+        : 'This phone number is invalid'
+    }
+
+    setFirstNameMessage(nextFirstName)
+    setLastNameMessage(nextLastName)
+    setPasswordMessage(nextPassword)
+    setMailMessage(nextMail)
+    setTelMessage(nextTel)
 
     return isValid
   }
@@ -380,6 +385,7 @@ export const Registration = ({ }) => {
                 onFocus={() => scrollInputIntoView(telRef, 140)}
                 keyboardType="numeric"
                 value={tel}
+                maxLength={10}
                 placeholder={hebrew ? 'טלפון: *' : 'Phone: *'}
                 placeholderTextColor={colors.inputPlaceholder}
               />
@@ -412,7 +418,7 @@ export const Registration = ({ }) => {
     style={[styles.textInput,{textAlign: hebrew? "right" : "left"},{height:75}]}
     onChangeText={setAboutYou}
     onFocus={() => scrollInputIntoView(aboutYouRef)}
-    placeholder={hebrew?" משהו נוסף שתרצה לספר לנו על עצמך:":"Anything else you would like to  tell us about yourself:"}
+    placeholder={hebrew?" משהו נוסף שתרצו לספר לנו על עצמכם:":"Anything else you would like to  tell us about yourself:"}
     placeholderTextColor={colors.inputPlaceholder}
   multiline={true}
               />
@@ -501,7 +507,8 @@ function createRegistrationStyles(textScale) {
   welcomeText: {
     fontSize: fs.xxl,
     textAlign: 'center',
-    marginBottom: 25
+    marginBottom: 25,
+    color: colors.text,
   },
   langSwitcher: {
     flexDirection: 'row-reverse',
@@ -515,27 +522,29 @@ function createRegistrationStyles(textScale) {
   },
   textInput: {
     marginTop: spacing.sm,
-    width: 200,
-    fontSize: sz(12),
+    width: 280,
+    height: 44,
+    fontSize: sz(14),
     textAlign: 'right',
-    borderColor: 'black',
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    backgroundColor: colors.pinkIsh,
-    paddingHorizontal: 10,
-    color: colors.black,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceMuted,
+    paddingHorizontal: 14,
+    color: colors.text,
   },
   textInput_wrapper: {
     marginTop: spacing.sm,
     alignItems:'center'
   },
   passwordFieldWrap: {
-    width: 200,
+    width: 280,
     position: 'relative',
   },
   eyeButton: {
     position: 'absolute',
     top: spacing.sm,
-    height: 36,
+    height: 44,
     justifyContent: 'center',
     width: 34,
   },
@@ -553,10 +562,10 @@ function createRegistrationStyles(textScale) {
     position: 'absolute',
     top: spacing.sm,
     left: 38,
-    right: 10,
-    height: 36,
-    lineHeight: 36,
-    fontSize: sz(12),
+    right: 14,
+    height: 44,
+    lineHeight: 44,
+    fontSize: sz(14),
     textAlign: 'right',
     writingDirection: 'rtl',
     color: colors.inputPlaceholder,
@@ -564,14 +573,17 @@ function createRegistrationStyles(textScale) {
   messageText: {
     fontSize: sz(12),
     color: 'red',
-    textAlign: 'right',
-    flexWrap: 'nowrap',
+    textAlign: 'center',
+    alignSelf: 'center',
+    width: '90%',
+    paddingHorizontal: 8,
+    flexWrap: 'wrap',
   },
   loginFooter: {
     paddingTop: spacing.sm,
     paddingBottom: spacing.xxxl,
     fontSize: sz(13),
-    color: colors.white,
+    color: colors.textMuted,
     textAlign: 'center',
     writingDirection: 'rtl',
     alignSelf: 'center',
@@ -579,6 +591,7 @@ function createRegistrationStyles(textScale) {
   loginLink: {
     fontWeight: '600',
     textDecorationLine: 'underline',
+    color: colors.darkPurple,
   },
   privacyRow: {
     alignSelf: 'center',
@@ -591,12 +604,12 @@ function createRegistrationStyles(textScale) {
   },
   privacyText: {
     fontSize: sz(12),
-    color: colors.white,
+    color: colors.textMuted,
     textAlign: 'center',
   },
   privacyLink: {
     fontSize: sz(12),
-    color: colors.white,
+    color: colors.darkPurple,
     textDecorationLine: 'underline',
     fontWeight: '600',
   },
@@ -605,22 +618,21 @@ function createRegistrationStyles(textScale) {
     alignItems: 'center',
   },
   registerText: {
-    color: 'purple',
+    color: colors.white,
     fontSize: sz(17),
     textAlign: 'center',
+    fontWeight: '600',
   },
   button: {
     marginTop: spacing.lg,
-    minWidth: 85,
-    height: 35,
-    paddingTop: 5,
-    paddingHorizontal: 14,
-    backgroundColor: colors.white,
+    minWidth: 140,
+    height: 44,
+    paddingHorizontal: 28,
+    backgroundColor: colors.darkPurple,
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: radii.pill,
   },
- 
- 
 });
 }
 

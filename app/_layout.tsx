@@ -27,7 +27,9 @@ const PetUpTheme = {
     ...DefaultTheme.colors,
     background: colors.purpleIsh,
     card: colors.purpleIsh,
-    text: '#1a1a1a',
+    text: colors.text,
+    border: colors.cardBorder,
+    primary: colors.darkPurple,
   },
 };
 // Prevent the splash screen from auto-hiding before asset loading is complete.

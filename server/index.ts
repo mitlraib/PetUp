@@ -2,7 +2,7 @@ import os from 'os'
 import express from 'express'
 import cors from 'cors'
 import database  from './database'
-import { isEmailConfigured, verifyEmailTransport } from './utils/mail'
+import { getLastEmailVerifyOk, isEmailConfigured, verifyEmailTransport } from './utils/mail'
 import userRouter from './routes/user.routes'
 import dogRouter from "./routes/dog.routes"
 import petRouter from "./routes/pet.routes"
@@ -10,6 +10,7 @@ import lostFoundRouter from "./routes/lostFound.routes"
 import multer from 'multer'
 import path from 'path'
 import fs from 'fs'
+import { optimizeUploadedImage } from './utils/optimizeImage'
 
 const app = express()
 const uploadsDir = path.join(__dirname, 'uploads')
@@ -40,6 +41,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     secure: IS_PRODUCTION,
     emailConfigured: isEmailConfigured(),
+    emailOk: getLastEmailVerifyOk(),
   })
 })
 
@@ -92,19 +94,29 @@ const storage = multer.diskStorage({
   
 const upload = multer({ storage: storage });
 
-app.post('/api/upload', upload.single('file'), (req, res) => {
+app.post('/api/upload', upload.single('file'), async (req, res) => {
   if (!req.file) {
       res.status(400).send('No file uploaded.');
       return
   }
 
-  const fileUrl = `/uploads/${req.file.filename}`;
-  
+  try {
+    const optimizedPath = await optimizeUploadedImage(req.file.path)
+    const fileUrl = `/uploads/${path.basename(optimizedPath)}`
     res.json({
-            status:201,
-            message: 'File uploaded successfully!',
-            data: fileUrl
-  });
+      status: 201,
+      message: 'File uploaded successfully!',
+      data: fileUrl,
+    })
+  } catch (err) {
+    console.error('[upload] optimize failed', err)
+    const fileUrl = `/uploads/${req.file.filename}`
+    res.json({
+      status: 201,
+      message: 'File uploaded successfully!',
+      data: fileUrl,
+    })
+  }
 });
 
 

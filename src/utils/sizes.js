@@ -1,5 +1,4 @@
 
-
 export const baseFontSizes = {
   sm: 10,
   md: 15,
@@ -21,14 +20,20 @@ export function buildScaledFontSizes(scale) {
   return out;
 }
 
-export const spacing  = {
-  sm:10,
-  md:15,
-  lg:20,
+export const spacing = {
+  sm: 10,
+  md: 15,
+  lg: 20,
   xl: 25,
   xxl: 30,
   xxxl: 35,
-  cubeSize:40
-
+  cubeSize: 40,
 };
 
+export const radii = {
+  sm: 12,
+  md: 20,
+  lg: 28,
+  xl: 36,
+  pill: 999,
+};

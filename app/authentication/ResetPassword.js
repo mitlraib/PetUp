@@ -6,7 +6,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 
 import { colors } from '@/src/utils/colors';
-import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getApiBaseUrl } from '@/constants/Network';
 import { getPasswordResetErrorMessage } from '@/src/utils/apiError';
@@ -58,7 +58,7 @@ export default function ResetPassword() {
       await axios.post(
         `${getApiBaseUrl()}/api/users/reset-password`,
         { email: trimmedEmail, code, password },
-        { timeout: 20000 }
+        { timeout: 60000 }
       );
       Alert.alert(
         hebrew ? 'הסיסמה עודכנה' : 'Password updated',
@@ -86,7 +86,7 @@ export default function ResetPassword() {
       await axios.post(
         `${getApiBaseUrl()}/api/users/forgot-password`,
         { email: trimmedEmail },
-        { timeout: 20000 }
+        { timeout: 60000 }
       );
       Alert.alert(
         hebrew ? 'נשלח שוב' : 'Sent again',
@@ -188,28 +188,32 @@ function createStyles(textScale) {
     backText: {
       color: colors.darkPurple,
       fontSize: fs.md,
+      fontWeight: '600',
     },
     title: {
       fontSize: fs.xxl,
       marginBottom: spacing.sm,
       textAlign: 'center',
+      color: colors.text,
     },
     subtitle: {
       fontSize: fs.md,
       textAlign: 'center',
-      color: colors.white,
+      color: colors.textMuted,
       marginBottom: spacing.lg,
       lineHeight: 22,
       maxWidth: 320,
     },
     textInput: {
-      backgroundColor: colors.pinkIsh,
-      borderColor: colors.darkBlue,
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.darkPurple,
       borderWidth: 1,
+      borderRadius: radii.lg,
       width: 320,
-      height: 40,
-      paddingHorizontal: 10,
+      height: 48,
+      paddingHorizontal: 16,
       marginBottom: spacing.md,
+      color: colors.text,
     },
     passwordFieldWrap: {
       width: 320,
@@ -224,7 +228,7 @@ function createStyles(textScale) {
       position: 'absolute',
       left: 4,
       top: 0,
-      height: 40,
+      height: 48,
       justifyContent: 'center',
       width: 36,
     },
@@ -236,24 +240,26 @@ function createStyles(textScale) {
       marginTop: spacing.sm,
       width: '80%',
       maxWidth: 280,
-      height: 45,
-      backgroundColor: colors.white,
+      height: 48,
+      backgroundColor: colors.darkPurple,
       justifyContent: 'center',
       alignItems: 'center',
-      borderRadius: 5,
+      borderRadius: radii.pill,
     },
     buttonText: {
-      color: colors.purple,
+      color: colors.white,
       fontSize: fs.lg,
+      fontWeight: '600',
     },
     linkBtn: {
       marginTop: spacing.lg,
       padding: spacing.sm,
     },
     linkText: {
-      color: colors.white,
+      color: colors.darkPurple,
       fontSize: fs.md,
       textDecorationLine: 'underline',
+      fontWeight: '600',
     },
   });
 }

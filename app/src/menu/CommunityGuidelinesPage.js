@@ -3,6 +3,7 @@ import { ScrollView, Text, StyleSheet, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 const GUIDELINES = [
   'כבדו משתמשים אחרים. אין להטריד, לאיים, להשפיל או לפרסם תוכן פוגעני.',
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     marginTop: 10,
     marginBottom: 12,
   },
@@ -87,13 +88,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#222',
+    color: colors.textMuted,
     marginBottom: 16,
     lineHeight: 22,
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 14,
     marginBottom: 12,
     flexDirection: 'row-reverse',
@@ -109,13 +112,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     lineHeight: 21,
   },
   noteBox: {
     marginTop: 8,
-    backgroundColor: 'rgba(255,255,255,0.4)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 14,
   },
   noteTitle: {
@@ -124,13 +129,13 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
     marginBottom: 6,
-    color: '#111',
+    color: colors.text,
   },
   noteText: {
     fontSize: 14,
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#222',
+    color: colors.textMuted,
     lineHeight: 20,
   },
 });

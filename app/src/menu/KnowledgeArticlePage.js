@@ -3,6 +3,7 @@ import { ScrollView, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { KNOWLEDGE_ARTICLES } from '@/src/content/knowledgeArticles';
 
 export default function KnowledgeArticlePage() {
@@ -37,6 +38,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.purpleIsh },
   content: { padding: 16, paddingBottom: 40 },
   back: { fontSize: 14, textAlign: 'right', color: colors.darkPurple, paddingTop: 60 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 12, marginBottom: 16 },
-  body: { fontSize: 16, textAlign: 'right', lineHeight: 26, color: '#222', writingDirection: 'rtl' },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 12, marginBottom: 16, color: colors.text },
+  body: {
+    fontSize: 16,
+    textAlign: 'right',
+    lineHeight: 26,
+    color: colors.text,
+    writingDirection: 'rtl',
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 16,
+  },
 });

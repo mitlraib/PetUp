@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { useAuth } from '@/src/context/AuthContext';
 
@@ -201,26 +202,28 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     marginTop: 10,
   },
   subtitle: {
     fontSize: 14,
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#333',
+    color: colors.textMuted,
     marginTop: 8,
     marginBottom: 18,
   },
   emptyText: {
     fontSize: 16,
     textAlign: 'center',
-    color: '#333',
+    color: colors.textMuted,
     marginTop: 24,
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 14,
     marginBottom: 12,
   },
@@ -229,28 +232,29 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     marginBottom: 6,
   },
   text: {
     fontSize: 14,
     textAlign: 'right',
     writingDirection: 'rtl',
-    color: '#222',
+    color: colors.text,
     marginBottom: 4,
     lineHeight: 20,
   },
   input: {
     marginTop: 10,
     borderWidth: 1,
-    borderColor: '#B7A4D6',
-    borderRadius: 10,
-    backgroundColor: '#fff',
+    borderColor: colors.cardBorder,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surfaceMuted,
     minHeight: 70,
     textAlign: 'right',
     writingDirection: 'rtl',
     paddingHorizontal: 12,
     paddingVertical: 10,
+    color: colors.text,
   },
   row: {
     flexDirection: 'row',
@@ -260,14 +264,15 @@ const styles = StyleSheet.create({
   },
   statusButton: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.darkPurple,
-    borderRadius: 10,
+    borderColor: colors.cardBorder,
+    borderRadius: radii.pill,
     paddingVertical: 10,
   },
   statusButtonActive: {
-    backgroundColor: '#E9DDFB',
+    backgroundColor: colors.pinkIsh,
+    borderColor: colors.darkPurple,
   },
   statusButtonText: {
     textAlign: 'center',

@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext';
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 export default function DislikedDogsHistory() {
   const { user } = useAuth();
@@ -61,10 +62,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     marginBottom: 100,
+    backgroundColor: colors.purpleIsh,
   },
   name: {
     fontSize: 22,
-    color: 'black',
+    color: colors.text,
     paddingTop: 40,
     paddingHorizontal: 30,
     alignSelf: 'center',
@@ -72,7 +74,7 @@ const styles = StyleSheet.create({
   },
   noDogs: {
     fontSize: 22,
-    color: 'black',
+    color: colors.text,
     paddingTop: 100,
     padding: 40,
     alignSelf: 'center',
@@ -86,11 +88,16 @@ const styles = StyleSheet.create({
   },
   menuHeader: {
     fontSize: 18,
-    borderColor: 'black',
-    borderWidth: 2,
-    color: 'black',
+    borderColor: colors.cardBorder,
+    borderWidth: 1,
+    color: colors.text,
     marginTop: 30,
-    backgroundColor: colors.pinkIsh,
-    padding: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: 14,
+    textAlign: 'center',
+    alignSelf: 'center',
+    width: '90%',
+    writingDirection: 'rtl',
   },
 });

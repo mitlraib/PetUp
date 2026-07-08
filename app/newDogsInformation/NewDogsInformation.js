@@ -6,11 +6,15 @@ import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import { getApiBaseUrl, resolveApiAssetUrl } from "@/constants/Network";
 import DogPhotoWithOrgLogo from '@/src/components/DogPhotoWithOrgLogo';
+import BoneInfoPanel from '@/src/components/BoneInfoPanel';
+import NamePill from '@/src/components/NamePill';
 import axios from 'axios';
 import _ from 'lodash';
 
 import { titles } from '@/src/menu/headers';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { useAuth } from '@/src/context/AuthContext';
 import { useDogs } from '@/src/context/DogContext';
 import {
@@ -25,6 +29,7 @@ import { getStoredString, storeString } from '@/src/utils/storage';
 import { DETAILS_TUTORIAL_KEY } from '@/src/utils/onboarding';
 
 const { width, height } = Dimensions.get('window');
+const BONE_PANEL_WIDTH = Math.round((width - 28) * 0.74);
 const TUTORIAL_BUBBLE_WIDTH = Math.min(width - 32, 320);
 const TUTORIAL_BUBBLE_EST_HEIGHT = 148;
 const TUTORIAL_ARROW_SIZE = 10;
@@ -35,14 +40,14 @@ const DETAILS_TUTORIAL_STEPS = [
     anchor: 'like',
     placement: 'above',
     title: 'כאן לוחצים לייק',
-    text: 'לחצי כאן כדי לסמן ❤️ ולהוסיף את הכלב לרשימת הלייקים.',
+    text: 'כאן אפשר לסמן ❤️ ולהוסיף את הכלב לרשימת הלייקים.',
   },
   {
     id: 'dislike',
     anchor: 'dislike',
     placement: 'above',
     title: 'כאן דיסלייק',
-    text: 'לחצי כאן כדי לסמן X אם הכלב פחות מתאים לך.',
+    text: 'כאן אפשר לסמן X אם הכלב פחות מתאים.',
   },
 ];
 
@@ -439,18 +444,38 @@ const NewDogsInformation = () => {
 
         return (
         <View style={styles.card}>
-          <DogPhotoWithOrgLogo
-            dog={dog}
-            imageUri={resolveApiAssetUrl(dog.image)}
-            containerStyle={styles.image}
-            resizeMode="cover"
-          />
-          <Text style={styles.imageName}>❤️ {dog.name} ❤️</Text>
+          <View style={styles.photoBlock}>
+            <DogPhotoWithOrgLogo
+              dog={dog}
+              imageUri={resolveApiAssetUrl(dog.image)}
+              containerStyle={styles.image}
+              resizeMode="cover"
+            />
+            <NamePill name={dog.name} style={styles.namePillOverlap} />
+          </View>
+          <BoneInfoPanel style={styles.bonePanel} contentStyle={styles.boneContent}>
+            {ageText ? (
+              <Text style={styles.tagsContainerText}>
+                גיל: <Text style={styles.tagsValue}>{ageText}</Text>
+              </Text>
+            ) : null}
+            {sexText ? (
+              <Text style={styles.tagsContainerText}>
+                מין: <Text style={styles.tagsValue}>{sexText}</Text>
+              </Text>
+            ) : null}
+            <Text style={styles.tagsContainerText}>
+              מיקום בארץ: <Text style={styles.tagsValue}>{dog.location}</Text>
+            </Text>
+            {breedText ? (
+              <Text style={styles.tagsContainerText}>
+                גזע: <Text style={styles.tagsValue}>{breedText}</Text>
+              </Text>
+            ) : null}
+          </BoneInfoPanel>
           <Text style={styles.imageDescribe}>{dog.description}</Text>
 
           {renderTagRow(
-            ageText ? `גיל: ${ageText}` : null,
-            sexText ? `מין: ${sexText}` : null,
             sizeText ? sizeText : null,
             formatBoolField(
               dog.indoor,
@@ -487,16 +512,13 @@ const NewDogsInformation = () => {
             ),
           )}
           <View style={styles.cardMetaBlock}>
-
-            <Text style={styles.tagsContainerText}>מיקום בארץ: {dog.location}</Text>
-            {breedText ? (
-              <Text style={styles.tagsContainerText}>גזע: {breedText}</Text>
-            ) : null}
             <Text style={styles.tagsContainerText}>
-              {isOrganizationDog(dog) ? 'שם העמותה' : 'שם איש קשר'}: {dog.contactName}
+              {isOrganizationDog(dog) ? 'שם העמותה' : 'שם איש קשר'}:{' '}
+              <Text style={styles.tagsValue}>{dog.contactName}</Text>
             </Text>
-            <Text style={styles.tagsContainerText}>מספר טלפון של איש קשר: {dog.contactTel}</Text>
-
+            <Text style={styles.tagsContainerText}>
+              מספר טלפון של איש קשר: <Text style={styles.tagsValue}>{dog.contactTel}</Text>
+            </Text>
           </View>
           {isOrganizationDog(dog) && dog.organizationWebsite ? (
             <Pressable onPress={async () => {
@@ -509,7 +531,7 @@ const NewDogsInformation = () => {
           ) : dog.owner ? (
           <Pressable
           onPress={() => router.push({pathname: "/newDogsInformation/UserProfile", params: {userId: dog.owner}})} >
-          <Text style={styles.linkText}> בקר בפרופיל של הבעלים   </Text>
+          <Text style={styles.linkText}> לפרופיל של הבעלים   </Text>
         </Pressable>
           ) : null}
 
@@ -527,9 +549,10 @@ const NewDogsInformation = () => {
 
             {!isOrganizationDog(dog) ? (
             <Pressable onPress={whenMessegeClicked} style={styles.actionButton}>
-              <Image
-                source={require('../../assets/images/messegeIkon.png')}
-                style={styles.messegeIcon}
+              <MaterialCommunityIcons
+                name="email-outline"
+                size={32}
+                color={colors.darkPurple}
               />
             </Pressable>
             ) : null}
@@ -675,10 +698,17 @@ const styles = StyleSheet.create({
   menuIconContainer: {
     width: 40,
     height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
   menuIcon: {
-    width: 40,
-    height: 40,
+    width: 22,
+    height: 22,
   },
 
   menu: {
@@ -687,7 +717,7 @@ const styles = StyleSheet.create({
     right: 0,
     width: width / 2,
     height: height,
-    backgroundColor: 'white',
+    backgroundColor: colors.surface,
     padding: 10,
     elevation: 7,
     zIndex: 7,
@@ -695,34 +725,56 @@ const styles = StyleSheet.create({
   xstayle: {
     marginTop: 40,
     marginLeft: 10,
-
   },
   xStyleText: {
     fontSize: 20,
-    color: colors.purpleIsh
-
+    color: colors.darkPurple,
   },
   menuText: {
     marginTop: 20,
     fontSize: 16,
     paddingTop: 20,
-    textAlign: 'right'
+    textAlign: 'right',
+    color: colors.text,
   },
 
   card: {
     alignSelf: 'center',
-    width: width - 20,
-    padding: 10,
-    marginVertical: 10,
-    borderRadius: 5,
-    elevation: 2,
+    width: width - 28,
+    padding: 14,
+    marginVertical: 12,
+    borderRadius: radii.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.cardBorder,
+    elevation: 4,
     alignItems: 'center',
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    overflow: 'visible',
+  },
+  photoBlock: {
+    width: '100%',
+    position: 'relative',
+    zIndex: 2,
+  },
+  namePillOverlap: {
+    position: 'absolute',
+    bottom: -16,
+    alignSelf: 'center',
+    left: '18%',
+    right: '18%',
   },
   image: {
     width: '100%',
-    height: 300,
-    borderRadius: 10,
-    marginBottom: 8,
+    height: 280,
+    borderRadius: radii.lg,
+    marginBottom: 0,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
   imageName: {
     fontSize: 24,
@@ -731,14 +783,29 @@ const styles = StyleSheet.create({
     padding: 10,
     width: '100%',
     writingDirection: 'rtl',
+    color: colors.text,
   },
   imageDescribe: {
-    fontSize: 16,
+    fontSize: 15,
     textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 4,
+    marginTop: 10,
+    marginBottom: 8,
+    paddingHorizontal: 6,
     width: '100%',
     writingDirection: 'rtl',
+    color: colors.textMuted,
+    lineHeight: 22,
+  },
+  bonePanel: {
+    marginTop: 22,
+    width: BONE_PANEL_WIDTH,
+    aspectRatio: 1000 / 520,
+    alignSelf: 'center',
+  },
+  boneContent: {
+    width: '52%',
+    marginBottom: 0,
+    paddingVertical: 10,
   },
   tagsContainer: {
     flexDirection: 'row-reverse',
@@ -749,18 +816,23 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tagsContainerText: {
-    fontSize: 16,
+    fontSize: 15,
     marginVertical: 2,
-    textAlign: 'center',
-    paddingHorizontal: 10,
+    textAlign: 'right',
+    paddingHorizontal: 6,
     width: '100%',
     writingDirection: 'rtl',
+    color: colors.textMuted,
+  },
+  tagsValue: {
+    color: colors.text,
+    fontWeight: '700',
   },
   tagChip: {
-    backgroundColor: 'rgba(255, 198, 255, 0.72)',
+    backgroundColor: colors.surfaceMuted,
     borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: radii.pill,
     paddingVertical: 6,
     paddingHorizontal: 12,
     maxWidth: '100%',
@@ -785,10 +857,12 @@ const styles = StyleSheet.create({
   cardMetaBlock: {
     width: '100%',
     alignItems: 'center',
+    marginTop: 4,
   },
   messegeIcon: {
-    width: 35,
-    height: 35,
+    width: 28,
+    height: 28,
+    tintColor: colors.darkPurple,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -798,18 +872,23 @@ const styles = StyleSheet.create({
     width: '100%',
     marginTop: 20,
     marginBottom: 48,
-    gap: 36,
+    gap: 28,
   },
   actionButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 52,
-    minHeight: 52,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
   },
   X: {
-    fontSize: 28,
+    fontSize: 26,
     textAlign: 'center',
     color: colors.darkPurple,
+    fontWeight: '700',
   },
   activeDislike: {
     color: '#c62828',
@@ -820,7 +899,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   likeIcon: {
-    fontSize: 28,
+    fontSize: 26,
     textAlign: 'center',
   },
   tutorialOverlay: {

@@ -1,22 +1,31 @@
 
 export const colors = {
   white: '#fff',
-  darkBlue: '#252250',
-purpleIsh: '#da8ee7',
-  darkPurple: '#35063e',
-  lighterPurpleIsh: '#D488D4',
+  black: '#1a1a1a',
+  text: '#2A1B33',
+  textMuted: '#6B5A75',
+  darkBlue: '#3D2A4A',
+  /** Soft lilac app background (mock + logo right-dog tone) */
+  purpleIsh: '#E4D0EF',
+  /** Deep purple chrome from logo heart / name pills */
+  darkPurple: '#4A2C6E',
+  lighterPurpleIsh: '#C9A8DE',
   darkBeige: '#D4CFC1',
   lightBlue: '#ADD8E6',
   lightGrey: '#e8e8e8',
   lightGreish: '#f8f8f8',
-pinkIsh: '#FFC6FF',
-purple: '#b100cd',
-orgBadgeBg: 'rgba(255, 198, 255, 0.92)',
-orgBadgeBorder: '#D488D4',
-orgBadgeText: '#8E24AA',
-/** צבע אחיד ל-placeholder בכל שדות הטקסט */
-inputPlaceholder: 'rgba(0, 0, 0, 0.4)',
-
+  /** Soft lavender for inputs / secondary surfaces */
+  pinkIsh: '#F0E4F7',
+  purple: '#6B3FA0',
+  surface: '#FFFFFF',
+  surfaceMuted: '#F3EAF8',
+  orgBadgeBg: 'rgba(243, 234, 248, 0.95)',
+  orgBadgeBorder: '#C9A8DE',
+  orgBadgeText: '#4A2C6E',
+  /** צבע אחיד ל-placeholder בכל שדות הטקסט */
+  inputPlaceholder: 'rgba(74, 44, 110, 0.45)',
+  cardBorder: 'rgba(74, 44, 110, 0.18)',
+  shadow: 'rgba(74, 44, 110, 0.18)',
 }
 
 export default colors;

@@ -3,6 +3,7 @@ import { ScrollView, Text, StyleSheet, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 const SECTIONS = [
   {
@@ -118,21 +119,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     marginTop: 10,
   },
   subtitle: {
     fontSize: 15,
     textAlign: 'center',
     writingDirection: 'rtl',
-    color: '#333',
+    color: colors.textMuted,
     marginTop: 10,
     marginBottom: 18,
     lineHeight: 22,
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 14,
     marginBottom: 12,
     alignItems: 'center',
@@ -142,7 +145,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     writingDirection: 'rtl',
-    color: '#111',
+    color: colors.text,
     marginBottom: 8,
     width: '100%',
   },
@@ -150,13 +153,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
     writingDirection: 'rtl',
-    color: '#222',
+    color: colors.text,
     lineHeight: 22,
     width: '100%',
   },
   noteBox: {
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 14,
     marginTop: 8,
     alignItems: 'center',
@@ -174,7 +179,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     writingDirection: 'rtl',
-    color: '#333',
+    color: colors.textMuted,
     lineHeight: 21,
     width: '100%',
   },

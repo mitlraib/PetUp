@@ -6,6 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext';
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import SafePressable from '../../../components/common/SafePressable';
 
 
@@ -95,11 +96,12 @@ export default function MyLikedDogs() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-marginBottom:100
+    marginBottom: 100,
+    backgroundColor: colors.purpleIsh,
   },
   name: {
     fontSize: 22,
-    color: "black",
+    color: colors.text,
     paddingTop:100,
     padding: 40,
     alignSelf:'center',
@@ -109,7 +111,7 @@ marginBottom:100
   },
   noDogs: {
     fontSize: 22,
-    color: "black",
+    color: colors.text,
     paddingTop:100,
     padding: 40,
     alignSelf:'center',
@@ -137,12 +139,13 @@ marginBottom:100
 
   menuHeader: {
     fontSize: 18,
-    borderColor: "black",
-    borderWidth:2,
-    color: "black",
+    borderColor: colors.cardBorder,
+    borderWidth: 1,
+    color: colors.text,
     marginTop:40,
-    backgroundColor:colors.pinkIsh,
-    padding: 5,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: 14,
     textAlign: 'center',
     alignSelf: 'center',
     width: '90%',

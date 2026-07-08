@@ -13,6 +13,8 @@
     "restore:letlive-photos": "tsx scripts/restoreLetlivePhotos.ts",
     "watermark:letlive": "tsx scripts/watermarkLetlivePhotos.ts",
     "recolor:letlive-logo": "tsx scripts/recolorLetliveLogo.ts",
+    "prepare:logo-bg": "tsx scripts/prepareLogoBackground.ts",
+    "generate:brand-assets": "tsx scripts/regenerateBrandAssets.ts",
     "generate:app-icons": "tsx scripts/generateAppIcons.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -36,12 +38,12 @@
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^9.0.1",
     "path": "^0.12.7",
+    "sharp": "^0.35.2",
     "tsx": "^4.19.3",
     "typescript": "^5.9.2"
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.1",
-    "nodemon": "^3.1.9",
-    "sharp": "^0.35.2"
+    "nodemon": "^3.1.9"
   }
 }

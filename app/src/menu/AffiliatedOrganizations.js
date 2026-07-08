@@ -5,6 +5,7 @@ import {
 import { useRouter } from 'expo-router';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { AFFILIATED_ORGANIZATIONS } from '@/src/content/affiliatedOrganizations';
 
 export default function AffiliatedOrganizations() {
@@ -113,21 +114,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlign: 'center',
     writingDirection: 'rtl',
-    color: '#333',
+    color: colors.textMuted,
     marginBottom: 16,
     lineHeight: 22,
   },
   card: {
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     padding: 16,
     marginBottom: 12,
     alignItems: 'center',
   },
   logoWrap: {
     alignItems: 'center',
-    backgroundColor: colors.white,
-    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
     padding: 16,
     marginBottom: 12,
   },
@@ -147,7 +150,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
-    color: '#333',
+    color: colors.text,
     lineHeight: 21,
     width: '100%',
     writingDirection: 'rtl',
@@ -156,7 +159,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginTop: 6,
-    color: '#444',
+    color: colors.textMuted,
     width: '100%',
     writingDirection: 'rtl',
   },
@@ -169,16 +172,14 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   linkBtn: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.darkPurple,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.darkPurple,
+    borderRadius: radii.pill,
   },
   linkBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.darkPurple,
+    color: colors.white,
   },
 });

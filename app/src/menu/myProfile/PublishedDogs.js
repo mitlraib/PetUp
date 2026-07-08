@@ -1,76 +1,157 @@
-import { View, Text, StyleSheet,Pressable,FlatList ,Platform,StatusBar,Alert } from 'react-native'
-import React from 'react'
-import { colors } from '@/src/utils/colors';
+import { View, Text, StyleSheet, Pressable, FlatList, Platform, StatusBar, ActivityIndicator } from 'react-native'
+import React, { useCallback, useEffect, useState } from 'react'
+import axios from 'axios';
+import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { useRouter } from 'expo-router';
+import { getApiBaseUrl } from '@/constants/Network';
 
 export default function PublishedDogs() {
-    const router = useRouter();
+  const router = useRouter();
+  const [publishedDogsList, setPublishedDogsList] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-    const publishedDogsList = [
-        { id: '1', title: 'dog 1' },
-        { id: '2', title: 'dog 2' },
-    ];
-    
+  const loadPublishedDogs = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [ownedDogsResponse, userResponse] = await Promise.all([
+        axios.get(`${getApiBaseUrl()}/api/pet/my-dogs`),
+        axios.get(`${getApiBaseUrl()}/api/users/me`),
+      ]);
 
-    const returnToMyProfile = () => {
-        router.navigate('src/menu/myProfile/MyProfile');
-      }
-    
-     const renderPublishedDogs = ({ item }) => (
-        <View style={styles.publishedDogs}>
-         <Pressable
-           style={styles.publishedDog}
-         onPress={() => Alert.alert("Item Pressed", `You pressed: ${item.title}`)}
-             >
-                 <Text>{item.title}</Text></Pressable>
-        </View>
+      const ownedDogs = Array.isArray(ownedDogsResponse.data?.data) ? ownedDogsResponse.data.data : [];
+      const postedDogs = Array.isArray(userResponse.data?.data?.dogs) ? userResponse.data.data.dogs : [];
+
+      const mergedDogs = [...postedDogs, ...ownedDogs].filter(
+        (dog, index, arr) => arr.findIndex((item) => String(item?._id || item?.id) === String(dog?._id || dog?.id)) === index
       );
-  return (
-      <View style={styles.container}>
-          
-          <Pressable
-          onPress={() =>{returnToMyProfile()}} >
-          <Text style={styles.X}> X חזור </Text>
-          </Pressable>
-          
 
-          <Text style={styles.text}>כלבים שפירסמתי: </Text>
-          
-          <FlatList
-            style={styles.publishedDogs}
-      data={publishedDogsList} // הנתונים להצגה
-      renderItem={renderPublishedDogs} // מה להציג עבור כל פריט
-      keyExtractor={item => item.id} // מפתח ייחודי לכל פריט
-    />
+      setPublishedDogsList(mergedDogs);
+    } catch (error) {
+      setPublishedDogsList([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPublishedDogs();
+  }, [loadPublishedDogs]);
+
+  const returnToMyProfile = () => {
+    router.push('/src/menu/myProfile/MyProfile');
+  };
+
+  const openDogDetails = (dog) => {
+    if (!dog) return;
+
+    const hasPublishedAdFields = dog.description || dog.location || dog.contactTel;
+    if (hasPublishedAdFields && (dog._id || dog.id)) {
+      router.push({
+        pathname: '/newDogsInformation/NewDogsInformation',
+        params: { id: String(dog._id || dog.id) },
+      });
+      return;
+    }
+
+    router.push('/src/menu/MyDogProfilePage');
+  };
+
+  const renderPublishedDogs = ({ item }) => (
+    <View style={styles.rowWrap}>
+      <Pressable style={styles.publishedDog} onPress={() => openDogDetails(item)}>
+        <Text style={styles.dogName}>{item.name || 'ללא שם'}</Text>
+        {item.breed ? <Text style={styles.dogMeta}>גזע: {Array.isArray(item.breed) ? item.breed.join(', ') : item.breed}</Text> : null}
+        {item.location ? <Text style={styles.dogMeta}>מיקום: {item.location}</Text> : null}
+      </Pressable>
     </View>
-  )
+  );
+
+  return (
+    <View style={styles.container}>
+      <Pressable onPress={() => { returnToMyProfile() }} >
+        <Text style={styles.X}> X חזור </Text>
+      </Pressable>
+
+      <Text style={styles.text}>כלבים שפרסמתי</Text>
+
+      {loading ? (
+        <ActivityIndicator style={styles.loader} color={colors.darkPurple} />
+      ) : (
+        <FlatList
+          style={styles.list}
+          contentContainerStyle={publishedDogsList.length === 0 ? styles.emptyListContent : undefined}
+          data={publishedDogsList}
+          renderItem={renderPublishedDogs}
+          keyExtractor={(item) => String(item._id || item.id)}
+          ListEmptyComponent={<Text style={styles.emptyText}>עדיין לא פרסמת כלבים.</Text>}
+        />
+      )}
+    </View>
+  );
 }
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: colors.purpleIsh,
-        paddingTop: 15,
-        marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-    },
-    text: {
-        color: "black",
-        fontSize: 22,
-        textAlign:'right',
-        paddingRight: 40,
-paddingBottom:40
-    },
-    publishedDogs: {
-        color: 'black',
-        fontSize:20,
-        marginLeft: 10,
-        paddingTop: 6
-    
-      },
-      publishedDog: {
-        backgroundColor: '#A472AB',
-        padding: 5,
-        marginRight: 40,
-        marginVertical: 8,
-        marginHorizontal: 16,
-      },
+  container: {
+    flex: 1,
+    backgroundColor: colors.purpleIsh,
+    paddingTop: 15,
+    marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+  },
+  X: {
+    fontSize: 14,
+    textAlign: 'left',
+    color: colors.darkPurple,
+    paddingTop: 55,
+    paddingLeft: 24,
+  },
+  text: {
+    color: colors.text,
+    fontSize: 22,
+    textAlign: 'right',
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    writingDirection: 'rtl',
+  },
+  loader: {
+    marginTop: 40,
+  },
+  list: {
+    flex: 1,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: 16,
+    paddingHorizontal: 24,
+  },
+  rowWrap: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  publishedDog: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 14,
+  },
+  dogName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: 6,
+  },
+  dogMeta: {
+    fontSize: 15,
+    color: colors.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginTop: 2,
+  },
 })

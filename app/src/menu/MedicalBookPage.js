@@ -15,6 +15,7 @@ import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { uploadImageUri, displayImageUri } from '@/src/utils/uploadServerImage';
 import { parseDateInput, formatDisplayDate } from '@/src/utils/parseDateInput';
@@ -191,18 +192,18 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.purpleIsh },
   back: { fontSize: 14, textAlign: 'right', color: colors.darkPurple, paddingTop: 60 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginVertical: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', textAlign: 'right', marginTop: 16, marginBottom: 8 },
-  card: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 10, padding: 12, marginBottom: 8 },
-  cardTitle: { fontSize: 16, fontWeight: 'bold', textAlign: 'right' },
-  cardText: { fontSize: 14, textAlign: 'right', marginTop: 4 },
-  docImage: { width: '100%', height: 180, borderRadius: 8, marginTop: 8 },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#bbb', borderRadius: 10, padding: 12, marginBottom: 8, fontSize: 16 },
-  btn: { backgroundColor: colors.pinkIsh, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: colors.darkPurple },
-  btnText: { textAlign: 'center', fontWeight: '600' },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginVertical: 12, color: colors.text },
+  sectionTitle: { fontSize: 18, fontWeight: '600', textAlign: 'right', marginTop: 16, marginBottom: 8, color: colors.text },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.cardBorder, padding: 12, marginBottom: 8 },
+  cardTitle: { fontSize: 16, fontWeight: 'bold', textAlign: 'right', color: colors.text },
+  cardText: { fontSize: 14, textAlign: 'right', marginTop: 4, color: colors.textMuted },
+  docImage: { width: '100%', height: 180, borderRadius: radii.md, marginTop: 8 },
+  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: radii.lg, padding: 12, marginBottom: 8, fontSize: 16, color: colors.text },
+  btn: { backgroundColor: colors.darkPurple, borderRadius: radii.pill, padding: 12, marginBottom: 8 },
+  btnText: { textAlign: 'center', fontWeight: '600', color: colors.white },
   row: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: { padding: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#ccc' },
+  chip: { padding: 8, backgroundColor: colors.surface, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.cardBorder },
   chipActive: { backgroundColor: colors.pinkIsh, borderColor: colors.darkPurple },
-  chipText: { fontSize: 13 },
+  chipText: { fontSize: 13, color: colors.text },
   link: { color: colors.darkPurple, marginTop: 12 },
 });

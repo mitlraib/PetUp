@@ -8,6 +8,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import SafePressable from '../../../components/common/SafePressable';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 import axios from 'axios';
 import { getApiBaseUrl } from "@/constants/Network"
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
 
   tagsContainerText: {
     fontSize: 16,
-    color: "black",
+    color: colors.text,
     textAlign:'right',
     padding: 5,
 
@@ -189,44 +190,47 @@ const styles = StyleSheet.create({
   message:{
     fontSize: 18,
     textAlign:'right',
-  borderColor: "black",
-  borderWidth: 2,
-  color: "black",
+  borderColor: colors.cardBorder,
+  borderWidth: 1,
+  borderRadius: radii.lg,
+  color: colors.text,
   marginTop: 40,
-  backgroundColor: colors.lightBlue,
-  padding: 5
+  marginHorizontal: 16,
+  backgroundColor: colors.surface,
+  padding: 14
 },
   actionRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: 8,
-    paddingHorizontal: 5,
+    paddingHorizontal: 16,
     paddingBottom: 8,
   },
   actionButton: {
-    borderColor: colors.darkBlue,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: '#fff',
+    borderRadius: radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
   },
   actionButtonText: {
-    color: colors.darkBlue,
+    color: colors.darkPurple,
     fontSize: 14,
+    fontWeight: '600',
   },
 
   header: {
     fontSize: 20,
     textAlign:'right',
-    color: "black",
+    color: colors.text,
     marginTop: 40,
     fontWeight:'bold',
     padding: 5
   },
   emptyMessages: {
     fontSize: 18,
-    color: '#444',
+    color: colors.textMuted,
     textAlign: 'center',
     padding: 24,
     marginTop: 20,

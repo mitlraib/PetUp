@@ -7,12 +7,17 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 
 import { useAuth } from '@/src/context/AuthContext'
-import ProfileImage from '../../../../assets/images/ProfileImage.jpg'; 
+import ProfileImage from '../../../../assets/images/logo.png'; 
 import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 function profileImageUri(rawUrl) {
-  if (!rawUrl) return null;
+  if (!rawUrl || String(rawUrl).trim() === '') return null;
+  // Ignore legacy remote placeholder avatar — treat as "no photo"
+  if (String(rawUrl).includes('pngegg.com') || String(rawUrl).includes('user-avatars')) {
+    return null;
+  }
   if (rawUrl.startsWith('file://') || rawUrl.startsWith('content://')) return rawUrl;
   return resolveApiAssetUrl(rawUrl) || rawUrl;
 }
@@ -68,6 +73,8 @@ export default function MyProfile() {
     }
   },[user])
 
+  const hasCustomProfileImage = Boolean(image);
+
 
   const uploadProfileImage = async (localUri) => {
     const formData = new FormData();
@@ -107,6 +114,41 @@ export default function MyProfile() {
     } finally {
       setSavingImage(false);
     }
+  };
+
+  const removeProfileImage = () => {
+    if (savingImage || !image) return;
+
+    Alert.alert(
+      'הסרת תמונת פרופיל',
+      'להסיר את התמונה ולחזור לברירת המחדל?',
+      [
+        { text: 'ביטול', style: 'cancel' },
+        {
+          text: 'הסר',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setSavingImage(true);
+              const response = await axios.put(
+                `${getApiBaseUrl()}/api/users/updateDetails`,
+                { image: '' }
+              );
+              if (response.data?.error || !response.data?.data) {
+                throw new Error(response.data?.error || 'הסרת התמונה נכשלה');
+              }
+              setUser({ ...response.data.data, image: '' });
+              setImage(null);
+              setPickedImage(false);
+            } catch (e) {
+              Alert.alert('שגיאה', e?.message || 'לא הצלחנו להסיר את התמונה');
+            } finally {
+              setSavingImage(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   const updateData = async () => {
@@ -184,7 +226,7 @@ export default function MyProfile() {
   
 
     const myPublishedDogs = () => {
-      router.navigate('src/menu/myProfile/PublishedDogs');
+      router.push('/src/menu/myProfile/PublishedDogs');
   }
   
 
@@ -195,15 +237,21 @@ export default function MyProfile() {
           <Text style={styles.X} > X חזור </Text>
         </Pressable>
           
-          <Pressable onPress={whenProfileImage} style={styles.profileImage} disabled={savingImage}>
+          <Pressable onPress={whenProfileImage} style={styles.profileImageWrap} disabled={savingImage}>
           <Image
             source={image ? { uri: image } : ProfileImage}
-            style={styles.profileImage}
+            style={[styles.profileImage, !image && styles.profileImageLogo]}
+            resizeMode={image ? 'cover' : 'contain'}
           />
+      </Pressable>
           {savingImage ? (
             <Text style={styles.savingImageText}>שומר תמונה...</Text>
           ) : null}
-      </Pressable>
+          {hasCustomProfileImage && !savingImage ? (
+            <Pressable onPress={removeProfileImage} style={styles.removePhotoBtn} hitSlop={8}>
+              <Text style={styles.removePhotoText}>הסר תמונה / חזרה לברירת מחדל</Text>
+            </Pressable>
+          ) : null}
 
 
       
@@ -331,12 +379,23 @@ const styles = StyleSheet.create({
   width: '100%',
 },
 
-  profileImage: {
-    paddingTop: 20,
+  profileImageWrap: {
+    marginTop: 20,
     width: 200,
     height: 200,
-    borderRadius:100,
-    alignSelf:'center'
+    borderRadius: 100,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1.5,
+    borderColor: colors.cardBorder,
+  },
+  profileImage: {
+    width: '100%',
+    height: '100%',
+  },
+  profileImageLogo: {
+    padding: 28,
   },
   savingImageText: {
     textAlign: 'center',
@@ -344,9 +403,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.darkPurple,
   },
+  removePhotoBtn: {
+    alignSelf: 'center',
+    marginTop: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  removePhotoText: {
+    textAlign: 'center',
+    fontSize: 14,
+    color: colors.darkPurple,
+    textDecorationLine: 'underline',
+    writingDirection: 'rtl',
+  },
   name: {
     fontSize: 22,
-    color: "black",
+    color: colors.text,
     paddingTop:60,
     padding: 40,
     alignSelf:'stretch',
@@ -356,18 +428,19 @@ const styles = StyleSheet.create({
   image: {
     width: 200,
     height: 200,
-    borderRadius: 8,
+    borderRadius: radii.md,
     alignSelf: 'center',
     marginBottom: 16,
   },
 
   menuHeader: {
     fontSize: 18,
-    borderColor: "black",
-    borderWidth:2,
-    color: "black",
+    borderColor: colors.cardBorder,
+    borderWidth: 1,
+    color: colors.text,
     marginTop:40,
-    backgroundColor:colors.lightBlue,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
     paddingVertical: 10,
     paddingHorizontal: 12,
     textAlign: 'right',
@@ -379,34 +452,35 @@ const styles = StyleSheet.create({
     fontSize: 18,
     textAlign: 'center',
     minWidth: 140,
-    borderRadius: 15,
+    borderRadius: radii.pill,
     alignSelf: 'flex-end',
-    borderColor: "black",
-    borderWidth:2,
     marginTop: 40,
     marginBottom:40,
-    backgroundColor:colors.lightBlue,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    backgroundColor: colors.darkPurple,
+    color: colors.white,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    fontWeight: '600',
+    overflow: 'hidden',
   },
   textInput: {
-    borderColor: colors.text,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
+    borderRadius: radii.lg,
+    padding: 12,
     marginBottom: 12,
     fontSize: 16,
-    backgroundColor: 'white',
+    backgroundColor: colors.surfaceMuted,
 
   },
   changeFildsTextInput: {
-    borderColor: colors.text,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
+    borderRadius: radii.lg,
+    padding: 12,
     marginTop:12,
     fontSize: 16,
-    backgroundColor: 'white',
+    backgroundColor: colors.surfaceMuted,
     textAlign: 'right',
     textAlignVertical: 'top',
     writingDirection: 'rtl',

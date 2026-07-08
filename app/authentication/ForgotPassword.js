@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 
 import { colors } from '@/src/utils/colors';
-import { buildScaledFontSizes, spacing } from '@/src/utils/sizes';
+import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getApiBaseUrl } from '@/constants/Network';
 import { getPasswordResetErrorMessage } from '@/src/utils/apiError';
@@ -34,7 +34,8 @@ export default function ForgotPassword() {
       await axios.post(
         `${getApiBaseUrl()}/api/users/forgot-password`,
         { email: trimmed },
-        { timeout: 20000 }
+        // Render free tier cold-starts can exceed 20s before SMTP finishes.
+        { timeout: 60000 }
       );
       Alert.alert(
         hebrew ? 'נשלח קוד לאימייל' : 'Code sent',
@@ -121,41 +122,46 @@ function createStyles(textScale) {
     backText: {
       color: colors.darkPurple,
       fontSize: fs.md,
+      fontWeight: '600',
     },
     title: {
       fontSize: fs.xxl,
       marginBottom: spacing.sm,
       textAlign: 'center',
+      color: colors.text,
     },
     subtitle: {
       fontSize: fs.md,
       textAlign: 'center',
-      color: colors.white,
+      color: colors.textMuted,
       marginBottom: spacing.lg,
       lineHeight: 22,
       maxWidth: 320,
     },
     textInput: {
-      backgroundColor: colors.pinkIsh,
-      borderColor: colors.darkBlue,
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.darkPurple,
       borderWidth: 1,
+      borderRadius: radii.lg,
       width: 320,
-      height: 40,
-      paddingHorizontal: 10,
+      height: 48,
+      paddingHorizontal: 16,
       marginBottom: spacing.lg,
+      color: colors.text,
     },
     button: {
       width: '80%',
       maxWidth: 280,
-      height: 45,
-      backgroundColor: colors.white,
+      height: 48,
+      backgroundColor: colors.darkPurple,
       justifyContent: 'center',
       alignItems: 'center',
-      borderRadius: 5,
+      borderRadius: radii.pill,
     },
     buttonText: {
-      color: colors.purple,
+      color: colors.white,
       fontSize: fs.lg,
+      fontWeight: '600',
     },
   });
 }

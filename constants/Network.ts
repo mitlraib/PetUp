@@ -7,11 +7,16 @@ const ANDROID_EMULATOR_HOST = '10.0.2.2'
 
 export const SERVER_PORT = 5000
 
+/** Hosted API — used in production and as a last-resort when local API is down in Expo. */
+export const PRODUCTION_API_BASE_URL = 'https://petup-3457.onrender.com'
+
 const HEALTH_PATH = '/api/health'
 /** Same stack as app requests (fetch can behave differently on some RN builds). */
 const PROBE_TIMEOUT_MS = 8000
 const PROBE_ROUNDS = 2
 const PROBE_ROUND_GAP_MS = 500
+/** Render free tier often sleeps; give health probe longer on HTTPS. */
+const PRODUCTION_PROBE_TIMEOUT_MS = 25000
 
 /**
  * LAN IPv4 of the PC running `npm run server` (`ipconfig`).
@@ -34,12 +39,10 @@ function isSecureApiUrl(url: string): boolean {
 
 function requireProductionHttpsBaseUrl(): string {
   const fromEnv = getEnvBaseUrl()
-  if (!fromEnv || !isSecureApiUrl(fromEnv)) {
-    throw new Error(
-      'Production build requires EXPO_PUBLIC_API_BASE_URL=https://your-api-domain.com (set in .env or EAS build env)'
-    )
+  if (fromEnv && isSecureApiUrl(fromEnv)) {
+    return fromEnv
   }
-  return fromEnv
+  return PRODUCTION_API_BASE_URL
 }
 
 function getEnvApiHostOnly(): string | null {
@@ -132,9 +135,10 @@ function collectNativeCandidateBaseUrls(): string[] {
 async function probeApiHealth(baseUrl: string): Promise<boolean> {
   const root = baseUrl.replace(/\/$/, '')
   const url = `${root}${HEALTH_PATH}`
+  const timeout = /^https:\/\//i.test(root) ? PRODUCTION_PROBE_TIMEOUT_MS : PROBE_TIMEOUT_MS
   try {
     const res = await axios.get(url, {
-      timeout: PROBE_TIMEOUT_MS,
+      timeout,
       validateStatus: (s: number) => s >= 200 && s < 300,
     })
     return res.status === 200
@@ -199,15 +203,28 @@ export async function ensureApiBaseUrlResolved(): Promise<void> {
 
         const candidates = collectNativeCandidateBaseUrls()
         const { base: picked, ok: healthOk } = await pickFirstReachableBase(candidates)
-        cachedApiBaseUrl = picked.replace(/\/$/, '')
+
+        if (healthOk) {
+          cachedApiBaseUrl = picked.replace(/\/$/, '')
+        } else {
+          // Local API down (common) — use hosted Render so auth features still work in Expo.
+          const hosted =
+            (getEnvBaseUrl() && isSecureApiUrl(getEnvBaseUrl()!))
+              ? getEnvBaseUrl()!
+              : PRODUCTION_API_BASE_URL
+          const hostedOk = await probeApiHealth(hosted)
+          cachedApiBaseUrl = hostedOk ? hosted.replace(/\/$/, '') : picked.replace(/\/$/, '')
+        }
 
         if (__DEV__) {
           console.log(
             '[PetUp API] using',
             cachedApiBaseUrl,
             healthOk
-              ? '(health OK)'
-              : '(no health reply - run API: npm run server, same Wi-Fi, npm run api:firewall, or npm run dev)'
+              ? '(local health OK)'
+              : cachedApiBaseUrl.startsWith('https://')
+                ? '(fallback to hosted API — local server offline)'
+                : '(no health reply - run API: npm run server, same Wi-Fi)'
           )
         }
       } catch (e) {

@@ -1,8 +1,9 @@
 
 //ApplicationFormPage.js
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, ImageBackground, KeyboardAvoidingView, Platform, Keyboard, findNodeHandle } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
@@ -119,31 +120,20 @@ export const ApplicationFormPage = () => {
   const router = useRouter();
 
   const scrollRef = useRef(null);
-  const scrollContentRef = useRef(null);
-  const activeInputRef = useRef(null);
-  const contactNameWrapperRef = useRef(null);
-  const contactPhoneWrapperRef = useRef(null);
-  const organizationWebsiteWrapperRef = useRef(null);
+  const activeFieldRef = useRef(null);
+  const fieldLayoutsRef = useRef({});
 
-  const scrollFieldIntoView = useCallback((wrapperRef, extraOffset = 24) => {
-    activeInputRef.current = wrapperRef;
+  const registerFieldLayout = useCallback((fieldKey, y) => {
+    fieldLayoutsRef.current[fieldKey] = y;
+  }, []);
+
+  const scrollFieldIntoView = useCallback((fieldKey, extraOffset = 24) => {
+    activeFieldRef.current = fieldKey;
     const run = () => {
-      const wrapper = wrapperRef?.current;
-      const contentNode = scrollContentRef.current;
       const scrollNode = scrollRef.current;
-      if (!wrapper || !contentNode || !scrollNode) return;
-      if (typeof wrapper.measureLayout !== 'function') return;
-
-      const contentHandle = findNodeHandle(contentNode);
-      if (!contentHandle) return;
-
-      wrapper.measureLayout(
-        contentHandle,
-        (_x, y) => {
-          scrollNode.scrollTo({ y: Math.max(0, y - extraOffset), animated: true });
-        },
-        () => {},
-      );
+      const y = fieldLayoutsRef.current[fieldKey];
+      if (!scrollNode || typeof y !== 'number') return;
+      scrollNode.scrollTo({ y: Math.max(0, y - extraOffset), animated: true });
     };
 
     requestAnimationFrame(run);
@@ -153,14 +143,14 @@ export const ApplicationFormPage = () => {
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const showSub = Keyboard.addListener(showEvent, () => {
-      if (activeInputRef.current) {
-        scrollFieldIntoView(activeInputRef.current, 24);
+      if (activeFieldRef.current) {
+        scrollFieldIntoView(activeFieldRef.current, 24);
       }
     });
     const hideSub = Keyboard.addListener(
       Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
       () => {
-        activeInputRef.current = null;
+        activeFieldRef.current = null;
       },
     );
     return () => {
@@ -169,8 +159,8 @@ export const ApplicationFormPage = () => {
     };
   }, [scrollFieldIntoView]);
 
-  const focusContactField = useCallback((wrapperRef, extraOffset = 24) => {
-    scrollFieldIntoView(wrapperRef, extraOffset);
+  const focusContactField = useCallback((fieldKey, extraOffset = 24) => {
+    scrollFieldIntoView(fieldKey, extraOffset);
   }, [scrollFieldIntoView]);
 
 
@@ -432,10 +422,7 @@ export const ApplicationFormPage = () => {
 
 
   return (
-    <ImageBackground
-      source={{ uri: 'https://marketplace.canva.com/EAFKY9-Frd0/1/0/900w/canva-purple-cute-dog%27s-paw-and-bone-seamless-phone-wallpaper-U_g_N0rsOTw.jpg' }}
-      style={styles.backgroundImage}
-    >
+    <View style={styles.container}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -449,7 +436,7 @@ export const ApplicationFormPage = () => {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-      <View ref={scrollContentRef} collapsable={false}>
+      <View>
 
       < Pressable
           onPress={returnToMainPage}  disabled={isNavigate}>
@@ -929,7 +916,7 @@ export const ApplicationFormPage = () => {
 
         {isOrganizationChecked ? (
           <>
-            <View ref={organizationWebsiteWrapperRef} collapsable={false}>
+            <View onLayout={(e) => registerFieldLayout('organizationWebsite', e.nativeEvent.layout.y)}>
               <TextInput
                 style={styles.textInput}
                 onChangeText={setOrganizationWebsite}
@@ -937,36 +924,36 @@ export const ApplicationFormPage = () => {
                 value={organizationWebsite}
                 autoCapitalize="none"
                 keyboardType="url"
-                onFocus={() => focusContactField(organizationWebsiteWrapperRef, 40)}
-                onBlur={() => { activeInputRef.current = null; }}
+                onFocus={() => focusContactField('organizationWebsite', 40)}
+                onBlur={() => { activeFieldRef.current = null; }}
               />
             </View>
             <Text style={styles.warningText}>{organizationWebsiteUnfil}</Text>
           </>
         ) : null}
 
-        <View ref={contactNameWrapperRef} collapsable={false}>
+        <View onLayout={(e) => registerFieldLayout('contactName', e.nativeEvent.layout.y)}>
           <TextInput
             style={styles.textInput}
             onChangeText={setContactName}
             placeholder={isOrganizationChecked ? "שם העמותה:" : "שם איש קשר:"}
             value={contactName}
-            onFocus={() => focusContactField(contactNameWrapperRef, 40)}
-            onBlur={() => { activeInputRef.current = null; }}
+            onFocus={() => focusContactField('contactName', 40)}
+            onBlur={() => { activeFieldRef.current = null; }}
           />
         </View>
         <Text style={styles.warningText} >{contactNameUnfil}</Text>
 
 
-        <View ref={contactPhoneWrapperRef} collapsable={false}>
+        <View onLayout={(e) => registerFieldLayout('contactPhone', e.nativeEvent.layout.y)}>
           <TextInput
             style={styles.textInput}
             onChangeText={setContactPhoneNumber}
             placeholder="מספר טלפון של איש קשר:"
             value={contactPhoneNumber}
             keyboardType="phone-pad"
-            onFocus={() => focusContactField(contactPhoneWrapperRef, 40)}
-            onBlur={() => { activeInputRef.current = null; }}
+            onFocus={() => focusContactField('contactPhone', 40)}
+            onBlur={() => { activeFieldRef.current = null; }}
           />
         </View>
 
@@ -986,11 +973,15 @@ export const ApplicationFormPage = () => {
         </Pressable>
         </View>
       </KeyboardAvoidingView>
-    </ImageBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.purpleIsh,
+  },
   keyboardAvoid: {
     flex: 1,
   },
@@ -1001,10 +992,6 @@ const styles = StyleSheet.create({
     padding: 15,
     paddingTop: 50,
     paddingBottom: 100,
-  },
-  backgroundImage: {
-    flex: 1,
-    resizeMode: 'cover',
   },
   X: {
     fontSize: 14,
@@ -1017,18 +1004,20 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 25,
     textAlign: 'center',
-    paddingTop: 25
+    paddingTop: 25,
+    color: colors.text,
   },
 
   textInput: {
-    borderColor: colors.text,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
+    borderRadius: radii.lg,
+    padding: 12,
     marginBottom: 12,
     fontSize: 16,
-    backgroundColor: 'white',
+    backgroundColor: colors.surfaceMuted,
     textAlign: 'right',
+    color: colors.text,
   },
   descriptionInput: {
     height: 120,
@@ -1038,6 +1027,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'stretch',
     marginTop: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 14,
   },
   contactSectionTitle: {
     fontSize: 18,
@@ -1051,6 +1045,11 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 24,
     paddingTop: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 14,
   },
   traitsSectionTitle: {
     fontWeight: 'bold',
@@ -1058,6 +1057,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     alignSelf: 'stretch',
     marginBottom: 12,
+    color: colors.text,
   },
   traitsList: {
     flexDirection: 'row-reverse',
@@ -1074,12 +1074,14 @@ const styles = StyleSheet.create({
     paddingRight: 8,
     fontSize: 15,
     textAlign: 'right',
+    color: colors.text,
   },
   checkbox: {
     width: 22,
     height: 22,
     borderWidth: 2,
-    borderColor: colors.text,
+    borderColor: colors.darkPurple,
+    borderRadius: radii.sm,
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
@@ -1088,6 +1090,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     backgroundColor: colors.darkPurple,
+    borderRadius: 4,
   },
   optionText: {
     fontSize: 16,
@@ -1108,13 +1111,28 @@ const styles = StyleSheet.create({
   },
   choiceSection: {
     marginBottom: 10,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 12,
   },
   choiceSectionTitle: {
     fontSize: 15,
     fontWeight: '600',
     color: colors.darkPurple,
     textAlign: 'right',
+    writingDirection: 'rtl',
+    width: '100%',
+    alignSelf: 'stretch',
     marginBottom: 6,
+  },
+  breedPlaceholder: {
+    fontSize: 16,
+    color: colors.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    width: '100%',
   },
   choiceOption: {
     flexDirection: 'row-reverse',
@@ -1147,78 +1165,83 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   ageInput: {
-    borderColor: colors.text,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     padding: 10,
     fontSize: 16,
-    backgroundColor: 'white',
+    backgroundColor: colors.surfaceMuted,
     width: 100,
     textAlign: 'center',
+    color: colors.text,
   },
   ageInputFull: {
-    borderColor: colors.text,
+    borderColor: colors.darkPurple,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: radii.lg,
     padding: 10,
     marginBottom: 12,
     fontSize: 16,
-    backgroundColor: 'white',
+    backgroundColor: colors.surfaceMuted,
     textAlign: 'right',
+    color: colors.text,
   },
   breedDropdown: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderColor: colors.cardBorder,
+    borderRadius: radii.lg,
     marginBottom: 12,
     padding: 10,
-    backgroundColor: 'white',
+    backgroundColor: colors.surface,
   },
   breedOption: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: 8,
   },
   breedOptionText: {
     fontSize: 16,
+    color: colors.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   submitFooter: {
     paddingHorizontal: 15,
     paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 14 : 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.darkPurple,
+    borderTopColor: colors.cardBorder,
     alignItems: 'center',
   },
   submitButton: {
-    backgroundColor: colors.white,
-    borderColor: colors.darkPurple,
-    borderWidth: 1,
+    backgroundColor: colors.darkPurple,
     width: '100%',
     maxWidth: 200,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: radii.pill,
     alignItems: 'center',
   },
   submitButtonText: {
-    color: colors.purpleIsh,
+    color: colors.white,
     fontSize: 18,
     fontWeight: '600',
   },
   messageContainer: {
     marginTop: 16,
     padding: 10,
-    backgroundColor: '#f0f0f0',
-    borderRadius: 8,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.lg,
   },
   messageText: {
     fontSize: 16,
     color: colors.text,
   },
   imageUploadButton: {
-    backgroundColor: colors.white,
-    padding: 10,
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    padding: 12,
+    borderRadius: radii.pill,
     alignItems: 'center',
     alignSelf: 'center',
     borderColor: colors.darkPurple,
@@ -1228,11 +1251,12 @@ const styles = StyleSheet.create({
   imageUploadText: {
     color: colors.darkPurple,
     fontSize: 16,
+    fontWeight: '600',
   },
   image: {
     width: 200,
     height: 200,
-    borderRadius: 8,
+    borderRadius: radii.md,
     alignSelf: 'center',
     marginBottom: 16,
   },
@@ -1240,7 +1264,7 @@ const styles = StyleSheet.create({
       width: 20,
       height: 20,
       borderWidth: 1,
-      borderColor: 'black',
+      borderColor: colors.darkPurple,
       marginLeft: 6,
   },
   traitsStyleSelected: {

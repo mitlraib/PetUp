@@ -6,6 +6,7 @@ import axios from "axios";
 import { useRouter } from 'expo-router';
 import { getApiBaseUrl } from "@/constants/Network";
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 
 export default function SendMessage() {
 
@@ -17,7 +18,11 @@ export default function SendMessage() {
 
 
     const returnToDetailsPage = () => {
-        router.navigate('newDogsInformation/NewDogsInformation');
+        if (router.canGoBack()) {
+            router.back()
+            return
+        }
+        router.replace('/swipepage/SwipePage')
       }
 
     const sendMessage = async () => {
@@ -45,7 +50,7 @@ export default function SendMessage() {
                 },
             })
             setMessage("")
-            Alert.alert("ההודעה נשלחה")
+            Alert.alert("ההודעה נשלחה", "ההודעה נשלחה לבעלי הכלב.")
           } catch (error) {
             console.error(error)
             Alert.alert("שליחת ההודעה נכשלה", error?.response?.data?.error || "נסו שוב מאוחר יותר")
@@ -147,49 +152,48 @@ const styles = StyleSheet.create({
         padding: 20,
         margin: 40,
         borderColor: colors.darkPurple,
-        borderWidth: 2,
-        borderRadius: 8,
-        backgroundColor: colors.white,
-        color: '#1a1a1a',
+        borderWidth: 1,
+        borderRadius: radii.lg,
+        backgroundColor: colors.surfaceMuted,
+        color: colors.text,
         textAlign: 'right',
         minHeight: 120,
         zIndex: 1,
     },
     sendButton: {
-        width: 100,
-        height: 40,
-        backgroundColor: colors.pinkIsh,
+        width: 140,
+        height: 48,
+        backgroundColor: colors.darkPurple,
         justifyContent: 'center',
         alignSelf: 'center',
-        borderColor: colors.darkBlue,
-        borderWidth:1,
-        borderRadius:20,
+        borderRadius: radii.pill,
         marginBottom: 12,
         zIndex: 1,
     },
     sendButtonText: {
         fontSize: 18,
         textAlign:'center',
-        color: colors.darkBlue,
-        paddingTop: 7,
+        color: colors.white,
+        fontWeight: '600',
     },
     secondaryButton: {
         minWidth: 180,
-        minHeight: 40,
+        minHeight: 44,
         justifyContent: 'center',
         alignSelf: 'center',
-        borderColor: colors.darkBlue,
+        borderColor: colors.darkPurple,
         borderWidth: 1,
-        borderRadius: 20,
-        backgroundColor: '#fff',
+        borderRadius: radii.pill,
+        backgroundColor: colors.surface,
         marginBottom: 12,
         paddingHorizontal: 16,
     },
     secondaryButtonText: {
         fontSize: 16,
         textAlign: 'center',
-        color: colors.darkBlue,
+        color: colors.darkPurple,
         paddingVertical: 8,
+        fontWeight: '600',
     },
     X: {
         fontSize: 14,

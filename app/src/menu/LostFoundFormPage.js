@@ -18,6 +18,7 @@ import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { uploadImageUri } from '@/src/utils/uploadServerImage';
 import { useAuth } from '@/src/context/AuthContext';
@@ -268,17 +269,17 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.purpleIsh },
   content: { padding: 16, paddingBottom: 320 },
   back: { fontSize: 14, textAlign: 'right', color: colors.darkPurple, paddingTop: 60 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginVertical: 12 },
-  imageBtn: { alignSelf: 'center', marginBottom: 16, width: '100%', height: 180, backgroundColor: '#fff', borderRadius: 12, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#ccc' },
-  image: { width: '100%', height: 180, borderRadius: 12 },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginVertical: 12, color: colors.text },
+  imageBtn: { alignSelf: 'center', marginBottom: 16, width: '100%', height: 180, backgroundColor: colors.surface, borderRadius: radii.lg, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.cardBorder },
+  image: { width: '100%', height: 180, borderRadius: radii.lg },
   imageBtnText: { color: colors.darkPurple },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#bbb', borderRadius: 10, padding: 12, marginBottom: 10, fontSize: 16 },
+  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.darkPurple, borderRadius: radii.lg, padding: 12, marginBottom: 10, fontSize: 16, color: colors.text },
   inputError: { borderColor: '#c62828' },
   errorText: { color: '#c62828', textAlign: 'right', marginTop: -6, marginBottom: 10, fontSize: 14 },
   area: { minHeight: 80 },
   row: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: { padding: 10, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#ccc' },
+  chip: { paddingVertical: 10, paddingHorizontal: 14, backgroundColor: colors.surface, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.cardBorder },
   chipActive: { backgroundColor: colors.pinkIsh, borderColor: colors.darkPurple },
-  submitBtn: { backgroundColor: colors.pinkIsh, borderRadius: 12, padding: 14, marginTop: 8, borderWidth: 1, borderColor: colors.darkPurple },
-  submitText: { textAlign: 'center', fontSize: 16, fontWeight: '600' },
+  submitBtn: { backgroundColor: colors.darkPurple, borderRadius: radii.pill, padding: 14, marginTop: 8 },
+  submitText: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: colors.white },
 });

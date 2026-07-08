@@ -16,6 +16,7 @@ import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 
 import colors from '@/src/utils/colors';
+import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { displayImageUri } from '@/src/utils/uploadServerImage';
 
@@ -164,25 +165,25 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.purpleIsh },
   back: { fontSize: 14, textAlign: 'right', color: colors.darkPurple, paddingTop: 60 },
-  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 8 },
-  subtitle: { fontSize: 14, textAlign: 'right', color: '#333', marginBottom: 16, lineHeight: 20 },
-  poster: { borderRadius: 16, padding: 20, marginBottom: 16, borderWidth: 3 },
+  title: { fontSize: 22, fontWeight: 'bold', textAlign: 'right', marginTop: 8, color: colors.text },
+  subtitle: { fontSize: 14, textAlign: 'right', color: colors.textMuted, marginBottom: 16, lineHeight: 20 },
+  poster: { borderRadius: radii.xl, padding: 20, marginBottom: 16, borderWidth: 3, backgroundColor: colors.surface },
   posterLost: { backgroundColor: '#fff5f5', borderColor: '#c62828' },
   posterFound: { backgroundColor: '#f1f8f4', borderColor: '#2e7d32' },
-  posterBanner: { fontSize: 28, fontWeight: 'bold', textAlign: 'center', marginBottom: 4 },
+  posterBanner: { fontSize: 28, fontWeight: 'bold', textAlign: 'center', marginBottom: 4, color: colors.text },
   posterBrand: { fontSize: 14, textAlign: 'center', color: colors.darkPurple, marginBottom: 12, fontWeight: '600' },
-  posterImage: { width: '100%', height: 220, borderRadius: 12, marginBottom: 12 },
-  posterImagePlaceholder: { width: '100%', height: 220, borderRadius: 12, backgroundColor: '#eee', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+  posterImage: { width: '100%', height: 220, borderRadius: radii.lg, marginBottom: 12 },
+  posterImagePlaceholder: { width: '100%', height: 220, borderRadius: radii.lg, backgroundColor: colors.surfaceMuted, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   posterPlaceholderText: { fontSize: 64 },
-  posterName: { fontSize: 24, fontWeight: 'bold', textAlign: 'center', marginBottom: 8 },
-  posterLine: { fontSize: 16, textAlign: 'center', marginBottom: 4 },
-  posterDesc: { fontSize: 15, textAlign: 'center', marginTop: 8, marginBottom: 8, lineHeight: 22, paddingHorizontal: 8 },
-  posterContactBox: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 10, padding: 12, marginTop: 12 },
-  posterContactTitle: { fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginBottom: 4 },
-  posterContact: { fontSize: 16, textAlign: 'center' },
-  posterFooter: { fontSize: 13, textAlign: 'center', marginTop: 12, color: '#444' },
-  shareBtn: { backgroundColor: colors.pinkIsh, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.darkPurple },
-  shareBtnText: { textAlign: 'center', fontSize: 16, fontWeight: '600' },
+  posterName: { fontSize: 24, fontWeight: 'bold', textAlign: 'center', marginBottom: 8, color: colors.text },
+  posterLine: { fontSize: 16, textAlign: 'center', marginBottom: 4, color: colors.text },
+  posterDesc: { fontSize: 15, textAlign: 'center', marginTop: 8, marginBottom: 8, lineHeight: 22, paddingHorizontal: 8, color: colors.textMuted },
+  posterContactBox: { backgroundColor: colors.surface, borderRadius: radii.md, padding: 12, marginTop: 12, borderWidth: 1, borderColor: colors.cardBorder },
+  posterContactTitle: { fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginBottom: 4, color: colors.text },
+  posterContact: { fontSize: 16, textAlign: 'center', color: colors.text },
+  posterFooter: { fontSize: 13, textAlign: 'center', marginTop: 12, color: colors.textMuted },
+  shareBtn: { backgroundColor: colors.darkPurple, borderRadius: radii.pill, padding: 14 },
+  shareBtnText: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: colors.white },
   resolveBtn: { marginTop: 10, padding: 12 },
   resolveBtnText: { textAlign: 'center', color: colors.darkPurple, textDecorationLine: 'underline' },
   link: { color: colors.darkPurple, marginTop: 12 },

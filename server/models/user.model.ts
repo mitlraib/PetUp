@@ -29,7 +29,7 @@ const UserSchema = new mongoose.Schema<User>({
     tel: { type: Number, required: true },
     experience: { type: String, required: true },
     aboutYou: { type: String, required: true },
-    image: { type: String, required:false, default: "https://e7.pngegg.com/pngimages/178/595/png-clipart-user-profile-computer-icons-login-user-avatars-monochrome-black-thumbnail.png"},
+    image: { type: String, required:false, default: ""},
     likes: [{ type: Schema.Types.ObjectId, ref: "dogs" }],
     dislikes: [{ type: Schema.Types.ObjectId, ref: "dogs" }],
     blockedUsers: [{ type: Schema.Types.ObjectId, ref: "users" }]

@@ -37,8 +37,8 @@ export function getPasswordResetErrorMessage(error, hebrew) {
       ? 'שירות המייל לא מוגדר בשרת. צרו קשר עם התמיכה.'
       : 'Email service is not configured. Please contact support.',
     email_send_failed: hebrew
-      ? 'לא הצלחנו לשלוח מייל. ודאו שהאימייל זהה לזה שאיתו נרשמתם, ובדקו גם בתיקיית ספאם. אם הבעיה נמשכת — צרו קשר.'
-      : 'Could not send the email. Use the same email you registered with and check spam. Contact support if it persists.',
+      ? 'שליחת המייל נכשלה בשרת (SMTP). בדקו ב-Render ש-SMTP_USER ו-SMTP_PASS (סיסמת אפליקציה של Gmail) נכונים, ואז נסו שוב. בדקו גם בספאם.'
+      : 'The server failed to send email (SMTP). Check Render SMTP_USER / SMTP_PASS (Gmail App Password), then try again. Also check spam.',
     invalid_reset_code: hebrew ? 'קוד האימות שגוי.' : 'The verification code is incorrect.',
     invalid_password: hebrew
       ? 'הסיסמה חייבת להיות בין 7 ל-30 תווים.'
@@ -60,12 +60,31 @@ export function getPasswordResetErrorMessage(error, hebrew) {
 export function getApiErrorMessage(error, hebrew) {
   const data = error?.response?.data
   if (data != null && data.error != null && data.error !== '') {
-    if (data.error === 'email_already_exists') {
-      return hebrew
+    const code = String(data.error)
+    const loginMap = {
+      email_already_exists: hebrew
         ? 'מייל כבר קיים במערכת. אפשר להתחבר או להשתמש במייל אחר.'
-        : 'This email is already registered. Sign in or use a different email.'
+        : 'This email is already registered. Sign in or use a different email.',
+      'User not found': hebrew
+        ? 'המייל לא נמצא במערכת. בדקו שהקלדתם נכון, או הירשמו אם עדיין אין חשבון.'
+        : 'This email was not found. Check the spelling, or register if you do not have an account yet.',
+      user_not_found: hebrew
+        ? 'המייל לא נמצא במערכת. בדקו שהקלדתם נכון, או הירשמו אם עדיין אין חשבון.'
+        : 'This email was not found. Check the spelling, or register if you do not have an account yet.',
+      'Email or password incorrect': hebrew
+        ? 'הסיסמה שגויה, נסו שוב.'
+        : 'Incorrect password. Please try again.',
+      email_or_password_incorrect: hebrew
+        ? 'הסיסמה שגויה, נסו שוב.'
+        : 'Incorrect password. Please try again.',
     }
-    return String(data.error)
+    if (loginMap[code]) return loginMap[code]
+    if (/user not found/i.test(code)) {
+      return hebrew
+        ? 'המייל לא נמצא במערכת. בדקו שהקלדתם נכון, או הירשמו אם עדיין אין חשבון.'
+        : 'This email was not found. Check the spelling, or register if you do not have an account yet.'
+    }
+    return code
   }
   if (typeof data === 'string' && data.length > 0) {
     return data

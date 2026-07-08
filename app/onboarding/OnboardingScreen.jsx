@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import colors from '@/src/utils/colors';
-import { spacing } from '@/src/utils/sizes';
+import { spacing, radii } from '@/src/utils/sizes';
 import { markOnboardingSeen } from '@/src/utils/onboarding';
 import SoundToggleButton from '@/src/components/SoundToggleButton';
 
@@ -72,7 +72,7 @@ export default function OnboardingScreen({ onComplete }) {
   const renderSlide = ({ item }) => (
     <View style={[styles.slide, styles.slideContent]}>
       <View style={styles.logoWrap}>
-        <Image source={require('../../assets/images/splash.png')} style={styles.logo} resizeMode="contain" />
+        <Image source={require('../../assets/images/logo.png')} style={styles.logo} resizeMode="contain" />
       </View>
       <Text style={styles.emoji}>{item.emoji}</Text>
       <Text style={styles.title}>{item.title}</Text>
@@ -157,16 +157,14 @@ const styles = StyleSheet.create({
     transform: [{ scaleX: -1 }],
   },
   logoWrap: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    overflow: 'hidden',
+    width: 140,
+    height: 140,
     marginBottom: spacing.lg,
     alignSelf: 'center',
   },
   logo: {
-    width: 96,
-    height: 96,
+    width: 140,
+    height: 140,
   },
   emoji: {
     fontSize: 56,
@@ -183,7 +181,7 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 18,
     lineHeight: 28,
-    color: colors.darkBlue,
+    color: colors.textMuted,
     textAlign: 'center',
     writingDirection: 'rtl',
     maxWidth: 320,
@@ -202,22 +200,22 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(53, 6, 62, 0.25)',
+    backgroundColor: 'rgba(74, 44, 110, 0.25)',
   },
   dotActive: {
     width: 24,
     backgroundColor: colors.darkPurple,
   },
   cta: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
+    backgroundColor: colors.darkPurple,
+    borderRadius: radii.pill,
     paddingVertical: 14,
     alignItems: 'center',
   },
   ctaText: {
     fontSize: 20,
     fontWeight: '700',
-    color: colors.purple,
+    color: colors.white,
     writingDirection: 'rtl',
   },
 });
