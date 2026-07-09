@@ -4,8 +4,12 @@ import fs from "fs"
 
 const HEART = path.join(__dirname, "../../assets/images/logo-heart-source.png")
 const OUT_DIR = path.join(__dirname, "../../assets/images")
+/** App lilac — matches colors.purpleIsh / right-dog tone in the logo */
 const LILAC = { r: 228, g: 208, b: 239, alpha: 1 }
 const SIZE = 1024
+/** Smaller heart on home-screen icon (safe zone for Android adaptive) */
+const ICON_FILL = 0.56
+const ADAPTIVE_FOREGROUND_FILL = 0.5
 
 async function whiteToTransparent(srcPath: string) {
     const { data, info } = await sharp(srcPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -65,15 +69,15 @@ async function main() {
     await fs.promises.writeFile(path.join(OUT_DIR, "logo-source.png"), brandLogo)
     console.log("wrote logo.png")
 
-    await (await fitOnCanvas(transparentHeart, SIZE, 0.78, { r: 0, g: 0, b: 0, alpha: 0 })).toFile(
+    await (await fitOnCanvas(transparentHeart, SIZE, ICON_FILL, LILAC)).toFile(
         path.join(OUT_DIR, "icon.png")
     )
     console.log("wrote icon.png")
-    await (await fitOnCanvas(transparentHeart, SIZE, 0.68, { r: 0, g: 0, b: 0, alpha: 0 })).toFile(
+    await (await fitOnCanvas(transparentHeart, SIZE, ADAPTIVE_FOREGROUND_FILL, { r: 0, g: 0, b: 0, alpha: 0 })).toFile(
         path.join(OUT_DIR, "adaptive-icon.png")
     )
     console.log("wrote adaptive-icon.png")
-    await (await fitOnCanvas(transparentHeart, SIZE, 0.62, { r: 0, g: 0, b: 0, alpha: 0 })).toFile(
+    await (await fitOnCanvas(transparentHeart, SIZE, 0.62, LILAC)).toFile(
         path.join(OUT_DIR, "splash.png")
     )
     console.log("wrote splash.png")

@@ -39,12 +39,12 @@ const SLIDES = [
   },
 ];
 
-export default function OnboardingScreen({ onComplete }) {
+export default function OnboardingScreen({ userId, onComplete }) {
   const listRef = useRef(null);
   const [index, setIndex] = useState(0);
 
   const finish = async () => {
-    await markOnboardingSeen();
+    await markOnboardingSeen(userId);
     onComplete?.();
   };
 

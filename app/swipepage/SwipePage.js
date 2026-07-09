@@ -12,7 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper
 import {useAuth} from '@/src/context/AuthContext'
 import Icon from 'react-native-vector-icons/Entypo';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 
 
 // 1.1. Local imports:
@@ -20,10 +20,8 @@ import { titles } from '@/src/menu/headers';
 import colors from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
-import { getStoredString, storeString } from '@/src/utils/storage';
-import { SWIPE_TUTORIAL_KEY } from '@/src/utils/onboarding';
+import { hasCompletedSwipeTutorial, markSwipeTutorialSeen } from '@/src/utils/onboarding';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import arrowImage from '../../assets/images/upArrow.png'; 
 import { useDogs } from '@/src/context/DogContext';
 import { resolveApiAssetUrl } from '@/constants/Network';
 import DogPhotoWithOrgLogo from '@/src/components/DogPhotoWithOrgLogo';
@@ -390,8 +388,11 @@ const SwipePage = () => {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      getStoredString(SWIPE_TUTORIAL_KEY).then((value) => {
-        if (!cancelled && value !== '1') {
+      const userId = user?._id;
+      if (!userId) return undefined;
+
+      hasCompletedSwipeTutorial(userId).then((done) => {
+        if (!cancelled && !done) {
           setTutorialVisible(true);
           setTutorialStepIndex(0);
         }
@@ -399,15 +400,15 @@ const SwipePage = () => {
       return () => {
         cancelled = true;
       };
-    }, []),
+    }, [user?._id]),
   );
 
   const closeTutorial = useCallback(() => {
     setTutorialVisible(false);
     setTutorialAnchorRect(null);
     setTutorialBubbleLayout(null);
-    void storeString(SWIPE_TUTORIAL_KEY, '1');
-  }, []);
+    void markSwipeTutorialSeen(user?._id);
+  }, [user?._id]);
 
   const nextTutorialStep = useCallback(() => {
     if (tutorialStepIndex >= TUTORIAL_STEPS.length - 1) {
@@ -1060,7 +1061,14 @@ router.navigate('src/menu/myProfile/MyProfile');
 
       <View style={styles.homeFooter}>
         <View style={styles.homeFooterTextWrap}>
-          <Text style={styles.homeFooterTitle}>דפדפו בחופשיות, האהבה שלכם נמצאת בכל צד</Text>
+          <Text
+            style={styles.homeFooterTitle}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            דפדפו בחופשיות, האהבה שלכם נמצאת בכל צד
+          </Text>
           <Text style={styles.homeFooterText}>
             הסווייפ באפליקציה נועד רק כדי להכווין לכלב רלוונטי לכל פרופיל, לשאול את הפרטים ולהרגיש מי הכלב שבאמת עוד
             יכול להיות חלק הבא במשפחה שלכם.
@@ -1068,10 +1076,10 @@ router.navigate('src/menu/myProfile/MyProfile');
         </View>
         <View style={styles.homeFooterPawWrap}>
           <View style={styles.homeFooterPaw}>
-            <MaterialCommunityIcons
+            <Ionicons
               name="paw-outline"
-              size={36}
-              color={colors.darkPurple}
+              size={26}
+              color="rgba(74, 44, 110, 0.42)"
             />
           </View>
         </View>
@@ -1520,24 +1528,26 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    paddingHorizontal: 22,
+    paddingHorizontal: 18,
     paddingTop: 2,
     paddingBottom: 16,
-    gap: 14,
+    gap: 10,
     zIndex: 3,
   },
   homeFooterTextWrap: {
     flex: 1,
     alignItems: 'flex-end',
     paddingTop: 6,
+    minWidth: 0,
   },
   homeFooterTitle: {
     color: colors.text,
-    fontSize: sz(14.5),
+    fontSize: sz(12.5),
     fontWeight: '700',
     textAlign: 'right',
     writingDirection: 'rtl',
     marginBottom: 4,
+    width: '100%',
   },
   homeFooterText: {
     color: colors.textMuted,
@@ -1548,28 +1558,21 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     maxWidth: 270,
   },
   homeFooterPawWrap: {
-    width: 64,
+    width: 52,
     height: 72,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   homeFooterPaw: {
-    width: 58,
-    height: 58,
-    borderRadius: 16,
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(74, 44, 110, 0.28)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  arrowButton: {
-    position: 'absolute',
-    bottom: 10,
-    right: 10,
-    width: 30,
-    height: 30,
   },
   imageButton: {
     width: 400,
@@ -1583,10 +1586,6 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   imageFallbackText: {
     color: '#666',
     fontSize: sz(16),
-  },
-  arrowIcon: {
-    width: '100%',
-    height: '100%',
   },
   endScreen: {
     flex: 1,

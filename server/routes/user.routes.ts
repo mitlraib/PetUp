@@ -152,7 +152,11 @@ router.post("/forgot-password", async (req, res) => {
             })
         } catch (emailError: any) {
             await PasswordResetModel.deleteMany({ email })
-            if (emailError?.message === "email_not_configured") {
+            const errMsg = String(emailError?.message || "")
+            if (
+                emailError?.message === "email_not_configured" ||
+                errMsg === "smtp_blocked_on_render"
+            ) {
                 return res.status(503).json({
                     status: 503,
                     data: null,
@@ -637,7 +641,11 @@ router.post("/register", async (req, res) => {
             }
         }
 
-        const newUser = await UserModel.create(req.body)
+        const newUser = await UserModel.create({
+            ...req.body,
+            experience: typeof req.body?.experience === "string" ? req.body.experience.trim() : "",
+            aboutYou: typeof req.body?.aboutYou === "string" ? req.body.aboutYou.trim() : "",
+        })
          res.status(201).json({
             data: newUser,
             error: null,

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import colors from '@/src/utils/colors';
 import { getOrganizationLogo } from '@/src/content/affiliatedOrganizations';
 import { isOrganizationDog } from '@/src/utils/dogDisplay';
+import { extractUploadAssetPath, resolveProductionAssetUrl } from '@/constants/Network';
 
 export default function DogPhotoWithOrgLogo({
   dog,
@@ -14,25 +15,48 @@ export default function DogPhotoWithOrgLogo({
   fallback = null,
   badgeSize = 42,
 }) {
-  if (!imageUri) {
+  const resolvedUri = useMemo(() => {
+    if (!imageUri) return '';
+    if (imageUri.includes('/uploads/letlive/') && !imageUri.includes('?')) {
+      return `${imageUri}?v=opt1`;
+    }
+    return imageUri;
+  }, [imageUri]);
+
+  const [displayUri, setDisplayUri] = useState(resolvedUri);
+  const [triedProductionFallback, setTriedProductionFallback] = useState(false);
+
+  useEffect(() => {
+    setDisplayUri(resolvedUri);
+    setTriedProductionFallback(false);
+  }, [resolvedUri]);
+
+  if (!displayUri) {
     return fallback;
   }
-
-  const uri =
-    imageUri.includes('/uploads/letlive/') && !imageUri.includes('?')
-      ? `${imageUri}?v=opt1`
-      : imageUri;
 
   const orgLogo =
     dog && isOrganizationDog(dog) ? getOrganizationLogo(dog) : null;
 
+  const handleImageError = (event) => {
+    if (!triedProductionFallback && extractUploadAssetPath(displayUri)) {
+      const productionUri = resolveProductionAssetUrl(displayUri);
+      if (productionUri && productionUri !== displayUri) {
+        setTriedProductionFallback(true);
+        setDisplayUri(productionUri);
+        return;
+      }
+    }
+    onError?.(event);
+  };
+
   return (
     <View style={[styles.wrap, containerStyle]}>
       <Image
-        source={{ uri }}
+        source={{ uri: displayUri }}
         style={[styles.image, imageStyle]}
         resizeMode={resizeMode}
-        onError={onError}
+        onError={handleImageError}
       />
       {orgLogo ? (
         <View

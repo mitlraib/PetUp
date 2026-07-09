@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, View, TextInput, StyleSheet,StatusBar,Platform, Image, Pressable, Alert } from 'react-native';
+import { Text, View, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { colors } from '@/src/utils/colors';
@@ -93,8 +93,19 @@ export const Login = () => {
   };
 
   return (
-    <View style={styles.container}>
-
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoid}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? (StatusBar.currentHeight || 0) + 8 : 0}
+    >
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.innerContainer}>
 
           <View style={styles.topActions}>
@@ -212,8 +223,8 @@ export const Login = () => {
             )}
           </Text>
         </View>
- 
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -222,26 +233,32 @@ function createLoginStyles(textScale) {
   const sz = (n) => Math.round(n * textScale * 10) / 10;
 
   return StyleSheet.create({
-  container: {
+  keyboardAvoid: {
     flex: 1,
-    paddingTop: spacing.lg,
+    backgroundColor: colors.purpleIsh,
     marginTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-    backgroundColor: colors.purpleIsh
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xl,
   },
   innerContainer: {
-    flex: 1,
     alignItems: 'center',
     width: '100%',
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
   },
   logo: {
-    width: 140,
-    height: 140,
-    marginBottom: spacing.md,
+    width: 110,
+    height: 110,
+    marginBottom: spacing.sm,
   },
   textInput: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
     backgroundColor: colors.surfaceMuted,
     borderColor: colors.darkPurple,
     borderWidth: 1,
@@ -258,7 +275,7 @@ function createLoginStyles(textScale) {
   passwordFieldWrap: {
     width: '100%',
     position: 'relative',
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     marginBottom: 0,
   },
   eyeButton: {
@@ -269,10 +286,10 @@ function createLoginStyles(textScale) {
     width: 40,
   },
   eyeButtonStart: {
-    left: 4,
+    left: 12,
   },
   eyeButtonEnd: {
-    right: 4,
+    right: 12,
   },
   eyeIcon: {
     width: 28,
@@ -305,8 +322,7 @@ function createLoginStyles(textScale) {
   },
   welcomeText: {
     fontSize: fs.xxl,
-    marginBottom: spacing.lg,
-    paddingTop: spacing.sm,
+    marginBottom: spacing.md,
     color: colors.text,
   },
   topActions: {
@@ -326,7 +342,7 @@ function createLoginStyles(textScale) {
     height: 20,
   },
   registerFooter: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     fontSize: fs.md,
     color: colors.textMuted,
     textAlign: 'center',

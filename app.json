@@ -2,13 +2,13 @@
   "expo": {
     "name": "PetUp",
     "slug": "petup",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "myapp",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/images/splash.png",
+      "image": "./assets/images/logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#E4D0EF"
     },
@@ -35,7 +35,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#E4D0EF",
-          "image": "./assets/images/splash.png",
+          "image": "./assets/images/logo.png",
           "imageWidth": 220,
           "resizeMode": "contain"
         }

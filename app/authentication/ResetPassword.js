@@ -8,8 +8,8 @@ import axios from 'axios';
 import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
-import { getApiBaseUrl } from '@/constants/Network';
-import { getPasswordResetErrorMessage } from '@/src/utils/apiError';
+import { getHostedApiBaseUrl } from '@/constants/Network';
+import { getPasswordResetAlert } from '@/src/utils/apiError';
 import eyeIconImage from '../../assets/images/eye.png';
 
 export default function ResetPassword() {
@@ -56,7 +56,7 @@ export default function ResetPassword() {
     try {
       setSubmitting(true);
       await axios.post(
-        `${getApiBaseUrl()}/api/users/reset-password`,
+        `${getHostedApiBaseUrl()}/api/users/reset-password`,
         { email: trimmedEmail, code, password },
         { timeout: 60000 }
       );
@@ -66,10 +66,8 @@ export default function ResetPassword() {
         [{ text: hebrew ? 'מעבר לכניסה' : 'Go to login', onPress: () => router.replace('/authentication/Login') }]
       );
     } catch (error) {
-      Alert.alert(
-        hebrew ? 'לא הצלחנו לאפס' : 'Reset failed',
-        getPasswordResetErrorMessage(error, hebrew)
-      );
+      const alert = getPasswordResetAlert(error, hebrew)
+      Alert.alert(alert.title, alert.message);
     } finally {
       setSubmitting(false);
     }
@@ -84,7 +82,7 @@ export default function ResetPassword() {
     try {
       setSubmitting(true);
       await axios.post(
-        `${getApiBaseUrl()}/api/users/forgot-password`,
+        `${getHostedApiBaseUrl()}/api/users/forgot-password`,
         { email: trimmedEmail },
         { timeout: 60000 }
       );
@@ -93,7 +91,8 @@ export default function ResetPassword() {
         hebrew ? 'אם המייל רשום, נשלח קוד חדש.' : 'If registered, a new code was sent.'
       );
     } catch (error) {
-      Alert.alert(hebrew ? 'שגיאה' : 'Error', getPasswordResetErrorMessage(error, hebrew));
+      const alert = getPasswordResetAlert(error, hebrew)
+      Alert.alert(alert.title, alert.message)
     } finally {
       setSubmitting(false);
     }

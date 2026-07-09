@@ -25,8 +25,7 @@ import {
   formatDogSize,
   isOrganizationDog,
 } from '@/src/utils/dogDisplay';
-import { getStoredString, storeString } from '@/src/utils/storage';
-import { DETAILS_TUTORIAL_KEY } from '@/src/utils/onboarding';
+import { hasCompletedDetailsTutorial, markDetailsTutorialSeen } from '@/src/utils/onboarding';
 
 const { width, height } = Dimensions.get('window');
 const BONE_PANEL_WIDTH = Math.round((width - 28) * 0.74);
@@ -165,8 +164,8 @@ const NewDogsInformation = () => {
     setTutorialVisible(false);
     setTutorialAnchorRect(null);
     setTutorialBubbleLayout(null);
-    void storeString(DETAILS_TUTORIAL_KEY, '1');
-  }, []);
+    void markDetailsTutorialSeen(user?._id);
+  }, [user?._id]);
 
   const nextTutorialStep = useCallback(() => {
     if (tutorialStepIndex >= DETAILS_TUTORIAL_STEPS.length - 1) {
@@ -216,9 +215,12 @@ const NewDogsInformation = () => {
 
   useEffect(() => {
     if (!dog) return undefined;
+    const userId = user?._id;
+    if (!userId) return undefined;
+
     let cancelled = false;
-    getStoredString(DETAILS_TUTORIAL_KEY).then((value) => {
-      if (!cancelled && value !== '1') {
+    hasCompletedDetailsTutorial(userId).then((done) => {
+      if (!cancelled && !done) {
         setTutorialVisible(true);
         setTutorialStepIndex(0);
       }
@@ -226,7 +228,7 @@ const NewDogsInformation = () => {
     return () => {
       cancelled = true;
     };
-  }, [dog]);
+  }, [dog, user?._id]);
 
   useEffect(() => {
     if (!tutorialVisible || !dog) return undefined;

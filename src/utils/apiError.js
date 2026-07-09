@@ -28,17 +28,17 @@ export function getRegistrationAlert(error, hebrew) {
 
 export function getPasswordResetErrorMessage(error, hebrew) {
   const code = error?.response?.data?.error
+  const friendlyEmailFailure = hebrew
+    ? 'אופס, משהו פה לא עובד כרגע. נסו שוב בעוד כמה דקות, או פנו אלינו דרך "צור קשר" באפליקציה.'
+    : 'Oops, something isn\'t working right now. Try again in a few minutes, or contact us via "Contact us" in the app.'
+
   const map = {
     invalid_email: hebrew ? 'נא להזין אימייל תקין.' : 'Please enter a valid email.',
     reset_code_rate_limited: hebrew
       ? 'כבר נשלח קוד לפני פחות מדקה. נסו שוב בעוד רגע.'
       : 'A code was already sent less than a minute ago. Try again shortly.',
-    email_not_configured: hebrew
-      ? 'שירות המייל לא מוגדר בשרת. צרו קשר עם התמיכה.'
-      : 'Email service is not configured. Please contact support.',
-    email_send_failed: hebrew
-      ? 'שליחת המייל נכשלה בשרת (SMTP). בדקו ב-Render ש-SMTP_USER ו-SMTP_PASS (סיסמת אפליקציה של Gmail) נכונים, ואז נסו שוב. בדקו גם בספאם.'
-      : 'The server failed to send email (SMTP). Check Render SMTP_USER / SMTP_PASS (Gmail App Password), then try again. Also check spam.',
+    email_not_configured: friendlyEmailFailure,
+    email_send_failed: friendlyEmailFailure,
     invalid_reset_code: hebrew ? 'קוד האימות שגוי.' : 'The verification code is incorrect.',
     invalid_password: hebrew
       ? 'הסיסמה חייבת להיות בין 7 ל-30 תווים.'
@@ -49,12 +49,42 @@ export function getPasswordResetErrorMessage(error, hebrew) {
   }
   if (code && map[code]) return map[code]
   const status = error?.response?.status
+  if (status === 503) return friendlyEmailFailure
   if (status === 404) {
     return hebrew
-      ? 'השרת עדיין לא מעודכן. יש לעשות deploy ל-Render עם הגרסה האחרונה.'
-      : 'The server is not updated yet. Deploy the latest version to Render.'
+      ? 'אופס, משהו פה לא עובד כרגע. נסו שוב מאוחר יותר.'
+      : 'Oops, something isn\'t working right now. Please try again later.'
+  }
+  const msg = error?.message
+  if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(msg || '')) || msg === 'Network Error' || error?.code === 'ERR_NETWORK') {
+    return friendlyEmailFailure
   }
   return getApiErrorMessage(error, hebrew)
+}
+
+export function getPasswordResetAlert(error, hebrew) {
+  const code = error?.response?.data?.error
+  const status = error?.response?.status
+  const isEmailFailure =
+    code === 'email_not_configured' ||
+    code === 'email_send_failed' ||
+    status === 503 ||
+    error?.code === 'ECONNABORTED' ||
+    /timeout/i.test(String(error?.message || '')) ||
+    error?.message === 'Network Error' ||
+    error?.code === 'ERR_NETWORK'
+
+  if (isEmailFailure) {
+    return {
+      title: hebrew ? 'אופס…' : 'Oops…',
+      message: getPasswordResetErrorMessage(error, hebrew),
+    }
+  }
+
+  return {
+    title: hebrew ? 'לא הצלחנו' : 'Something went wrong',
+    message: getPasswordResetErrorMessage(error, hebrew),
+  }
 }
 
 export function getApiErrorMessage(error, hebrew) {

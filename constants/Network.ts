@@ -262,6 +262,52 @@ export function getApiBaseUrl(): string {
   return getSyncNativePhysicalBaseUrl()
 }
 
+function isPrivateLanApiBase(baseUrl: string): boolean {
+  try {
+    const absolute = baseUrl.startsWith('http') ? baseUrl : `http://${baseUrl}`
+    const host = new URL(absolute).hostname
+    return isLocalOrPrivateAssetHost(host)
+  } catch {
+    return false
+  }
+}
+
+function isLocalOrPrivateAssetHost(host: string): boolean {
+  const h = host.split(':')[0].toLowerCase()
+  if (h === 'localhost' || h === '127.0.0.1' || h === '10.0.2.2') return true
+  if (h.startsWith('192.168.') || h.startsWith('10.')) return true
+  return false
+}
+
+/**
+ * Hosted API for public actions (uploads, password reset) when dev uses a LAN server.
+ */
+export function getHostedApiBaseUrl(): string {
+  const current = getApiBaseUrl().replace(/\/$/, '')
+  if (isPrivateLanApiBase(current)) {
+    return PRODUCTION_API_BASE_URL.replace(/\/$/, '')
+  }
+  return current
+}
+
+/** @deprecated use getHostedApiBaseUrl */
+export function getPublicAssetUploadBaseUrl(): string {
+  return getHostedApiBaseUrl()
+}
+
+export function extractUploadAssetPath(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null
+  if (rawUrl.startsWith('/uploads/')) return rawUrl
+  const match = rawUrl.match(/\/uploads\/[^?#\s]+/i)
+  return match ? match[0] : null
+}
+
+export function resolveProductionAssetUrl(rawUrl?: string | null): string {
+  const path = extractUploadAssetPath(rawUrl)
+  if (!path) return ''
+  return `${PRODUCTION_API_BASE_URL.replace(/\/$/, '')}${path}`
+}
+
 export function resolveApiAssetUrl(rawUrl?: string | null): string {
   if (!rawUrl) return ''
 
@@ -278,12 +324,7 @@ export function resolveApiAssetUrl(rawUrl?: string | null): string {
       try {
         const host = new URL(rawUrl).hostname.toLowerCase()
         const apiHost = apiBase.replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase()
-        const isPrivate =
-          host === 'localhost' ||
-          host === '127.0.0.1' ||
-          host === '10.0.2.2' ||
-          host.startsWith('192.168.') ||
-          host.startsWith('10.')
+        const isPrivate = isLocalOrPrivateAssetHost(host)
         if (isPrivate || host !== apiHost) {
           return `${apiBase}${path}`
         }

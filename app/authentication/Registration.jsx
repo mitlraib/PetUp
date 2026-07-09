@@ -402,7 +402,7 @@ export const Registration = ({ }) => {
     style={[styles.textInput,{textAlign: hebrew? "right" : "left"}]}
     onChangeText={setExperience}
     onFocus={() => scrollInputIntoView(experienceRef)}
-    placeholder={hebrew?" ניסיון עם כלבים:":"Experience with dogs:"}
+    placeholder={hebrew ? 'ניסיון עם כלבים (לא חובה):' : 'Experience with dogs (optional):'}
     placeholderTextColor={colors.inputPlaceholder}
   />
  </View>
@@ -418,7 +418,7 @@ export const Registration = ({ }) => {
     style={[styles.textInput,{textAlign: hebrew? "right" : "left"},{height:75}]}
     onChangeText={setAboutYou}
     onFocus={() => scrollInputIntoView(aboutYouRef)}
-    placeholder={hebrew?" משהו נוסף שתרצו לספר לנו על עצמכם:":"Anything else you would like to  tell us about yourself:"}
+    placeholder={hebrew ? 'משהו נוסף שתרצו לספר על עצמכם (לא חובה):' : 'Anything else about yourself (optional):'}
     placeholderTextColor={colors.inputPlaceholder}
   multiline={true}
               />
@@ -549,10 +549,10 @@ function createRegistrationStyles(textScale) {
     width: 34,
   },
   eyeButtonStart: {
-    left: 2,
+    left: 12,
   },
   eyeButtonEnd: {
-    right: 2,
+    right: 12,
   },
   eyeIcon: {
     width: 26,

@@ -3,13 +3,15 @@
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard, Dimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
-import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
+import { getApiBaseUrl } from '@/constants/Network';
 import { useDogs } from '@/src/context/DogContext';
 import { getApiErrorMessage } from '@/src/utils/apiError';
+import { uploadImageUri } from '@/src/utils/uploadServerImage';
 
 function triStateValue(yes, no, unknown) {
   if (unknown) return null;
@@ -118,50 +120,84 @@ export const ApplicationFormPage = () => {
   const [isNavigate,setIsNavigate]=useState(false)
 
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const scrollRef = useRef(null);
-  const activeFieldRef = useRef(null);
-  const fieldLayoutsRef = useRef({});
+  const scrollYRef = useRef(0);
+  const keyboardHeightRef = useRef(0);
+  const contactNameRef = useRef(null);
+  const contactPhoneRef = useRef(null);
+  const organizationWebsiteRef = useRef(null);
+  const activeInputRef = useRef(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [keyboardInset, setKeyboardInset] = useState(0);
 
-  const registerFieldLayout = useCallback((fieldKey, y) => {
-    fieldLayoutsRef.current[fieldKey] = y;
-  }, []);
-
-  const scrollFieldIntoView = useCallback((fieldKey, extraOffset = 24) => {
-    activeFieldRef.current = fieldKey;
-    const run = () => {
-      const scrollNode = scrollRef.current;
-      const y = fieldLayoutsRef.current[fieldKey];
-      if (!scrollNode || typeof y !== 'number') return;
-      scrollNode.scrollTo({ y: Math.max(0, y - extraOffset), animated: true });
+  const scrollInputIntoView = useCallback((inputRef, extraScroll = 0) => {
+    const scrollField = () => {
+      if (!inputRef?.current || !scrollRef.current) return;
+      inputRef.current.measureInWindow((_x, windowY, _w, height) => {
+        const keyboardHeight = keyboardHeightRef.current || (Platform.OS === 'ios' ? 320 : 300);
+        const windowHeight = Dimensions.get('window').height;
+        const inputBottom = windowY + height;
+        const visibleBottom = windowHeight - keyboardHeight - insets.bottom - 20;
+        const overlap = inputBottom - visibleBottom + extraScroll;
+        if (overlap > 0) {
+          scrollRef.current.scrollTo({
+            y: scrollYRef.current + overlap,
+            animated: true,
+          });
+        }
+      });
     };
 
-    requestAnimationFrame(run);
-    setTimeout(run, Platform.OS === 'ios' ? 250 : 150);
-  }, []);
+    requestAnimationFrame(scrollField);
+    setTimeout(scrollField, Platform.OS === 'ios' ? 100 : 150);
+    setTimeout(scrollField, Platform.OS === 'ios' ? 350 : 420);
+  }, [insets.bottom]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const showSub = Keyboard.addListener(showEvent, () => {
-      if (activeFieldRef.current) {
-        scrollFieldIntoView(activeFieldRef.current, 24);
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (event) => {
+      const height = event?.endCoordinates?.height ?? 280;
+      keyboardHeightRef.current = height;
+      setKeyboardInset(height);
+      setKeyboardVisible(true);
+      if (activeInputRef.current) {
+        scrollInputIntoView(activeInputRef.current, 180);
       }
     });
-    const hideSub = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => {
-        activeFieldRef.current = null;
-      },
-    );
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      keyboardHeightRef.current = 0;
+      setKeyboardInset(0);
+      setKeyboardVisible(false);
+    });
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, [scrollFieldIntoView]);
+  }, [scrollInputIntoView]);
 
-  const focusContactField = useCallback((fieldKey, extraOffset = 24) => {
-    scrollFieldIntoView(fieldKey, extraOffset);
-  }, [scrollFieldIntoView]);
+  const focusContactField = useCallback((inputRef, extraScroll = 180) => {
+    activeInputRef.current = inputRef;
+    scrollRef.current?.scrollToEnd({ animated: false });
+    scrollInputIntoView(inputRef, extraScroll);
+  }, [scrollInputIntoView]);
+
+  const handleContactNameChange = useCallback((text) => {
+    setContactName(text);
+    if (keyboardVisible) {
+      scrollInputIntoView(contactNameRef, 180);
+    }
+  }, [keyboardVisible, scrollInputIntoView]);
+
+  const handleContactPhoneChange = useCallback((text) => {
+    setContactPhoneNumber(text);
+    if (keyboardVisible) {
+      scrollInputIntoView(contactPhoneRef, 180);
+    }
+  }, [keyboardVisible, scrollInputIntoView]);
 
 
   const renderChoiceOption = (checked, onToggle, label) => (
@@ -328,22 +364,8 @@ export const ApplicationFormPage = () => {
       if (largeChecked) size = "large"
       if (mediumChecked) size = "medium"
       if (smallChecked) size = "small"
-      const formData = new FormData()
-      const fileName = imageUri.split('/').pop() || `dog-${Date.now()}.jpg`
-      const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : 'jpg'
-      const mimeType = ext === 'png' ? 'image/png' : 'image/jpeg'
-      formData.append('file', {
-        uri: imageUri,
-        name: fileName,
-        type: mimeType,
-      })
-      console.log("Uploading image to local server")
-      const uploadRes = await axios.post(`${getApiBaseUrl()}/api/upload`, formData, {
-        timeout: 30000,
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      const imageUrl = resolveApiAssetUrl(uploadRes?.data?.data)
-      if (!imageUrl) {
+      const imagePath = await uploadImageUri(imageUri, `dog-${Date.now()}.jpg`)
+      if (!imagePath) {
         throw new Error('Image upload returned empty URL')
       }
     
@@ -370,7 +392,7 @@ export const ApplicationFormPage = () => {
         breedUnknown: breedUnknownChecked,
         size: sizeUnknownChecked ? null : size,
         sizeUnknown: sizeUnknownChecked,
-        image: imageUrl,
+        image: imagePath,
         contactName,
         contactTel: contactPhoneNumber,
         isOrganization: isOrganizationChecked,
@@ -425,16 +447,22 @@ export const ApplicationFormPage = () => {
     <View style={styles.container}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        enabled={Platform.OS === 'ios'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+        behavior="padding"
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 8 : 0}
       >
       <ScrollView
         ref={scrollRef}
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: 120 + keyboardInset + (keyboardVisible ? 48 : 0) },
+        ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        onScroll={(event) => {
+          scrollYRef.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
       >
       <View>
 
@@ -916,44 +944,44 @@ export const ApplicationFormPage = () => {
 
         {isOrganizationChecked ? (
           <>
-            <View onLayout={(e) => registerFieldLayout('organizationWebsite', e.nativeEvent.layout.y)}>
+            <View>
               <TextInput
+                ref={organizationWebsiteRef}
                 style={styles.textInput}
                 onChangeText={setOrganizationWebsite}
                 placeholder="כתובת אתר העמותה:"
                 value={organizationWebsite}
                 autoCapitalize="none"
                 keyboardType="url"
-                onFocus={() => focusContactField('organizationWebsite', 40)}
-                onBlur={() => { activeFieldRef.current = null; }}
+                onFocus={() => focusContactField(organizationWebsiteRef, 200)}
               />
             </View>
             <Text style={styles.warningText}>{organizationWebsiteUnfil}</Text>
           </>
         ) : null}
 
-        <View onLayout={(e) => registerFieldLayout('contactName', e.nativeEvent.layout.y)}>
+        <View>
           <TextInput
+            ref={contactNameRef}
             style={styles.textInput}
-            onChangeText={setContactName}
+            onChangeText={handleContactNameChange}
             placeholder={isOrganizationChecked ? "שם העמותה:" : "שם איש קשר:"}
             value={contactName}
-            onFocus={() => focusContactField('contactName', 40)}
-            onBlur={() => { activeFieldRef.current = null; }}
+            onFocus={() => focusContactField(contactNameRef, 200)}
           />
         </View>
         <Text style={styles.warningText} >{contactNameUnfil}</Text>
 
 
-        <View onLayout={(e) => registerFieldLayout('contactPhone', e.nativeEvent.layout.y)}>
+        <View>
           <TextInput
+            ref={contactPhoneRef}
             style={styles.textInput}
-            onChangeText={setContactPhoneNumber}
+            onChangeText={handleContactPhoneChange}
             placeholder="מספר טלפון של איש קשר:"
             value={contactPhoneNumber}
             keyboardType="phone-pad"
-            onFocus={() => focusContactField('contactPhone', 40)}
-            onBlur={() => { activeFieldRef.current = null; }}
+            onFocus={() => focusContactField(contactPhoneRef, 200)}
           />
         </View>
 
@@ -965,6 +993,7 @@ export const ApplicationFormPage = () => {
       </View>
       </ScrollView>
 
+        {!keyboardVisible ? (
         <View style={styles.submitFooter}>
         <Pressable
           style={styles.submitButton}
@@ -972,6 +1001,7 @@ export const ApplicationFormPage = () => {
           <Text style={styles.submitButtonText}>שלח\י</Text>
         </Pressable>
         </View>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );

@@ -1,7 +1,15 @@
 import axios from 'axios';
-import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
+import {
+  extractUploadAssetPath,
+  getApiBaseUrl,
+  getHostedApiBaseUrl,
+  resolveApiAssetUrl,
+} from '@/constants/Network';
 
-export async function uploadImageUri(uri, fallbackName = 'image.jpg') {
+export async function uploadImageUri(uri, fallbackName = 'image.jpg', options = {}) {
+  const { usePublicHost = true } = options;
+  const uploadBase = (usePublicHost ? getHostedApiBaseUrl() : getApiBaseUrl()).replace(/\/$/, '');
+
   const formData = new FormData();
   const fileName = uri.split('/').pop() || fallbackName;
   const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : 'jpg';
@@ -13,16 +21,16 @@ export async function uploadImageUri(uri, fallbackName = 'image.jpg') {
     type: mimeType,
   });
 
-  const uploadRes = await axios.post(`${getApiBaseUrl()}/api/upload`, formData, {
-    timeout: 30000,
+  const uploadRes = await axios.post(`${uploadBase}/api/upload`, formData, {
+    timeout: 45000,
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
-  const imageUrl = resolveApiAssetUrl(uploadRes?.data?.data);
-  if (!imageUrl) {
+  const storedPath = extractUploadAssetPath(uploadRes?.data?.data) || uploadRes?.data?.data;
+  if (!storedPath) {
     throw new Error('העלאת התמונה נכשלה');
   }
-  return imageUrl;
+  return storedPath.startsWith('/uploads/') ? storedPath : extractUploadAssetPath(storedPath) || storedPath;
 }
 
 export function displayImageUri(rawUrl) {

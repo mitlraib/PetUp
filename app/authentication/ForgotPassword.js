@@ -8,8 +8,8 @@ import axios from 'axios';
 import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
-import { getApiBaseUrl } from '@/constants/Network';
-import { getPasswordResetErrorMessage } from '@/src/utils/apiError';
+import { getHostedApiBaseUrl } from '@/constants/Network';
+import { getPasswordResetAlert } from '@/src/utils/apiError';
 
 export default function ForgotPassword() {
   const [hebrew, setHebrew] = useState(true);
@@ -32,7 +32,7 @@ export default function ForgotPassword() {
     try {
       setSubmitting(true);
       await axios.post(
-        `${getApiBaseUrl()}/api/users/forgot-password`,
+        `${getHostedApiBaseUrl()}/api/users/forgot-password`,
         { email: trimmed },
         // Render free tier cold-starts can exceed 20s before SMTP finishes.
         { timeout: 60000 }
@@ -54,10 +54,8 @@ export default function ForgotPassword() {
         ]
       );
     } catch (error) {
-      Alert.alert(
-        hebrew ? 'לא הצלחנו לשלוח' : 'Could not send',
-        getPasswordResetErrorMessage(error, hebrew)
-      );
+      const alert = getPasswordResetAlert(error, hebrew)
+      Alert.alert(alert.title, alert.message);
     } finally {
       setSubmitting(false);
     }

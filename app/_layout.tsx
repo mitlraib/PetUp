@@ -9,7 +9,7 @@ import 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ensureApiBaseUrlResolved } from '@/constants/Network';
-import { AuthContextProvider } from '@/src/context/AuthContext';
+import { AuthContextProvider, useAuth } from '@/src/context/AuthContext';
 import { BackgroundMusicProvider } from '@/src/context/BackgroundMusicContext';
 import { DogContextProvider } from '@/src/context/DogContext';
 import { TypographyProvider } from '@/src/context/TypographyContext';
@@ -42,25 +42,12 @@ axios.interceptors.request.use(async (req) => {
   }
   return req
 })
+
 export default function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
   const [apiUrlReady, setApiUrlReady] = useState(Platform.OS === 'web');
-  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
-
-  const replayOnboarding = useCallback(() => {
-    void resetAllIntros().then(() => setOnboardingDone(false));
-  }, []);
-
-  const onboardingGateValue = useMemo(
-    () => ({ replayOnboarding }),
-    [replayOnboarding],
-  );
-
-  useEffect(() => {
-    hasCompletedOnboarding().then(setOnboardingDone);
-  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -73,13 +60,7 @@ export default function RootLayout() {
     };
   }, []);
 
-  useEffect(() => {
-    if (loaded && apiUrlReady && onboardingDone !== null) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, apiUrlReady, onboardingDone]);
-
-  if (!loaded || !apiUrlReady || onboardingDone === null) {
+  if (!loaded || !apiUrlReady) {
     return <AppLoadingScreen />;
   }
 
@@ -90,22 +71,7 @@ export default function RootLayout() {
           <TypographyProvider>
             <BackgroundMusicProvider>
               <ThemeProvider value={PetUpTheme}>
-                <OnboardingGateContext.Provider value={onboardingGateValue}>
-                  <RootSafeFrame>
-                    {onboardingDone ? (
-                      <Stack
-                        screenOptions={{
-                          headerShown: false,
-                        }}
-                      >
-                        <Stack.Screen name="swipepage/SwipePage" options={{ headerShown: false }} />
-                        <Stack.Screen name="+not-found" />
-                      </Stack>
-                    ) : (
-                      <OnboardingScreen onComplete={() => setOnboardingDone(true)} />
-                    )}
-                  </RootSafeFrame>
-                </OnboardingGateContext.Provider>
+                <AppWithOnboarding />
               </ThemeProvider>
             </BackgroundMusicProvider>
           </TypographyProvider>
@@ -115,11 +81,73 @@ export default function RootLayout() {
   );
 }
 
+function AppWithOnboarding() {
+  const { user, token, loading } = useAuth();
+  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
+  const onboardingUserId = user?._id ?? null;
+
+  const replayOnboarding = useCallback(() => {
+    void resetAllIntros(onboardingUserId).then(() => setOnboardingDone(false));
+  }, [onboardingUserId]);
+
+  const onboardingGateValue = useMemo(
+    () => ({ replayOnboarding }),
+    [replayOnboarding],
+  );
+
+  useEffect(() => {
+    if (user === undefined && (loading || token)) {
+      return;
+    }
+
+    let cancelled = false;
+    void hasCompletedOnboarding(onboardingUserId).then((done) => {
+      if (!cancelled) setOnboardingDone(done);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, token, loading, onboardingUserId]);
+
+  useEffect(() => {
+    if (onboardingDone !== null) {
+      SplashScreen.hideAsync();
+    }
+  }, [onboardingDone]);
+
+  if (onboardingDone === null) {
+    return <AppLoadingScreen />;
+  }
+
+  return (
+    <OnboardingGateContext.Provider value={onboardingGateValue}>
+      <RootSafeFrame>
+        {onboardingDone ? (
+          <Stack
+            screenOptions={{
+              headerShown: false,
+            }}
+          >
+            <Stack.Screen name="swipepage/SwipePage" options={{ headerShown: false }} />
+            <Stack.Screen name="+not-found" />
+          </Stack>
+        ) : (
+          <OnboardingScreen
+            userId={onboardingUserId}
+            onComplete={() => setOnboardingDone(true)}
+          />
+        )}
+      </RootSafeFrame>
+    </OnboardingGateContext.Provider>
+  );
+}
+
 function AppLoadingScreen() {
   return (
     <View style={styles.bootScreen}>
       <Image
-        source={require('../assets/images/splash.png')}
+        source={require('../assets/images/logo.png')}
         style={styles.bootLogo}
         resizeMode="contain"
         accessibilityLabel="PetUp"

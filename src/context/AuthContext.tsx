@@ -26,8 +26,8 @@ export interface RegisterForm {
     password:string
     email:string
     tel:string
-    experience:string
-    aboutYou:string
+    experience?: string
+    aboutYou?: string
 }
 
 /** תוצאת login/register — בלי throw כדי שלא יופיע שגיאת מסך אדום ב-LogBox */
