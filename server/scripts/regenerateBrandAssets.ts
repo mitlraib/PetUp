@@ -7,6 +7,8 @@ const OUT_DIR = path.join(__dirname, "../../assets/images")
 /** App lilac — matches colors.purpleIsh / right-dog tone in the logo */
 const LILAC = { r: 228, g: 208, b: 239, alpha: 1 }
 const SIZE = 1024
+/** Heart size on brand logo (1024 canvas) — larger = heart fills more of the square */
+const BRAND_LOGO_HEART_PX = 940
 /** Smaller heart on home-screen icon (safe zone for Android adaptive) */
 const ICON_FILL = 0.56
 const ADAPTIVE_FOREGROUND_FILL = 0.5
@@ -58,7 +60,10 @@ async function main() {
     })
         .composite([
             {
-                input: await sharp(transparentHeart).resize(860, 860, { fit: "inside" }).png().toBuffer(),
+                input: await sharp(transparentHeart)
+                    .resize(BRAND_LOGO_HEART_PX, BRAND_LOGO_HEART_PX, { fit: "inside" })
+                    .png()
+                    .toBuffer(),
                 gravity: "center",
             },
         ])

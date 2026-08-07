@@ -162,7 +162,7 @@ function RootSafeFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <View style={styles.root}>
-      <View style={{ height: insets.top, backgroundColor: colors.purpleIsh }} />
+      <View style={{ height: insets.top, backgroundColor: colors.homeCanvas }} />
       <View style={styles.topDivider} />
       <View style={styles.content}>{children}</View>
     </View>
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   },
   root: {
     flex: 1,
-    backgroundColor: colors.purpleIsh,
+    backgroundColor: colors.homeCanvas,
   },
   topDivider: {
     height: 1,

@@ -10,6 +10,7 @@ import { useAuth } from '@/src/context/AuthContext'
 import ProfileImage from '../../../../assets/images/logo.png'; 
 import { getApiBaseUrl, resolveApiAssetUrl } from '@/constants/Network';
 import colors from '@/src/utils/colors';
+import ProfileImageCropModal from '@/src/components/ProfileImageCropModal';
 import { radii } from '@/src/utils/sizes';
 
 function profileImageUri(rawUrl) {
@@ -38,6 +39,9 @@ export default function MyProfile() {
   const [describeMeInput, setDescribeMeInput] = useState('');
   const [detailsClicked, setDetailsClicked] = useState(false);
   const [isNavigate,setIsNavigate]=useState(false)
+  const [cropModalVisible, setCropModalVisible] = useState(false);
+  const [pendingCropUri, setPendingCropUri] = useState(null);
+  const [pendingCropSize, setPendingCropSize] = useState({ width: 0, height: 0 });
 
 
   const returnToMainPage = useCallback( () => {
@@ -210,18 +214,35 @@ export default function MyProfile() {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 1,
       });
-  
+
       if (!result.canceled) {
-        const uri = result.assets[0].uri;
-        setImage(uri);
-        setPickedImage(true);
-        await saveProfileImage(uri);
+        const asset = result.assets[0];
+        setPendingCropUri(asset.uri);
+        setPendingCropSize({
+          width: asset.width ?? 0,
+          height: asset.height ?? 0,
+        });
+        setCropModalVisible(true);
       }
+    };
+
+    const handleCropCancel = () => {
+      setCropModalVisible(false);
+      setPendingCropUri(null);
+      setPendingCropSize({ width: 0, height: 0 });
+    };
+
+    const handleCropComplete = async (uri) => {
+      setCropModalVisible(false);
+      setPendingCropUri(null);
+      setPendingCropSize({ width: 0, height: 0 });
+      setImage(uri);
+      setPickedImage(true);
+      await saveProfileImage(uri);
     };
   
 
@@ -351,7 +372,16 @@ export default function MyProfile() {
       <Pressable
        onPress={()=>updateData()}>
           <Text style={styles.saveDataStyle} >שמור שינויים</Text>
-          </Pressable> 
+          </Pressable>
+
+      <ProfileImageCropModal
+        visible={cropModalVisible}
+        imageUri={pendingCropUri}
+        imageWidth={pendingCropSize.width}
+        imageHeight={pendingCropSize.height}
+        onCancel={handleCropCancel}
+        onComplete={handleCropComplete}
+      />
     </ScrollView>
   )
 };

@@ -132,18 +132,27 @@ export const ApplicationFormPage = () => {
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
 
-  const scrollInputIntoView = useCallback((inputRef, extraScroll = 0) => {
+  const scrollInputIntoView = useCallback((inputRef, edgePadding = 24) => {
     const scrollField = () => {
       if (!inputRef?.current || !scrollRef.current) return;
       inputRef.current.measureInWindow((_x, windowY, _w, height) => {
         const keyboardHeight = keyboardHeightRef.current || (Platform.OS === 'ios' ? 320 : 300);
         const windowHeight = Dimensions.get('window').height;
+        const visibleTop = insets.top + 56;
+        const visibleBottom = windowHeight - keyboardHeight - insets.bottom - edgePadding;
+        const inputTop = windowY;
         const inputBottom = windowY + height;
-        const visibleBottom = windowHeight - keyboardHeight - insets.bottom - 20;
-        const overlap = inputBottom - visibleBottom + extraScroll;
-        if (overlap > 0) {
+
+        let delta = 0;
+        if (inputBottom > visibleBottom) {
+          delta = inputBottom - visibleBottom;
+        } else if (inputTop < visibleTop) {
+          delta = inputTop - visibleTop;
+        }
+
+        if (delta !== 0) {
           scrollRef.current.scrollTo({
-            y: scrollYRef.current + overlap,
+            y: Math.max(0, scrollYRef.current + delta),
             animated: true,
           });
         }
@@ -153,7 +162,7 @@ export const ApplicationFormPage = () => {
     requestAnimationFrame(scrollField);
     setTimeout(scrollField, Platform.OS === 'ios' ? 100 : 150);
     setTimeout(scrollField, Platform.OS === 'ios' ? 350 : 420);
-  }, [insets.bottom]);
+  }, [insets.top, insets.bottom]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -165,7 +174,7 @@ export const ApplicationFormPage = () => {
       setKeyboardInset(height);
       setKeyboardVisible(true);
       if (activeInputRef.current) {
-        scrollInputIntoView(activeInputRef.current, 180);
+        scrollInputIntoView(activeInputRef.current, 24);
       }
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
@@ -179,23 +188,22 @@ export const ApplicationFormPage = () => {
     };
   }, [scrollInputIntoView]);
 
-  const focusContactField = useCallback((inputRef, extraScroll = 180) => {
+  const focusContactField = useCallback((inputRef, edgePadding = 24) => {
     activeInputRef.current = inputRef;
-    scrollRef.current?.scrollToEnd({ animated: false });
-    scrollInputIntoView(inputRef, extraScroll);
+    scrollInputIntoView(inputRef, edgePadding);
   }, [scrollInputIntoView]);
 
   const handleContactNameChange = useCallback((text) => {
     setContactName(text);
     if (keyboardVisible) {
-      scrollInputIntoView(contactNameRef, 180);
+      scrollInputIntoView(contactNameRef, 24);
     }
   }, [keyboardVisible, scrollInputIntoView]);
 
   const handleContactPhoneChange = useCallback((text) => {
     setContactPhoneNumber(text);
     if (keyboardVisible) {
-      scrollInputIntoView(contactPhoneRef, 180);
+      scrollInputIntoView(contactPhoneRef, 24);
     }
   }, [keyboardVisible, scrollInputIntoView]);
 
@@ -953,7 +961,7 @@ export const ApplicationFormPage = () => {
                 value={organizationWebsite}
                 autoCapitalize="none"
                 keyboardType="url"
-                onFocus={() => focusContactField(organizationWebsiteRef, 200)}
+                onFocus={() => focusContactField(organizationWebsiteRef)}
               />
             </View>
             <Text style={styles.warningText}>{organizationWebsiteUnfil}</Text>
@@ -967,7 +975,7 @@ export const ApplicationFormPage = () => {
             onChangeText={handleContactNameChange}
             placeholder={isOrganizationChecked ? "שם העמותה:" : "שם איש קשר:"}
             value={contactName}
-            onFocus={() => focusContactField(contactNameRef, 200)}
+            onFocus={() => focusContactField(contactNameRef)}
           />
         </View>
         <Text style={styles.warningText} >{contactNameUnfil}</Text>
@@ -978,10 +986,10 @@ export const ApplicationFormPage = () => {
             ref={contactPhoneRef}
             style={styles.textInput}
             onChangeText={handleContactPhoneChange}
-            placeholder="מספר טלפון של איש קשר:"
+            placeholder="מספר טלפון של איש קשר‏:"
             value={contactPhoneNumber}
             keyboardType="phone-pad"
-            onFocus={() => focusContactField(contactPhoneRef, 200)}
+            onFocus={() => focusContactField(contactPhoneRef)}
           />
         </View>
 
@@ -1047,6 +1055,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     backgroundColor: colors.surfaceMuted,
     textAlign: 'right',
+    writingDirection: 'rtl',
     color: colors.text,
   },
   descriptionInput: {

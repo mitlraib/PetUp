@@ -3,10 +3,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 
-export default function NamePill({ name, style, textStyle }) {
+export default function NamePill({ name, style, textStyle, fitWidth = false }) {
   if (!name) return null;
   return (
-    <View style={[styles.pill, style]}>
+    <View style={[styles.pill, fitWidth && styles.pillFit, style]}>
       <Text style={[styles.text, textStyle]} numberOfLines={1}>
         {name}
       </Text>
@@ -17,17 +17,16 @@ export default function NamePill({ name, style, textStyle }) {
 const styles = StyleSheet.create({
   pill: {
     alignSelf: 'center',
-    backgroundColor: colors.darkPurple,
+    backgroundColor: colors.namePill,
     borderRadius: radii.pill,
     paddingHorizontal: 28,
     paddingVertical: 9,
     maxWidth: '78%',
     zIndex: 5,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
+  },
+  pillFit: {
+    paddingHorizontal: 14,
+    maxWidth: '92%',
   },
   text: {
     color: colors.white,

@@ -3,9 +3,7 @@ import { View, ImageBackground, StyleSheet } from 'react-native';
 
 const bonePanelImage = require('../../assets/images/bone-panel.png');
 
-/**
- * Dog-bone info panel with the original image and a thicker center.
- */
+/** Dog-bone info panel — shape from bone-reference-mock.png (1000×441). */
 export default function BoneInfoPanel({ children, style, contentStyle }) {
   return (
     <View style={[styles.wrap, style]}>

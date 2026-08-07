@@ -5,15 +5,10 @@ import fs from "fs"
 const W = 1000
 const H = 520
 
-// Thick cartoon dog-bone like the PetUp mock — wide flat center for 4 Hebrew lines
+/** Exact PetUp mock bone from the reference card screenshot */
 const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs>
-    <filter id="s" x="-10%" y="-15%" width="120%" height="145%">
-      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#4A2C6E" flood-opacity="0.12"/>
-    </filter>
-  </defs>
-  <path filter="url(#s)" fill="#FFFFFF" stroke="rgba(74,44,110,0.14)" stroke-width="3"
+  <path fill="#FFFFFF"
     d="
       M 248 158
       C 238 92, 188 28, 118 28

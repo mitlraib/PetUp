@@ -16,6 +16,9 @@
     "prepare:logo-bg": "tsx scripts/prepareLogoBackground.ts",
     "generate:brand-assets": "tsx scripts/regenerateBrandAssets.ts",
     "generate:app-icons": "tsx scripts/generateAppIcons.ts",
+    "generate:header-icons": "tsx scripts/generateHeaderIcons.ts",
+    "extract:footer-paw": "tsx scripts/extractFooterPawFromMock.ts",
+    "extract:footer-paw-tile": "tsx scripts/extractFooterPawTile.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

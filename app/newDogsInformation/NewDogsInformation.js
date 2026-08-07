@@ -28,7 +28,7 @@ import {
 import { hasCompletedDetailsTutorial, markDetailsTutorialSeen } from '@/src/utils/onboarding';
 
 const { width, height } = Dimensions.get('window');
-const BONE_PANEL_WIDTH = Math.round((width - 28) * 0.74);
+const BONE_PANEL_WIDTH = Math.round((width - 28) * 0.92);
 const TUTORIAL_BUBBLE_WIDTH = Math.min(width - 32, 320);
 const TUTORIAL_BUBBLE_EST_HEIGHT = 148;
 const TUTORIAL_ARROW_SIZE = 10;
@@ -457,20 +457,20 @@ const NewDogsInformation = () => {
           </View>
           <BoneInfoPanel style={styles.bonePanel} contentStyle={styles.boneContent}>
             {ageText ? (
-              <Text style={styles.tagsContainerText}>
+              <Text style={styles.boneTagsText}>
                 גיל: <Text style={styles.tagsValue}>{ageText}</Text>
               </Text>
             ) : null}
             {sexText ? (
-              <Text style={styles.tagsContainerText}>
+              <Text style={styles.boneTagsText}>
                 מין: <Text style={styles.tagsValue}>{sexText}</Text>
               </Text>
             ) : null}
-            <Text style={styles.tagsContainerText}>
+            <Text style={styles.boneTagsText} numberOfLines={1}>
               מיקום בארץ: <Text style={styles.tagsValue}>{dog.location}</Text>
             </Text>
             {breedText ? (
-              <Text style={styles.tagsContainerText}>
+              <Text style={styles.boneTagsText}>
                 גזע: <Text style={styles.tagsValue}>{breedText}</Text>
               </Text>
             ) : null}
@@ -519,11 +519,13 @@ const NewDogsInformation = () => {
               <Text style={styles.tagsValue}>{dog.contactName}</Text>
             </Text>
             <Text style={styles.tagsContainerText}>
-              מספר טלפון של איש קשר: <Text style={styles.tagsValue}>{dog.contactTel}</Text>
+              מספר טלפון של איש קשר‏: <Text style={styles.tagsValue}>{dog.contactTel}</Text>
             </Text>
           </View>
           {isOrganizationDog(dog) && dog.organizationWebsite ? (
-            <Pressable onPress={async () => {
+            <Pressable
+              style={styles.linkPressable}
+              onPress={async () => {
               const url = dog.organizationWebsite.trim();
               const normalized = url.startsWith('http') ? url : `https://${url}`;
               await Linking.openURL(normalized);
@@ -532,8 +534,9 @@ const NewDogsInformation = () => {
             </Pressable>
           ) : dog.owner ? (
           <Pressable
+          style={styles.linkPressable}
           onPress={() => router.push({pathname: "/newDogsInformation/UserProfile", params: {userId: dog.owner}})} >
-          <Text style={styles.linkText}> לפרופיל של הבעלים   </Text>
+          <Text style={styles.linkText}>לפרופיל של הבעלים</Text>
         </Pressable>
           ) : null}
 
@@ -566,7 +569,11 @@ const NewDogsInformation = () => {
               style={[styles.actionButton, styles.likeButton]}
               onPress={whenLikedClicked}
             >
-              <Text style={styles.likeIcon}>{isLiked ? '❤️' : '🤍'}</Text>
+              <MaterialCommunityIcons
+                name={isLiked ? 'heart' : 'heart-outline'}
+                size={32}
+                color={isLiked ? colors.darkPurple : colors.inputPlaceholder}
+              />
             </Pressable>
 
 
@@ -665,7 +672,7 @@ const NewDogsInformation = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.purpleIsh,
+    backgroundColor: colors.homeCanvas,
   },
   scrollView: {
     flex: 1,
@@ -680,7 +687,7 @@ const styles = StyleSheet.create({
     marginTop: 40,
     paddingHorizontal: 6,
     zIndex: 6,
-    backgroundColor: colors.purpleIsh,
+    backgroundColor: colors.homeCanvas,
   },
   backToSwipeBtn: {
     paddingVertical: 8,
@@ -746,7 +753,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginVertical: 12,
     borderRadius: radii.xl,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.dogCard,
     borderWidth: 1.5,
     borderColor: colors.cardBorder,
     elevation: 4,
@@ -775,8 +782,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     marginBottom: 0,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderWidth: 1.5,
+    borderColor: colors.darkPurple,
   },
   imageName: {
     fontSize: 24,
@@ -801,13 +808,28 @@ const styles = StyleSheet.create({
   bonePanel: {
     marginTop: 22,
     width: BONE_PANEL_WIDTH,
-    aspectRatio: 1000 / 520,
+    aspectRatio: 1000 / 441,
     alignSelf: 'center',
   },
   boneContent: {
-    width: '52%',
+    width: '64%',
+    height: '100%',
     marginBottom: 0,
-    paddingVertical: 10,
+    paddingTop: 16,
+    paddingBottom: 4,
+    paddingHorizontal: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  boneTagsText: {
+    fontSize: 15.5,
+    lineHeight: 20,
+    marginVertical: 1.5,
+    textAlign: 'center',
+    paddingHorizontal: 2,
+    width: '100%',
+    writingDirection: 'rtl',
+    color: colors.textMuted,
   },
   tagsContainer: {
     flexDirection: 'row-reverse',
@@ -846,14 +868,17 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     fontWeight: '600',
   },
+  linkPressable: {
+    alignSelf: 'center',
+  },
   linkText: {
     fontSize: 16,
     textAlign: 'center',
-    padding: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
     color: colors.darkPurple,
     textDecorationLine: 'underline',
     fontWeight: '600',
-    width: '100%',
     writingDirection: 'rtl',
   },
   cardMetaBlock: {
@@ -899,10 +924,6 @@ const styles = StyleSheet.create({
   likeButton: {
     margin: 0,
     padding: 0,
-  },
-  likeIcon: {
-    fontSize: 26,
-    textAlign: 'center',
   },
   tutorialOverlay: {
     ...StyleSheet.absoluteFillObject,

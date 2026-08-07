@@ -34,12 +34,16 @@ import {
 } from '@/src/utils/dogDisplay';
 
 //Functions:
+const HEADER_FILTER_ICON = require('../../assets/images/header-filter.png');
+const HEADER_SEARCH_ICON = require('../../assets/images/header-search.png');
+const FOOTER_PAW_TILE = require('../../assets/images/footer-paw-tile.png');
+
 const { width, height } = Dimensions.get('window');
 const CARD_WIDTH = width - 32;
-const BONE_PANEL_WIDTH = Math.round(CARD_WIDTH * 0.74);
+const BONE_PANEL_WIDTH = Math.round(CARD_WIDTH * 0.92);
 const CARD_HORIZONTAL_MARGIN = 16;
 const CARD_HEIGHT = Math.min(540, Math.round(height * 0.58));
-const HOME_FOOTER_HEIGHT = 88;
+const HOME_FOOTER_HEIGHT = 98;
 const HEADER_TOP_NUDGE = 4;
 const SWIPER_HEADER_OFFSET = spacing.sm + spacing.cubeSize + spacing.sm + 4 + HEADER_TOP_NUDGE;
 const TUTORIAL_BUBBLE_WIDTH = Math.min(width - 32, 320);
@@ -66,7 +70,7 @@ const TUTORIAL_STEPS = [
     anchor: 'card',
     placement: 'above',
     title: 'זה כרטיס הכלב',
-    text: 'לחיצה על הכרטיס פותחת את כל הפרטים. שם אפשר לסמן ❤️ לייק או X.',
+    text: 'לחיצה על הכרטיס פותחת את כל הפרטים. שם אפשר לסמן ❤️ לייק או X דיסלייק.',
   },
   {
     id: 'swipe',
@@ -304,20 +308,14 @@ const SwipePage = () => {
   const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
   const [tutorialAnchorRect, setTutorialAnchorRect] = useState(null);
   const [tutorialBubbleLayout, setTutorialBubbleLayout] = useState(null);
-  const [swiperAreaHeight, setSwiperAreaHeight] = useState(0);
-
-  const onSwiperAreaLayout = useCallback((event) => {
-    setSwiperAreaHeight(event.nativeEvent.layout.height);
-  }, []);
 
   const swiperCardLayout = useMemo(() => {
     const footerReserve = HOME_FOOTER_HEIGHT + 26;
-    const fallbackArea = Math.max(0, height - insets.top - 1 - SWIPER_HEADER_OFFSET - footerReserve);
-    const areaHeight = swiperAreaHeight > 0 ? swiperAreaHeight : fallbackArea;
-    const top = Math.max(0, Math.round((areaHeight - CARD_HEIGHT) / 2) - 42);
-    const marginBottom = Math.max(0, height - top * 2 - CARD_HEIGHT);
-    return { top, height: CARD_HEIGHT, marginBottom };
-  }, [swiperAreaHeight, insets.top, filterArrowIsPressed]);
+    const headerReserve = insets.top + SWIPER_HEADER_OFFSET + 1;
+    const areaHeight = Math.max(0, height - headerReserve - footerReserve);
+    const verticalGap = Math.max(0, Math.round((areaHeight - CARD_HEIGHT) / 2));
+    return { top: verticalGap, height: CARD_HEIGHT, marginBottom: footerReserve };
+  }, [insets.top]);
 
   const dogsShown = useMemo(() => {
     let dogsFiltered = dogs ?? [];
@@ -535,7 +533,15 @@ const SwipePage = () => {
     setFilerUnSterilizedChecked(false);
     setFilerOrgChecked(false);
     setFilerPrivateChecked(false);
+    setSearchQuery('');
   }, []);
+
+  const clearFiltersAndRestart = useCallback(() => {
+    clearAllFilters();
+    setDeckFinished(false);
+    setCardIndex(0);
+    setSwiperKey((key) => key + 1);
+  }, [clearAllFilters]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -555,6 +561,8 @@ const SwipePage = () => {
     filerNotHypoallergenicChecked, filerSterilizedChecked, filerUnSterilizedChecked,
     filerOrgChecked, filerPrivateChecked,
   ]);
+
+  const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
 
 
 //setMenuClicked:
@@ -662,15 +670,17 @@ router.navigate('src/menu/myProfile/MyProfile');
               <Text style={styles.imageFallbackText}>אין תמונה זמינה</Text>
             </View>
           )}
-          <NamePill
-            name={dog.name}
-            style={styles.namePillOverlap}
-            textStyle={{
-              fontSize:
-                Math.round(((dog.name?.length ?? 0) > 10 ? 17 : 20) * textScale * 10) / 10,
-            }}
-          />
         </View>
+
+        <NamePill
+          fitWidth
+          name={dog.name}
+          style={styles.namePillBelow}
+          textStyle={{
+            fontSize:
+              Math.round(((dog.name?.length ?? 0) > 10 ? 19 : 23) * textScale * 10) / 10,
+          }}
+        />
 
         {(() => {
           const ageText = formatDogAge(dog);
@@ -769,6 +779,10 @@ router.navigate('src/menu/myProfile/MyProfile');
 
   const restartUnratedDeck = useCallback(() => {
     if (dogsShown.length === 0) {
+      if (hasActiveFilters) {
+        clearFiltersAndRestart();
+        return;
+      }
       Alert.alert(
         'אין כלבים חדשים',
         'כבר דורגו כל הכלבים הזמינים. בקרוב יתווספו מודעות נוספות.'
@@ -778,7 +792,7 @@ router.navigate('src/menu/myProfile/MyProfile');
     setDeckFinished(false);
     setCardIndex(0);
     setSwiperKey((key) => key + 1);
-  }, [dogsShown.length]);
+  }, [dogsShown.length, hasActiveFilters, clearFiltersAndRestart]);
 
   const onDeckFinished = useCallback(() => {
     setDeckFinished(true);
@@ -802,20 +816,25 @@ router.navigate('src/menu/myProfile/MyProfile');
           ref={menuTutorialRef}
           collapsable={false}
           onPress={whenMenuClicked}
-          style={styles.headerIconBtn}
+          style={styles.searchIconBtn}
           accessibilityRole="button"
           accessibilityLabel="תפריט"
         >
-          <Icon name="menu" size={22} color={colors.darkPurple} />
+          <Ionicons name="menu-outline" size={26} color={colors.headerIcon} />
         </Pressable>
 
         <Pressable
-          style={styles.headerIconBtn}
+          style={styles.searchIconBtn}
           onPress={toggleFilterPanel}
           accessibilityRole="button"
           accessibilityLabel="סינון"
         >
-          <Icon name="funnel" size={22} color={colors.darkPurple} />
+          <Image
+            source={HEADER_FILTER_ICON}
+            style={styles.headerIconImage}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
           {activeFilterCount > 0 ? (
             <View style={styles.filterIconBadge}>
               <Text style={styles.filterIconBadgeText}>{activeFilterCount}</Text>
@@ -834,18 +853,23 @@ router.navigate('src/menu/myProfile/MyProfile');
             />
           </View>
           <Pressable
-            style={styles.headerIconBtn}
+            style={styles.searchIconBtn}
             onPress={() => searchInputRef.current?.focus()}
             accessibilityRole="button"
             accessibilityLabel="חיפוש"
           >
-            <Icon name="magnifying-glass" size={22} color={colors.darkPurple} />
+            <Image
+              source={HEADER_SEARCH_ICON}
+              style={styles.headerIconImage}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
           </Pressable>
         </View>
       </View>
 
       {filterArrowIsPressed ? (
-      <View style={styles.filterCard}>
+      <View style={[styles.filterCard, { top: insets.top + SWIPER_HEADER_OFFSET }]}>
         <View style={styles.filterCardHeader}>
           <Text style={styles.filterHeaderTitle}>סינון</Text>
           <Pressable onPress={toggleFilterPanel} hitSlop={10} style={styles.filterCloseBtn}>
@@ -1017,7 +1041,6 @@ router.navigate('src/menu/myProfile/MyProfile');
         ref={cardTutorialRef}
         collapsable={false}
         style={styles.swiperArea}
-        onLayout={onSwiperAreaLayout}
         pointerEvents="box-none"
       >
         <Swiper
@@ -1029,7 +1052,7 @@ router.navigate('src/menu/myProfile/MyProfile');
           onTapCardDeadZone={12}
           onSwiped={handleSwiped}
           onSwipedAll={onDeckFinished}
-          backgroundColor={colors.purpleIsh}
+          backgroundColor={colors.homeCanvas}
           marginTop={0}
           marginBottom={swiperCardLayout.marginBottom}
           cardVerticalMargin={swiperCardLayout.top}
@@ -1041,9 +1064,23 @@ router.navigate('src/menu/myProfile/MyProfile');
       ) : (deckFinished || dogsShown.length === 0) ? (
         <View style={styles.endScreen}>
           <Text style={styles.endTitle}>
-            {dogsShown.length === 0 ? 'מצטערים, אין כאן כלבים שעומדים בקריטריונים 🐕' : 'כבר ראית את כל הכלבים! 🐾'}
+            {deckFinished
+              ? 'כבר ראית את כל הכלבים! 🐾'
+              : 'מצטערים, אין כאן כלבים שעומדים בקריטריונים 🐕'}
           </Text>
-          {dogsShown.length > 0 ? (
+          {hasActiveFilters ? (
+            <>
+              <Text style={styles.endFilterHint}>
+                {deckFinished
+                  ? 'יש לכם סינון פעיל — ייתכן שיש כלבים נוספים שלא הוצגו. נסו לנקות את הסינון כדי לראות את כולם.'
+                  : 'ייתכן שהסינון או החיפוש מצמצמים מדי את התוצאות. נסו לנקות את הסינון כדי לראות עוד כלבים.'}
+              </Text>
+              <Pressable onPress={clearFiltersAndRestart} style={styles.clearFilterEndButton}>
+                <Text style={styles.clearFilterEndButtonText}>נקה סינון והצג את כל הכלבים</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {deckFinished || dogsShown.length > 0 ? (
             <View style={styles.endActions}>
               <Pressable onPress={restartUnratedDeck} style={styles.restartButton}>
                 <Text style={styles.restartButtonText}>אני רוצה שוב !</Text>
@@ -1065,21 +1102,21 @@ router.navigate('src/menu/myProfile/MyProfile');
             style={styles.homeFooterTitle}
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.78}
+            minimumFontScale={0.8}
           >
             דפדפו בחופשיות, האהבה שלכם נמצאת בכל צד
           </Text>
           <Text style={styles.homeFooterText}>
-            הסווייפ באפליקציה נועד רק כדי להכווין לכלב רלוונטי לכל פרופיל, לשאול את הפרטים ולהרגיש מי הכלב שבאמת עוד
-            יכול להיות חלק הבא במשפחה שלכם.
+            הסווייפ באפליקציה נועד רק כדי להכיר! תמיד תוכלו להיכנס לכל פרופיל, לבחון לעומק את הפרטים ולהרגיש מי הכלב שבאמת נועד להיות החלק הבא במשפחה שלכם.
           </Text>
         </View>
         <View style={styles.homeFooterPawWrap}>
           <View style={styles.homeFooterPaw}>
-            <Ionicons
-              name="paw-outline"
-              size={26}
-              color="rgba(74, 44, 110, 0.42)"
+            <Image
+              source={FOOTER_PAW_TILE}
+              style={styles.footerPawTile}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
             />
           </View>
         </View>
@@ -1176,7 +1213,7 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.purpleIsh,
+    backgroundColor: colors.homeCanvas,
   },
   header: {
     flexDirection: 'row-reverse',
@@ -1186,6 +1223,9 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     marginTop: spacing.sm + HEADER_TOP_NUDGE,
     paddingHorizontal: 14,
     paddingTop: 2,
+    paddingBottom: 10,
+    width: '100%',
+    backgroundColor: colors.homeCanvas,
     zIndex: 6,
   },
   headerIconBtn: {
@@ -1209,6 +1249,25 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
         elevation: 2,
       },
     }),
+  },
+  headerIconImage: {
+    width: 34,
+    height: 34,
+  },
+  footerPawTile: {
+    width: '100%',
+    height: '100%',
+  },
+  searchIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.dogCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(110, 70, 140, 0.12)',
+    position: 'relative',
   },
   searchGroup: {
     flex: 1,
@@ -1255,16 +1314,26 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     fontWeight: '700',
   },
   filterCard: {
+    position: 'absolute',
     alignSelf: 'center',
     width: Math.min(width - 40, 360),
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     borderWidth: 1.5,
     borderColor: colors.cardBorder,
     overflow: 'hidden',
     zIndex: 8,
+    ...Platform.select({
+      ios: {
+        shadowColor: colors.shadow,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.16,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
   },
   filterCardHeader: {
     flexDirection: 'row-reverse',
@@ -1433,15 +1502,13 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   card: {
     width: CARD_WIDTH,
     height: cardHeight,
-    backgroundColor: colors.pinkIsh,
+    backgroundColor: colors.dogCard,
     borderRadius: radii.xl,
     paddingHorizontal: 12,
     paddingTop: 14,
     paddingBottom: 14,
     alignItems: 'center',
     alignSelf: 'center',
-    borderWidth: 1.8,
-    borderColor: colors.darkPurple,
     shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.28,
@@ -1460,15 +1527,15 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     position: 'relative',
     zIndex: 2,
   },
-  namePillOverlap: {
-    position: 'absolute',
-    bottom: -14,
+  namePillBelow: {
     alignSelf: 'center',
-    left: '16%',
-    right: '16%',
+    marginTop: 12,
+    marginBottom: 0,
+    paddingVertical: 10,
+    zIndex: 3,
   },
   boneContent: {
-    width: '52%',
+    width: '54%',
     paddingVertical: 10,
     paddingHorizontal: 0,
   },
@@ -1477,7 +1544,7 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     height: '100%',
     borderRadius: radii.lg,
     overflow: 'hidden',
-    borderWidth: 1.4,
+    borderWidth: 1.5,
     borderColor: colors.darkPurple,
   },
   imageName: {
@@ -1500,10 +1567,10 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     width: '100%',
   },
   tagsContainerText: {
-    fontSize: sz(12.5),
+    fontSize: sz(14.5),
     color: colors.text,
     marginVertical: 0,
-    lineHeight: sz(16),
+    lineHeight: sz(19),
     textAlign: 'right',
     width: '100%',
     writingDirection: 'rtl',
@@ -1513,9 +1580,9 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     fontWeight: '700',
   },
   bonePanel: {
-    marginTop: 14,
+    marginTop: 4,
     width: BONE_PANEL_WIDTH,
-    aspectRatio: 1000 / 520,
+    aspectRatio: 1000 / 441,
     alignSelf: 'center',
     justifyContent: 'center',
   },
@@ -1542,37 +1609,34 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   },
   homeFooterTitle: {
     color: colors.text,
-    fontSize: sz(12.5),
+    fontSize: sz(14),
     fontWeight: '700',
     textAlign: 'right',
     writingDirection: 'rtl',
-    marginBottom: 4,
+    marginBottom: 5,
     width: '100%',
   },
   homeFooterText: {
     color: colors.textMuted,
-    fontSize: sz(11.5),
-    lineHeight: sz(15.5),
+    fontSize: sz(13),
+    lineHeight: sz(17.5),
     textAlign: 'right',
     writingDirection: 'rtl',
-    maxWidth: 270,
+    maxWidth: 285,
   },
   homeFooterPawWrap: {
-    width: 52,
-    height: 72,
+    width: 58,
+    height: 78,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   homeFooterPaw: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(74, 44, 110, 0.28)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 58,
+    height: 58,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: colors.dogCard,
   },
   imageButton: {
     width: 400,
@@ -1592,7 +1656,8 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
-    marginTop: 20,
+    paddingBottom: HOME_FOOTER_HEIGHT + 46,
+    backgroundColor: colors.homeCanvas,
   },
   endTitle: {
     fontSize: sz(20),
@@ -1600,6 +1665,31 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     textAlign: 'center',
     color: colors.darkPurple,
     marginBottom: 12,
+  },
+  endFilterHint: {
+    fontSize: sz(15),
+    lineHeight: sz(22),
+    textAlign: 'center',
+    color: colors.textMuted,
+    writingDirection: 'rtl',
+    marginBottom: 16,
+    maxWidth: 320,
+  },
+  clearFilterEndButton: {
+    backgroundColor: colors.darkPurple,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    width: '100%',
+    maxWidth: 320,
+    marginBottom: 8,
+  },
+  clearFilterEndButtonText: {
+    fontSize: sz(16),
+    color: colors.white,
+    textAlign: 'center',
+    fontWeight: '600',
+    writingDirection: 'rtl',
   },
   endActions: {
     width: '100%',
@@ -1659,6 +1749,7 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   swiperArea: {
     flex: 1,
     zIndex: 1,
+    backgroundColor: colors.homeCanvas,
   },
   swiperInnerContainer: {
     top: 0,
