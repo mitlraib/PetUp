@@ -56,7 +56,7 @@ export function AuthContextProvider({ children }: { children: React.ReactNode })
     useEffect(() => {
         const fetchToken = async () => {
             try {
-                const token = await getStoredString("token")  
+                const token = await getStoredString("token")
                 if (token) {
                     setToken(token)
                 } else {

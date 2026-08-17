@@ -9,7 +9,7 @@ import { useAuth } from "@/src/context/AuthContext"
 const DogContext = React.createContext(null)
 
 export const DogContextProvider = ({ children }) => {
-    
+
     const [dogs, setDogs] = useState([])
     const { user } = useAuth()
 

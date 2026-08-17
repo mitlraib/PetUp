@@ -12,13 +12,20 @@ export function checkPw(hashed: string, password: string): boolean {
     return bcrypt.compareSync(password, hashed)
 }
 
-// encrypt data into jwt
-export function encryptJWT(data: any): string {
-    const secret = "bla bla"
-    return jwt.sign(data, secret)
+function getJwtSecret(): string {
+    const secret = process.env.JWT_SECRET
+    if (!secret) {
+        throw new Error('JWT_SECRET is not set. Copy server/.env.example to server/.env and add a secret.')
+    }
+    return secret
 }
 
-// decrypt data from jwt
+// encrypt data into jwt
+export function encryptJWT(data: any): string {
+    return jwt.sign(data, getJwtSecret())
+}
+
+// decrypt data from jwt (verifies the signature)
 export function decryptJWT<T>(token: string) {
-    return jwt.decode(token) as T
+    return jwt.verify(token, getJwtSecret()) as T
 }

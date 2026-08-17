@@ -11,18 +11,34 @@ const OUT_DIR = path.join(__dirname, '../../assets/images');
 
 const filterSvg = `
 <svg width="96" height="96" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M 8.5 4 H 23.5" stroke="${COLOR}" stroke-width="1.9" stroke-linecap="round"/>
-  <path d="M 8.5 10.15 Q 8.5 9.6 9.05 9.6 H 22.95 Q 23.5 9.6 23.5 10.15 L 23.5 10.95 C 23.5 13.55 21.05 16.05 18.8 16.75 L 18.8 24.45 C 18.8 26.75 13.2 26.75 13.2 24.45 L 13.2 16.75 C 10.95 16.05 8.5 13.55 8.5 10.95 L 8.5 10.15 Z" stroke="${COLOR}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 8.5 4 H 23.5" stroke="${COLOR}" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M 8.5 10.15 Q 8.5 9.6 9.05 9.6 H 22.95 Q 23.5 9.6 23.5 10.15 L 23.5 10.95 C 23.5 13.55 21.05 16.05 18.8 16.75 L 18.8 27.2 C 18.8 29.5 13.2 29.5 13.2 27.2 L 13.2 16.75 C 10.95 16.05 8.5 13.55 8.5 10.95 L 8.5 10.15 Z" stroke="${COLOR}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
+
+/** Handle drawn as an open capsule outline (two parallel edges + rounded tip), not a single thick line. */
+function searchHandlePath(): string {
+  const cx = 13, cy = 13, outerR = 8.8;
+  const angle = Math.PI / 4;
+  const u = [Math.cos(angle), Math.sin(angle)];
+  const v = [-Math.sin(angle), Math.cos(angle)];
+  const start: [number, number] = [cx + (outerR - 0.3) * u[0], cy + (outerR - 0.3) * u[1]];
+  const length = 9.2;
+  const end: [number, number] = [start[0] + length * u[0], start[1] + length * u[1]];
+  const halfWidth = 1.05;
+  const offset = (p: [number, number], s: number): [number, number] => [p[0] + s * v[0], p[1] + s * v[1]];
+  const fmt = (p: [number, number]) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
+  const e1Start = offset(start, halfWidth);
+  const e1End = offset(end, halfWidth);
+  const e2Start = offset(start, -halfWidth);
+  const e2End = offset(end, -halfWidth);
+  return `M ${fmt(e1Start)} L ${fmt(e1End)} A ${halfWidth} ${halfWidth} 0 0 1 ${fmt(e2End)} L ${fmt(e2Start)}`;
+}
 
 const searchSvg = `
 <svg width="96" height="96" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="12.75" cy="12.75" r="8.45" stroke="${COLOR}" stroke-width="1.45" fill="none"/>
-  <circle cx="12.75" cy="12.75" r="5.25" stroke="${COLOR}" stroke-width="1.45" fill="none"/>
-  <g transform="rotate(45 18.81 18.81)">
-    <rect x="18.5" y="17.72" width="6.1" height="2.05" rx="1.02" fill="none" stroke="${COLOR}" stroke-width="1.45"/>
-    <rect x="19.35" y="18.28" width="4.5" height="0.82" rx="0.41" fill="none" stroke="${COLOR}" stroke-width="1.45"/>
-  </g>
+  <circle cx="13" cy="13" r="8.8" stroke="${COLOR}" stroke-width="1.3" fill="none"/>
+  <circle cx="13" cy="13" r="4.8" stroke="${COLOR}" stroke-width="1.3" fill="none"/>
+  <path d="${searchHandlePath()}" stroke="${COLOR}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>`;
 
 const PAW_COLOR = '#5C3A76';

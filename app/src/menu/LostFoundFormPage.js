@@ -243,7 +243,7 @@ export default function LostFoundFormPage() {
         <TextInput
           ref={contactTelRef}
           style={[styles.input, contactTelError ? styles.inputError : null]}
-          placeholder="טלפון (9–13 ספרות)"
+          placeholder={'טלפון ‏(9–13 ספרות)‏'}
           value={contactTel}
           onChangeText={(text) => {
             setContactTel(text);

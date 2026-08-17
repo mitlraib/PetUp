@@ -514,13 +514,16 @@ const NewDogsInformation = () => {
             ),
           )}
           <View style={styles.cardMetaBlock}>
-            <Text style={styles.tagsContainerText}>
-              {isOrganizationDog(dog) ? 'שם העמותה' : 'שם איש קשר'}:{' '}
-              <Text style={styles.tagsValue}>{dog.contactName}</Text>
-            </Text>
-            <Text style={styles.tagsContainerText}>
-              מספר טלפון של איש קשר‏: <Text style={styles.tagsValue}>{dog.contactTel}</Text>
-            </Text>
+            <View style={styles.metaRow}>
+              <Text style={styles.tagsContainerText}>
+                {isOrganizationDog(dog) ? 'שם העמותה:' : 'שם איש קשר:'}
+              </Text>
+              <Text style={[styles.tagsContainerText, styles.tagsValue]}>{dog.contactName}</Text>
+            </View>
+            <View style={styles.metaRow}>
+              <Text style={styles.tagsContainerText}>מספר טלפון של איש קשר:</Text>
+              <Text style={[styles.tagsContainerText, styles.tagsValue]}>{dog.contactTel}</Text>
+            </View>
           </View>
           {isOrganizationDog(dog) && dog.organizationWebsite ? (
             <Pressable
@@ -885,6 +888,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     marginTop: 4,
+  },
+  metaRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: 4,
   },
   messegeIcon: {
     width: 28,

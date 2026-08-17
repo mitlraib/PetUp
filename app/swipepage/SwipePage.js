@@ -34,8 +34,8 @@ import {
 } from '@/src/utils/dogDisplay';
 
 //Functions:
-const HEADER_FILTER_ICON = require('../../assets/images/header-filter.png');
 const HEADER_SEARCH_ICON = require('../../assets/images/header-search.png');
+const HEADER_FILTER_ICON = require('../../assets/images/header-filter.png');
 const FOOTER_PAW_TILE = require('../../assets/images/footer-paw-tile.png');
 
 const { width, height } = Dimensions.get('window');
@@ -833,6 +833,7 @@ router.navigate('src/menu/myProfile/MyProfile');
             source={HEADER_FILTER_ICON}
             style={styles.headerIconImage}
             resizeMode="contain"
+            tintColor={colors.headerIcon}
             accessibilityIgnoresInvertColors
           />
           {activeFilterCount > 0 ? (
@@ -862,6 +863,7 @@ router.navigate('src/menu/myProfile/MyProfile');
               source={HEADER_SEARCH_ICON}
               style={styles.headerIconImage}
               resizeMode="contain"
+              tintColor={colors.headerIcon}
               accessibilityIgnoresInvertColors
             />
           </Pressable>
@@ -1251,8 +1253,8 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     }),
   },
   headerIconImage: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
   },
   footerPawTile: {
     width: '100%',
@@ -1625,16 +1627,16 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
     maxWidth: 285,
   },
   homeFooterPawWrap: {
-    width: 58,
-    height: 78,
+    width: 66,
+    height: 86,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   homeFooterPaw: {
-    width: 58,
-    height: 58,
-    borderRadius: 16,
+    width: 66,
+    height: 66,
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: colors.dogCard,
   },
