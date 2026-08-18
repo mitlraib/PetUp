@@ -94,6 +94,13 @@ export function AuthContextProvider({ children }: { children: React.ReactNode })
             } catch (e: any) {
                 console.log(e.response?.data || e.message)
                 setError(e)
+                if (e?.response?.status === 401) {
+                    // Stored token is invalid/expired (e.g. server rotated its signing secret) — drop it
+                    // so the app treats this as logged-out instead of hanging with user left undefined.
+                    await removeStoredData("token")
+                    setToken(undefined)
+                    setUser(null)
+                }
             } finally {
                 setLoading(false)
             }
