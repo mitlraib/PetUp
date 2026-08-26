@@ -29,7 +29,7 @@ const MAX_PCT = 135;
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { token, logout } = useAuth();
+  const { token, logout, user } = useAuth();
   const [isNavigate, setIsNavigate] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { muted, toggleMute } = useBackgroundMusic();
@@ -228,15 +228,19 @@ export default function SettingsPage() {
         >
           <Text style={styles.linkButtonText}>משתמשים חסומים</Text>
         </Pressable>
-        <Pressable
-          onPress={() => router.push('/src/menu/ModerationReportsPage')}
-          style={styles.linkButton}
-        >
-          <Text style={styles.linkButtonText}>מרכז דיווחים למנהלים</Text>
-        </Pressable>
-        <Text style={styles.hint}>
-          הרשאת מנהל למסך הדיווחים נקבעת בשרת דרך המשתנה `ADMIN_EMAILS`.
-        </Text>
+        {user?.isAdmin ? (
+          <>
+            <Pressable
+              onPress={() => router.push('/src/menu/ModerationReportsPage')}
+              style={styles.linkButton}
+            >
+              <Text style={styles.linkButtonText}>מרכז דיווחים למנהלים</Text>
+            </Pressable>
+            <Text style={styles.hint}>
+              הרשאת מנהל למסך הדיווחים נקבעת בשרת דרך המשתנה `ADMIN_EMAILS`.
+            </Text>
+          </>
+        ) : null}
       </View>
 
       <View style={styles.card}>

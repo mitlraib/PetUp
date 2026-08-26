@@ -8,18 +8,11 @@ import dogRouter from "./routes/dog.routes"
 import petRouter from "./routes/pet.routes"
 import lostFoundRouter from "./routes/lostFound.routes"
 import multer from 'multer'
-import path from 'path'
-import fs from 'fs'
-import { optimizeUploadedImage } from './utils/optimizeImage'
+import { isCloudinaryConfigured, uploadImageBuffer } from './utils/cloudinary'
 
 const app = express()
-const uploadsDir = path.join(__dirname, 'uploads')
 const PORT = Number(process.env.PORT) || 5000
 const IS_PRODUCTION = process.env.NODE_ENV === 'production'
-
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true })
-}
 
 // Behind Render / Railway / Nginx — use X-Forwarded-Proto for https:// URLs
 if (IS_PRODUCTION) {
@@ -76,45 +69,42 @@ app.get('/delete-account', (_req, res) => {
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))
-app.use('/uploads', express.static(uploadsDir));
 app.use("/api/users", userRouter)
 app.use('/api/dog',dogRouter)
 app.use('/api/pet', petRouter)
 app.use('/api/lost-found', lostFoundRouter)
 
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-      cb(null, uploadsDir);
-    },
-    filename: function (req, file, cb) {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-    }
-});
-  
-const upload = multer({ storage: storage });
+// Buffered in memory, never written to local disk — Render's filesystem is ephemeral
+// and wipes on every deploy, which previously made uploaded photos vanish.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
 app.post('/api/upload', upload.single('file'), async (req, res) => {
   if (!req.file) {
       res.status(400).send('No file uploaded.');
       return
   }
+  if (!isCloudinaryConfigured()) {
+    res.status(503).json({
+      status: 503,
+      data: null,
+      error: 'image_storage_not_configured',
+    })
+    return
+  }
 
   try {
-    const optimizedPath = await optimizeUploadedImage(req.file.path)
-    const fileUrl = `/uploads/${path.basename(optimizedPath)}`
+    const fileUrl = await uploadImageBuffer(req.file.buffer, 'petup')
     res.json({
       status: 201,
       message: 'File uploaded successfully!',
       data: fileUrl,
     })
   } catch (err) {
-    console.error('[upload] optimize failed', err)
-    const fileUrl = `/uploads/${req.file.filename}`
-    res.json({
-      status: 201,
-      message: 'File uploaded successfully!',
-      data: fileUrl,
+    console.error('[upload] Cloudinary upload failed', err)
+    res.status(502).json({
+      status: 502,
+      data: null,
+      error: 'image_upload_failed',
     })
   }
 });

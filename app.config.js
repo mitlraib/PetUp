@@ -5,13 +5,13 @@ module.exports = {
   expo: {
     name: 'PetUp',
     slug: 'petup',
-    version: '1.0.8',
+    version: '1.0.9',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     scheme: 'myapp',
     userInterfaceStyle: 'light',
     splash: {
-      image: './assets/images/logo.png',
+      image: './assets/images/logo-splash.png',
       resizeMode: 'contain',
       backgroundColor: '#E4D0EF',
     },
@@ -38,8 +38,8 @@ module.exports = {
         'expo-splash-screen',
         {
           backgroundColor: '#E4D0EF',
-          image: './assets/images/logo.png',
-          imageWidth: 220,
+          image: './assets/images/logo-splash.png',
+          imageWidth: 380,
           resizeMode: 'contain',
         },
       ],

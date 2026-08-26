@@ -4,12 +4,12 @@ import {
   KeyboardAvoidingView, Keyboard, Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
 import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getRegistrationAlert } from '@/src/utils/apiError';
-import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
 import { PRIVACY_POLICY_URL } from '@/constants/Legal';
@@ -326,8 +326,11 @@ export const Registration = ({ }) => {
                   style={[
                     styles.textInput,
                     {
-                      textAlign: hebrew ? 'right' : 'left',
-                      writingDirection: hebrew ? 'rtl' : 'ltr',
+                      // Password text stays LTR regardless of app language: RTL + secureTextEntry
+                      // renders the masked dots glitchy/"stuck" on Android as you type.
+                      // (Label/eye are still positioned per the app language, see padding below.)
+                      textAlign: 'left',
+                      writingDirection: 'ltr',
                       paddingLeft: hebrew ? 38 : 10,
                       paddingRight: hebrew ? 10 : 38,
                     },
@@ -351,7 +354,11 @@ export const Registration = ({ }) => {
                   ]}
                   hitSlop={8}
                 >
-                  <Image source={eyeIconImage} style={styles.eyeIcon} />
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={22}
+                    color={colors.headerIcon}
+                  />
                 </Pressable>
               </View>
               <Text style={styles.messageText}>{PasswordMessage}</Text>
@@ -429,7 +436,7 @@ export const Registration = ({ }) => {
 
             <View style={[styles.privacyRow, { flexDirection: hebrew ? 'row-reverse' : 'row' }]}>
               <Text style={styles.privacyText}>
-                {hebrew ? 'בהרשמה מתבקשת הסכמה ל' : 'By registering I agree to the '}
+                {hebrew ? 'בהרשמה הנך מסכימ/ה ל' : 'By registering I agree to the '}
               </Text>
               <Pressable onPress={openPrivacyPolicy}>
                 <Text style={styles.privacyLink}>
@@ -496,7 +503,9 @@ function createRegistrationStyles(textScale) {
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: spacing.xxl,
+    // Extra room so fields near the bottom (experience/about) can still scroll
+    // clear of the keyboard instead of hitting the end of the content.
+    paddingBottom: 320,
   },
   container: {
     backgroundColor: colors.purpleIsh,
@@ -553,10 +562,6 @@ function createRegistrationStyles(textScale) {
   },
   eyeButtonEnd: {
     right: 12,
-  },
-  eyeIcon: {
-    width: 26,
-    height: 26,
   },
   passwordPlaceholder: {
     position: 'absolute',

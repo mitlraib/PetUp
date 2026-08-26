@@ -80,7 +80,7 @@ export function BackgroundMusicProvider({
 
         const player = createAudioPlayer({ uri: BGM_URI });
         player.loop = true;
-        player.volume = BGM_VOLUME;
+        player.volume = mutedRef.current ? 0 : BGM_VOLUME;
 
         if (cancelled) {
           player.remove();
@@ -116,8 +116,12 @@ export function BackgroundMusicProvider({
     const player = playerRef.current;
     try {
       if (muted) {
+        // Zero the volume in addition to pausing: on some devices pause()
+        // alone leaves a moment of audible sound while the stream buffer drains.
+        player.volume = 0;
         player.pause();
       } else {
+        player.volume = BGM_VOLUME;
         player.play();
       }
     } catch (e) {

@@ -18,6 +18,7 @@ export interface User {
     likes?: any[]
     dislikes?: any[]
     blockedUsers?: any[]
+    isAdmin?: boolean
 }
 
 export interface RegisterForm {

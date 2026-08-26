@@ -4,13 +4,13 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
+import { Ionicons } from '@expo/vector-icons';
 
 import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getHostedApiBaseUrl } from '@/constants/Network';
 import { getPasswordResetAlert } from '@/src/utils/apiError';
-import eyeIconImage from '../../assets/images/eye.png';
 
 export default function ResetPassword() {
   const params = useLocalSearchParams();
@@ -131,26 +131,52 @@ export default function ResetPassword() {
 
       <View style={styles.passwordFieldWrap}>
         <TextInput
-          style={[styles.textInput, styles.passwordInput, { textAlign: hebrew ? 'right' : 'left' }]}
+          style={[
+            styles.textInput,
+            styles.passwordInput,
+            // Password text stays LTR regardless of app language: RTL + secureTextEntry
+            // renders the masked dots glitchy/"stuck" on Android as you type.
+            // (Label/eye are still positioned per the app language via the overlay below.)
+            { marginBottom: 0, textAlign: 'left', writingDirection: 'ltr' },
+          ]}
           value={password}
           onChangeText={setPassword}
-          placeholder={hebrew ? 'סיסמה חדשה:' : 'New password:'}
+          placeholder={hebrew ? '' : 'New password:'}
           placeholderTextColor={colors.inputPlaceholder}
           secureTextEntry={!showPassword}
         />
+        {hebrew && !password ? (
+          <Text pointerEvents="none" style={styles.passwordPlaceholder}>
+            סיסמה חדשה:
+          </Text>
+        ) : null}
         <Pressable onPress={() => setShowPassword((v) => !v)} style={styles.eyeButton}>
-          <Image source={eyeIconImage} style={styles.eyeIcon} />
+          <Ionicons
+            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+            size={22}
+            color={colors.headerIcon}
+          />
         </Pressable>
       </View>
 
-      <TextInput
-        style={[styles.textInput, { textAlign: hebrew ? 'right' : 'left' }]}
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        placeholder={hebrew ? 'אימות סיסמה:' : 'Confirm password:'}
-        placeholderTextColor={colors.inputPlaceholder}
-        secureTextEntry={!showPassword}
-      />
+      <View style={styles.passwordFieldWrap}>
+        <TextInput
+          style={[
+            styles.textInput,
+            { marginBottom: 0, textAlign: 'left', writingDirection: 'ltr' },
+          ]}
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          placeholder={hebrew ? '' : 'Confirm password:'}
+          placeholderTextColor={colors.inputPlaceholder}
+          secureTextEntry={!showPassword}
+        />
+        {hebrew && !confirmPassword ? (
+          <Text pointerEvents="none" style={[styles.passwordPlaceholder, styles.confirmPasswordPlaceholder]}>
+            אימות סיסמה:
+          </Text>
+        ) : null}
+      </View>
 
       <Pressable
         onPress={handleSubmit}
@@ -231,9 +257,19 @@ function createStyles(textScale) {
       justifyContent: 'center',
       width: 36,
     },
-    eyeIcon: {
-      width: 26,
-      height: 26,
+    passwordPlaceholder: {
+      position: 'absolute',
+      top: 0,
+      left: 42,
+      right: 16,
+      height: 48,
+      lineHeight: 48,
+      textAlign: 'right',
+      writingDirection: 'rtl',
+      color: colors.inputPlaceholder,
+    },
+    confirmPasswordPlaceholder: {
+      left: 16,
     },
     button: {
       marginTop: spacing.sm,

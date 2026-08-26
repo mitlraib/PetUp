@@ -5,6 +5,18 @@ import { getOrganizationLogo } from '@/src/content/affiliatedOrganizations';
 import { isOrganizationDog } from '@/src/utils/dogDisplay';
 import { extractUploadAssetPath, resolveProductionAssetUrl } from '@/constants/Network';
 
+/**
+ * A couple of the letlive bulk-imported photos (Lav, Maya) already have the
+ * organization's own logo baked into the pixels by letlive themselves — showing our
+ * corner badge on top of those specific photos creates a duplicate logo.
+ */
+const PHOTOS_WITH_BUILTIN_ORG_WATERMARK = ['letlive-lav.jpeg', 'letlive-maya-v2.jpg'];
+
+function hasBuiltInOrgWatermark(uri) {
+  if (!uri) return false;
+  return PHOTOS_WITH_BUILTIN_ORG_WATERMARK.some((name) => uri.includes(name));
+}
+
 export default function DogPhotoWithOrgLogo({
   dog,
   imageUri,
@@ -36,7 +48,9 @@ export default function DogPhotoWithOrgLogo({
   }
 
   const orgLogo =
-    dog && isOrganizationDog(dog) ? getOrganizationLogo(dog) : null;
+    dog && isOrganizationDog(dog) && !hasBuiltInOrgWatermark(imageUri)
+      ? getOrganizationLogo(dog)
+      : null;
 
   const handleImageError = (event) => {
     if (!triedProductionFallback && extractUploadAssetPath(displayUri)) {

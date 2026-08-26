@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { Ionicons } from '@expo/vector-icons';
+
 import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getApiErrorMessage } from '@/src/utils/apiError';
 
-import eyeIconImage from '../../assets/images/eye.png';
 import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
 import SoundToggleButton from '@/src/components/SoundToggleButton';
@@ -150,8 +151,11 @@ export const Login = () => {
                 {
                   marginTop: 0,
                   marginBottom: 0,
-                  textAlign: hebrew ? 'right' : 'left',
-                  writingDirection: hebrew ? 'rtl' : 'ltr',
+                  // Password text stays LTR regardless of app language: RTL + secureTextEntry
+                  // renders the masked dots glitchy/"stuck" on Android as you type.
+                  // (Label/eye are still positioned per the app language, see padding below.)
+                  textAlign: 'left',
+                  writingDirection: 'ltr',
                   fontSize: textInputFontSize,
                   paddingLeft: hebrew ? 42 : 10,
                   paddingRight: hebrew ? 10 : 42,
@@ -181,7 +185,11 @@ export const Login = () => {
               ]}
               hitSlop={8}
             >
-              <Image source={eyeIconImage} style={styles.eyeIcon} />
+              <Ionicons
+                name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                size={22}
+                color={colors.headerIcon}
+              />
             </Pressable>
           </View>
 
@@ -290,10 +298,6 @@ function createLoginStyles(textScale) {
   },
   eyeButtonEnd: {
     right: 12,
-  },
-  eyeIcon: {
-    width: 28,
-    height: 28,
   },
   passwordPlaceholder: {
     position: 'absolute',

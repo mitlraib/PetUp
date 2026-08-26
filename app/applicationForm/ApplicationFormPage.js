@@ -3,7 +3,7 @@
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard, Dimensions } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard, Dimensions, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -1004,9 +1004,14 @@ export const ApplicationFormPage = () => {
         {!keyboardVisible ? (
         <View style={styles.submitFooter}>
         <Pressable
-          style={styles.submitButton}
-          onPress={handleSend}>
-          <Text style={styles.submitButtonText}>שלח\י</Text>
+          style={[styles.submitButton, buttonSendClicked && { opacity: 0.6 }]}
+          onPress={handleSend}
+          disabled={buttonSendClicked}>
+          {buttonSendClicked ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.submitButtonText}>שלח\י</Text>
+          )}
         </Pressable>
         </View>
         ) : null}
@@ -1029,7 +1034,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 15,
     paddingTop: 50,
-    paddingBottom: 100,
+    // Extra room so the last fields (contact name/phone) can still scroll
+    // clear of the keyboard instead of hitting the end of the content.
+    paddingBottom: 340,
   },
   X: {
     fontSize: 14,

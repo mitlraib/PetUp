@@ -43,14 +43,19 @@ async function getCurrentUser(req: express.Request) {
     return currentUser
 }
 
-async function requireModerator(req: express.Request) {
-    const currentUser = await getCurrentUser(req)
+function isAdminEmail(email: string): boolean {
     const allowedEmails = (process.env.ADMIN_EMAILS || "")
         .split(",")
-        .map((email) => email.trim().toLowerCase())
+        .map((e) => e.trim().toLowerCase())
         .filter(Boolean)
 
-    if (allowedEmails.length === 0 || !allowedEmails.includes(currentUser.email.toLowerCase())) {
+    return allowedEmails.length > 0 && allowedEmails.includes(email.toLowerCase())
+}
+
+async function requireModerator(req: express.Request) {
+    const currentUser = await getCurrentUser(req)
+
+    if (!isAdminEmail(currentUser.email)) {
         throw new Error("Moderator access required")
     }
 
@@ -678,8 +683,9 @@ router.get("/me", authMiddleware, async (req, res) => {
             .populate("likes")
             .populate("dislikes")
             .populate("blockedUsers", "firstName lastName email image")
+        const data = user ? { ...user.toObject(), isAdmin: isAdminEmail(user.email) } : null
         res.status(200).json({
-            data: user,
+            data,
             status: 200,
             error: null
         })
