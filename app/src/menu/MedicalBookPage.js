@@ -6,10 +6,10 @@ import {
   Pressable,
   ScrollView,
   TextInput,
-  Alert,
   Image,
   ActivityIndicator,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';

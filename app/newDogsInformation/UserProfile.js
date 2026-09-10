@@ -1,6 +1,7 @@
 import {
   View, Image, Text, TextInput, StyleSheet, Pressable, StatusBar, Platform,
-  Alert, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+  TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import React, { useState, useEffect } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';

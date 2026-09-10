@@ -6,10 +6,10 @@ import {
   Pressable,
   ScrollView,
   Image,
-  Alert,
   ActivityIndicator,
   Share,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 import { captureRef } from 'react-native-view-shot';

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable, Alert,
+  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 

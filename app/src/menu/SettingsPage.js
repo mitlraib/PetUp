@@ -7,9 +7,9 @@ import {
   Pressable,
   Switch,
   Platform,
-  Alert,
   Linking,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 

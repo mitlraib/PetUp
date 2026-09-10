@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import {
-  ScrollView, Text, StyleSheet, Pressable, View, Linking, Alert, Platform, StatusBar, Image,
+  ScrollView, Text, StyleSheet, Pressable, View, Linking, Platform, StatusBar, Image,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 
 import colors from '@/src/utils/colors';

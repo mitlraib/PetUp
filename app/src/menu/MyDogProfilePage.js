@@ -8,10 +8,10 @@ import {
   KeyboardAvoidingView,
   Image,
   TextInput,
-  Alert,
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';

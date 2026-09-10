@@ -6,7 +6,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View, Image, Text, TextInput, TouchableOpacity, StyleSheet, Platform,
-  Dimensions, Pressable, Alert, ScrollView} from 'react-native';
+  Dimensions, Pressable, ScrollView} from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from  'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import Swiper from 'react-native-deck-swiper';  // Import the Tinder-like swiper

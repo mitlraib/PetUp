@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions,
-  Pressable, Alert, Linking} from 'react-native';
+  Pressable, Linking} from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
 import { getApiBaseUrl, resolveApiAssetUrl } from "@/constants/Network";

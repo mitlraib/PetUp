@@ -1,6 +1,7 @@
 import {
   View, Image, Text, TextInput, StyleSheet, StatusBar, Platform,
-  Pressable, Alert, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+  Pressable, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';

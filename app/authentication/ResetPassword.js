@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable, Alert, Image,
+  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable, Image,
 } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons';

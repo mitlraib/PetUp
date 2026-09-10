@@ -44,4 +44,21 @@ body {
   body {
     background-color: #000;
   }
+}
+
+/* On wide (desktop) viewports, keep the app at phone-like proportions instead of
+   stretching every screen edge-to-edge — this is a mobile-first RN app, and letting
+   it fill a desktop window makes swipe cards, forms, etc. render huge and broken. */
+@media (min-width: 560px) {
+  body {
+    background-color: #f4ecf8;
+    background-image: url('/paw-bg-tile.png');
+    background-repeat: repeat;
+  }
+  #root {
+    max-width: 430px;
+    min-height: 100vh;
+    margin: 0 auto;
+    box-shadow: 0 0 60px rgba(60, 30, 80, 0.18);
+  }
 }`;

@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View, ScrollView, Image, Text,Button, TextInput, StyleSheet, Dimensions, Pressable, Alert } from 'react-native';
+import { View, ScrollView, Image, Text,Button, TextInput, StyleSheet, Dimensions, Pressable } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useAuth } from "@/src/context/AuthContext";
 import axios from "axios";
 import { useRouter } from 'expo-router';

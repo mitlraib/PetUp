@@ -3,7 +3,8 @@
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard, Dimensions, ActivityIndicator } from 'react-native';
+import { Text, View, StyleSheet, TouchableOpacity, ScrollView, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard, Dimensions, ActivityIndicator } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';

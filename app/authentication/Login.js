@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, View, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Alert, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { Text, View, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 
 import { Ionicons } from '@expo/vector-icons';
