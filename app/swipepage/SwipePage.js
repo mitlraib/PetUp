@@ -32,6 +32,7 @@ import {
   formatDogAge,
   formatDogBreed,
   formatDogSex,
+  getDogBreedList,
 } from '@/src/utils/dogDisplay';
 
 //Functions:
@@ -279,6 +280,8 @@ const SwipePage = () => {
   const [filerOrgChecked, setFilerOrgChecked] = useState(false);
   const [filerPrivateChecked, setFilerPrivateChecked] = useState(false);
 
+  const [selectedBreed, setSelectedBreed] = useState(null);
+
 
   // const [largeChecked, setLargeChecked] = useState(false);
   // const [mediumChecked, setMediumChecked] = useState(false);
@@ -317,6 +320,14 @@ const SwipePage = () => {
     const verticalGap = Math.max(0, Math.round((areaHeight - CARD_HEIGHT) / 2));
     return { top: verticalGap, height: CARD_HEIGHT, marginBottom: footerReserve };
   }, [insets.top]);
+
+  const availableBreeds = useMemo(() => {
+    const set = new Set();
+    (dogs ?? []).forEach((dog) => {
+      getDogBreedList(dog).forEach((breed) => set.add(breed));
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
+  }, [dogs]);
 
   const dogsShown = useMemo(() => {
     let dogsFiltered = dogs ?? [];
@@ -373,6 +384,9 @@ const SwipePage = () => {
     if (filerPrivateChecked) {
       dogsFiltered = dogsFiltered.filter(d => !d.isOrganization)
     }
+    if (selectedBreed) {
+      dogsFiltered = dogsFiltered.filter(d => getDogBreedList(d).includes(selectedBreed))
+    }
     if (searchQuery) {
       dogsFiltered = dogsFiltered.filter(d => (d.name ?? '').toLowerCase().includes(searchQuery))
     }
@@ -382,7 +396,7 @@ const SwipePage = () => {
   }, [dogs, user, searchQuery, filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked, filerTrainedChecked,
     filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked, filerPottyTrainedChecked,
   filerNotPottyTrainedChecked,filerSterilizedChecked,filerUnSterilizedChecked, filerHypoallergenicChecked, filerNotHypoallergenicChecked,
-  filerOrgChecked, filerPrivateChecked]);
+  filerOrgChecked, filerPrivateChecked, selectedBreed]);
 
   useFocusEffect(
     useCallback(() => {
@@ -534,6 +548,7 @@ const SwipePage = () => {
     setFilerUnSterilizedChecked(false);
     setFilerOrgChecked(false);
     setFilerPrivateChecked(false);
+    setSelectedBreed(null);
     setSearchQuery('');
   }, []);
 
@@ -554,13 +569,14 @@ const SwipePage = () => {
     if (filerHypoallergenicChecked || filerNotHypoallergenicChecked) count += 1;
     if (filerSterilizedChecked || filerUnSterilizedChecked) count += 1;
     if (filerOrgChecked || filerPrivateChecked) count += 1;
+    if (selectedBreed) count += 1;
     return count;
   }, [
     filerMaleChecked, filerFemaleChecked, filerIndoorChecked, filerGardenChecked,
     filerTrainedChecked, filerUnTrainedChecked, filerVaccinatedChecked, filerNotVaccinatedChecked,
     filerPottyTrainedChecked, filerNotPottyTrainedChecked, filerHypoallergenicChecked,
     filerNotHypoallergenicChecked, filerSterilizedChecked, filerUnSterilizedChecked,
-    filerOrgChecked, filerPrivateChecked,
+    filerOrgChecked, filerPrivateChecked, selectedBreed,
   ]);
 
   const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
@@ -730,6 +746,22 @@ router.navigate('src/menu/myProfile/MyProfile');
 
   const handleSwiped = useCallback((swipedIndex) => {
     setCardIndex(swipedIndex + 1);
+  }, []);
+
+  // Web has no swipe gesture — arrows step through the same card list instead.
+  const goToNextCardWeb = useCallback(() => {
+    setCardIndex((prev) => {
+      const next = prev + 1;
+      if (next >= dogsShown.length) {
+        setDeckFinished(true);
+        return prev;
+      }
+      return next;
+    });
+  }, [dogsShown.length]);
+
+  const goToPrevCardWeb = useCallback(() => {
+    setCardIndex((prev) => Math.max(0, prev - 1));
   }, []);
 
   useFocusEffect(
@@ -1026,6 +1058,19 @@ router.navigate('src/menu/myProfile/MyProfile');
               ]}
             />
 
+            {availableBreeds.length > 0 ? (
+              <FilterChipRow
+                styles={styles}
+                label="גזע"
+                options={availableBreeds.map((breed) => ({
+                  id: breed,
+                  label: breed,
+                  active: selectedBreed === breed,
+                  onPress: () => setSelectedBreed((prev) => (prev === breed ? null : breed)),
+                }))}
+              />
+            ) : null}
+
             <View style={styles.filterActions}>
               <Pressable style={styles.filterClearBtn} onPress={clearAllFilters}>
                 <Text style={styles.filterClearBtnText}>נקה הכל</Text>
@@ -1046,23 +1091,50 @@ router.navigate('src/menu/myProfile/MyProfile');
         style={styles.swiperArea}
         pointerEvents="box-none"
       >
-        <Swiper
-          key={swiperKey}
-          cards={dogsShown}
-          cardIndex={cardIndex}
-          renderCard={(dog) => renderCard(dog)}
-          onTapCard={handleCardTap}
-          onTapCardDeadZone={12}
-          onSwiped={handleSwiped}
-          onSwipedAll={onDeckFinished}
-          backgroundColor={colors.homeCanvas}
-          marginTop={0}
-          marginBottom={swiperCardLayout.marginBottom}
-          cardVerticalMargin={swiperCardLayout.top}
-          cardHorizontalMargin={CARD_HORIZONTAL_MARGIN}
-          cardStyle={{ height: swiperCardLayout.height }}
-          containerStyle={styles.swiperInnerContainer}
-        />
+        {Platform.OS === 'web' ? (
+          <View style={[styles.webCardNavRow, { marginTop: swiperCardLayout.top, marginBottom: swiperCardLayout.marginBottom }]}>
+            <Pressable
+              onPress={goToPrevCardWeb}
+              disabled={cardIndex === 0}
+              style={[styles.webNavArrowBtn, cardIndex === 0 && styles.webNavArrowBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel="הכלב הקודם"
+            >
+              <Ionicons name="chevron-forward" size={26} color={colors.white} />
+            </Pressable>
+
+            <Pressable onPress={() => handleCardTap(cardIndex)} style={{ height: swiperCardLayout.height }}>
+              {renderCard(dogsShown[cardIndex])}
+            </Pressable>
+
+            <Pressable
+              onPress={goToNextCardWeb}
+              style={styles.webNavArrowBtn}
+              accessibilityRole="button"
+              accessibilityLabel="הכלב הבא"
+            >
+              <Ionicons name="chevron-back" size={26} color={colors.white} />
+            </Pressable>
+          </View>
+        ) : (
+          <Swiper
+            key={swiperKey}
+            cards={dogsShown}
+            cardIndex={cardIndex}
+            renderCard={(dog) => renderCard(dog)}
+            onTapCard={handleCardTap}
+            onTapCardDeadZone={12}
+            onSwiped={handleSwiped}
+            onSwipedAll={onDeckFinished}
+            backgroundColor={colors.homeCanvas}
+            marginTop={0}
+            marginBottom={swiperCardLayout.marginBottom}
+            cardVerticalMargin={swiperCardLayout.top}
+            cardHorizontalMargin={CARD_HORIZONTAL_MARGIN}
+            cardStyle={{ height: swiperCardLayout.height }}
+            containerStyle={styles.swiperInnerContainer}
+          />
+        )}
       </View>
       ) : (deckFinished || dogsShown.length === 0) ? (
         <View style={styles.endScreen}>
@@ -1757,6 +1829,29 @@ function createSwipePageStyles(textScale, cardHeight = CARD_HEIGHT) {
   swiperInnerContainer: {
     top: 0,
     zIndex: 1,
+  },
+  webCardNavRow: {
+    flex: 1,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+  },
+  webNavArrowBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.darkPurple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  webNavArrowBtnDisabled: {
+    opacity: 0.35,
   },
   tutorialBubble: {
     position: 'absolute',

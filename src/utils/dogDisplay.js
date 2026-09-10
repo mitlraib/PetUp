@@ -32,12 +32,17 @@ function isUnknownBreedValue(value) {
   return typeof value === 'string' && value.trim() === 'לא ידוע';
 }
 
-export function formatDogBreed(dog) {
-  if (dog.breedUnknown) return null;
-  if (!dog.breed?.length) return null;
-  const breeds = (Array.isArray(dog.breed) ? dog.breed : [dog.breed])
+/** Cleaned list of a dog's breed(s) — dog.breed can be a single string or an array. */
+export function getDogBreedList(dog) {
+  if (dog?.breedUnknown) return [];
+  if (!dog?.breed?.length) return [];
+  return (Array.isArray(dog.breed) ? dog.breed : [dog.breed])
     .map((b) => String(b).trim())
     .filter((b) => b && !isUnknownBreedValue(b));
+}
+
+export function formatDogBreed(dog) {
+  const breeds = getDogBreedList(dog);
   if (!breeds.length) return null;
   return breeds.join(', ');
 }
