@@ -1,3 +1,5 @@
+import { isHebrew } from '@/src/i18n';
+
 /**
  * הודעת שגיאה מקריאות axios לשרת (פורמט { error } וכו').
  * @param {unknown} error
@@ -11,7 +13,7 @@ export function isEmailAlreadyExistsError(error) {
   return (/duplicate key/i.test(msg) || /E11000/.test(msg)) && /email/i.test(msg)
 }
 
-export function getRegistrationAlert(error, hebrew) {
+export function getRegistrationAlert(error, hebrew = isHebrew()) {
   if (isEmailAlreadyExistsError(error)) {
     return {
       title: hebrew ? 'מייל כבר קיים במערכת' : 'Email already registered',
@@ -26,7 +28,7 @@ export function getRegistrationAlert(error, hebrew) {
   }
 }
 
-export function getPasswordResetErrorMessage(error, hebrew) {
+export function getPasswordResetErrorMessage(error, hebrew = isHebrew()) {
   const code = error?.response?.data?.error
   const friendlyEmailFailure = hebrew
     ? 'אופס, משהו פה לא עובד כרגע. נסו שוב בעוד כמה דקות, או פנו אלינו דרך "צור קשר" באפליקציה.'
@@ -62,7 +64,7 @@ export function getPasswordResetErrorMessage(error, hebrew) {
   return getApiErrorMessage(error, hebrew)
 }
 
-export function getPasswordResetAlert(error, hebrew) {
+export function getPasswordResetAlert(error, hebrew = isHebrew()) {
   const code = error?.response?.data?.error
   const status = error?.response?.status
   const isEmailFailure =
@@ -87,7 +89,7 @@ export function getPasswordResetAlert(error, hebrew) {
   }
 }
 
-export function getApiErrorMessage(error, hebrew) {
+export function getApiErrorMessage(error, hebrew = isHebrew()) {
   const data = error?.response?.data
   if (data != null && data.error != null && data.error !== '') {
     const code = String(data.error)

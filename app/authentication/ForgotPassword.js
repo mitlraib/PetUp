@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable,
-} from 'react-native';
+import { View, StatusBar, Platform, Pressable } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
@@ -11,9 +10,10 @@ import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getHostedApiBaseUrl } from '@/constants/Network';
 import { getPasswordResetAlert } from '@/src/utils/apiError';
+import { isHebrew } from '@/src/i18n';
 
 export default function ForgotPassword() {
-  const [hebrew, setHebrew] = useState(true);
+  const hebrew = isHebrew();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();

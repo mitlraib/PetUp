@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, SafeAreaView, Platform, StatusBar } from 'react-native';
+import { SafeAreaView, Platform, StatusBar } from 'react-native';
+import { StyleSheet } from '@/src/i18n/ui';
 
 import { colors } from '@/src/utils/colors';
 import { Login } from './authentication/Login';

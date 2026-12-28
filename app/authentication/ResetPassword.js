@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Text, View, TextInput, StyleSheet, StatusBar, Platform, Pressable, Image,
-} from 'react-native';
+import { View, StatusBar, Platform, Pressable, Image } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
@@ -12,12 +11,13 @@ import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getHostedApiBaseUrl } from '@/constants/Network';
 import { getPasswordResetAlert } from '@/src/utils/apiError';
+import { isHebrew } from '@/src/i18n';
 
 export default function ResetPassword() {
   const params = useLocalSearchParams();
   const initialEmail = Array.isArray(params.email) ? params.email[0] : params.email || '';
 
-  const [hebrew] = useState(true);
+  const hebrew = isHebrew();
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');

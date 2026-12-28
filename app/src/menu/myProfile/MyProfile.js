@@ -1,6 +1,15 @@
 import {
-  View, Image, Text, TextInput, StyleSheet, StatusBar, Platform,
-  Pressable, TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+  View,
+  Image,
+  StatusBar,
+  Platform,
+  Pressable,
+  TouchableOpacity,
+  ScrollView,
+  ImageBackground,
+} from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
+import { t } from '@/src/i18n';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
@@ -277,7 +286,7 @@ export default function MyProfile() {
 
 
       
-      <Text style={styles.name}>{"שלום, " + user?.firstName + " !"}</Text>
+      <Text style={styles.name}>{t('שלום, {name} !', { name: user?.firstName || '' })}</Text>
 
 
       <Pressable onPress={() =>setDetailsClicked(!detailsClicked) } >

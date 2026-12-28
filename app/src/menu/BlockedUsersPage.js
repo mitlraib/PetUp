@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import axios from 'axios';

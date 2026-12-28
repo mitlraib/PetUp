@@ -1,14 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  TextInput,
-  Image,
-  RefreshControl,
-} from 'react-native';
+import { View, Pressable, ScrollView, Image, RefreshControl } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 

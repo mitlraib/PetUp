@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import {
-  View, ScrollView, Image, Text, TextInput, StyleSheet, Dimensions,
-  Pressable, Linking} from 'react-native';
+import { View, ScrollView, Image, Dimensions, Pressable, Linking } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';

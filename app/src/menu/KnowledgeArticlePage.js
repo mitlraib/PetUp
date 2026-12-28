@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, StyleSheet, Pressable } from 'react-native';
+import { ScrollView, Pressable } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import colors from '@/src/utils/colors';

@@ -4,9 +4,8 @@
 // 1.1. React imports:
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import {
-  View, Image, Text, TextInput, TouchableOpacity, StyleSheet, Platform,
-  Dimensions, Pressable, ScrollView} from 'react-native';
+import { View, Image, TouchableOpacity, Platform, Dimensions, Pressable, ScrollView } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from  'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -34,6 +33,7 @@ import {
   formatDogSex,
   getDogBreedList,
 } from '@/src/utils/dogDisplay';
+import { t } from '@/src/i18n';
 
 //Functions:
 const HEADER_SEARCH_ICON = require('../../assets/images/header-search.png');
@@ -851,7 +851,7 @@ router.navigate('src/menu/myProfile/MyProfile');
           onPress={whenMenuClicked}
           style={styles.searchIconBtn}
           accessibilityRole="button"
-          accessibilityLabel="תפריט"
+          accessibilityLabel={t('תפריט')}
         >
           <Ionicons name="menu-outline" size={26} color={colors.headerIcon} />
         </Pressable>
@@ -860,7 +860,7 @@ router.navigate('src/menu/myProfile/MyProfile');
           style={styles.searchIconBtn}
           onPress={toggleFilterPanel}
           accessibilityRole="button"
-          accessibilityLabel="סינון"
+          accessibilityLabel={t('סינון')}
         >
           <Image
             source={HEADER_FILTER_ICON}
@@ -890,7 +890,7 @@ router.navigate('src/menu/myProfile/MyProfile');
             style={styles.searchIconBtn}
             onPress={() => searchInputRef.current?.focus()}
             accessibilityRole="button"
-            accessibilityLabel="חיפוש"
+            accessibilityLabel={t('חיפוש')}
           >
             <Image
               source={HEADER_SEARCH_ICON}
@@ -1098,7 +1098,7 @@ router.navigate('src/menu/myProfile/MyProfile');
               disabled={cardIndex === 0}
               style={[styles.webNavArrowBtn, cardIndex === 0 && styles.webNavArrowBtnDisabled]}
               accessibilityRole="button"
-              accessibilityLabel="הכלב הקודם"
+              accessibilityLabel={t('הכלב הקודם')}
             >
               <Ionicons name="chevron-forward" size={26} color={colors.white} />
             </Pressable>
@@ -1111,7 +1111,7 @@ router.navigate('src/menu/myProfile/MyProfile');
               onPress={goToNextCardWeb}
               style={styles.webNavArrowBtn}
               accessibilityRole="button"
-              accessibilityLabel="הכלב הבא"
+              accessibilityLabel={t('הכלב הבא')}
             >
               <Ionicons name="chevron-back" size={26} color={colors.white} />
             </Pressable>

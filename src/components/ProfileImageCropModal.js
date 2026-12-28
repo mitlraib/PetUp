@@ -1,15 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Image,
-  Dimensions,
-  ActivityIndicator,
-  Platform,
-} from 'react-native';
+import { Modal, View, Pressable, Image, Dimensions, ActivityIndicator, Platform } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,

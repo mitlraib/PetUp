@@ -1,14 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  ScrollView,
-  Text,
-  StyleSheet,
-  Pressable,
-  Switch,
-  Platform,
-  Linking,
-} from 'react-native';
+import { View, ScrollView, Pressable, Switch, Platform, Linking } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
@@ -21,6 +13,7 @@ import { useTypography } from '@/src/context/TypographyContext';
 import { useAuth } from '@/src/context/AuthContext';
 import { getApiBaseUrl } from '@/constants/Network';
 import { PRIVACY_POLICY_URL } from '@/constants/Legal';
+import LanguageToggle from '@/src/components/LanguageToggle';
 
 const ACCOUNT_DELETION_URL = 'https://petup-3457.onrender.com/delete-account';
 
@@ -151,6 +144,11 @@ export default function SettingsPage() {
       </Pressable>
 
       <Text style={styles.title}>הגדרות</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>שפה / Language</Text>
+        <LanguageToggle />
+      </View>
 
       {Platform.OS !== 'web' ? (
         <View style={styles.card}>

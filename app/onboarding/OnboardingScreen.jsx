@@ -1,20 +1,13 @@
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  StyleSheet,
-  Dimensions,
-  Pressable,
-  FlatList,
-  Platform,
-  StatusBar,
-} from 'react-native';
+import { View, Image, Dimensions, Pressable, FlatList, Platform, StatusBar } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 
 import colors from '@/src/utils/colors';
 import { spacing, radii } from '@/src/utils/sizes';
 import { markOnboardingSeen } from '@/src/utils/onboarding';
 import SoundToggleButton from '@/src/components/SoundToggleButton';
+import LanguageToggle from '@/src/components/LanguageToggle';
+import { isHebrew } from '@/src/i18n';
 
 const { width } = Dimensions.get('window');
 
@@ -70,7 +63,7 @@ export default function OnboardingScreen({ userId, onComplete }) {
   );
 
   const renderSlide = ({ item }) => (
-    <View style={[styles.slide, styles.slideContent]}>
+    <View style={[styles.slide, isHebrew() && styles.slideContent]}>
       <View style={styles.logoWrap}>
         <Image source={require('../../assets/images/logo.png')} style={styles.logo} resizeMode="contain" />
       </View>
@@ -86,6 +79,7 @@ export default function OnboardingScreen({ userId, onComplete }) {
         <Pressable onPress={finish} hitSlop={12}>
           <Text style={styles.skipText}>דלג</Text>
         </Pressable>
+        <LanguageToggle />
         <SoundToggleButton />
       </View>
 
@@ -98,7 +92,7 @@ export default function OnboardingScreen({ userId, onComplete }) {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         bounces={false}
-        style={styles.rtlPager}
+        style={isHebrew() && styles.rtlPager}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}

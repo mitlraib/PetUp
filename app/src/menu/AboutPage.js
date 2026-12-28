@@ -1,6 +1,7 @@
 
 import React, { useState, useCallback } from 'react';
-import { View,ScrollView, Text, Image, StyleSheet,Pressable, Platform } from 'react-native'
+import { View, ScrollView, Image, Pressable, Platform } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import { useRouter } from 'expo-router';
 
 import littlePoxi from '../../../assets/images/poxi.jpeg';

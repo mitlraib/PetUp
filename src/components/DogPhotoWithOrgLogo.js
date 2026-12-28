@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, Image } from 'react-native';
+import { StyleSheet } from '@/src/i18n/ui';
 import colors from '@/src/utils/colors';
 import { getOrganizationLogo } from '@/src/content/affiliatedOrganizations';
 import { isOrganizationDog } from '@/src/utils/dogDisplay';

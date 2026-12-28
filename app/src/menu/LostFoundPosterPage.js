@@ -1,14 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  Image,
-  ActivityIndicator,
-  Share,
-} from 'react-native';
+import { View, Pressable, ScrollView, Image, ActivityIndicator, Share } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
@@ -19,6 +11,7 @@ import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 import { getApiBaseUrl } from '@/constants/Network';
 import { displayImageUri } from '@/src/utils/uploadServerImage';
+import { t } from '@/src/i18n';
 
 export default function LostFoundPosterPage() {
   const router = useRouter();
@@ -51,16 +44,16 @@ export default function LostFoundPosterPage() {
     const headline = post.type === 'lost' ? '🆘 כלב אבוד — PetUp' : '✅ כלב נמצא — PetUp';
     const ageText = post.age != null ? `${post.age} ${post.ageUnit === 'months' ? 'חודשים' : 'שנים'}` : 'לא צוין';
     return [
-      headline,
-      `שם: ${post.dogName}`,
-      `גזע: ${post.breed || 'לא צוין'}`,
-      `גודל: ${post.size}`,
-      `גיל: ${ageText}`,
-      `מיקום: ${post.location}`,
-      post.description ? `פרטים: ${post.description}` : '',
-      `יצירת קשר: ${post.contactName} — ${post.contactTel}`,
+      t(headline),
+      `${t('שם:')} ${t(post.dogName)}`,
+      `${t('גזע:')} ${t(post.breed || 'לא צוין')}`,
+      `${t('גודל:')} ${t(post.size)}`,
+      `${t('גיל:')} ${t(ageText)}`,
+      `${t('מיקום:')} ${t(post.location)}`,
+      post.description ? `${t('פרטים:')} ${t(post.description)}` : '',
+      `${t('יצירת קשר:')} ${post.contactName} — ${post.contactTel}`,
       '',
-      'שתפו כדי לעזור למצוא את הכלב! 🐕',
+      t('שתפו כדי לעזור למצוא את הכלב! 🐕'),
     ]
       .filter(Boolean)
       .join('\n');
@@ -74,9 +67,9 @@ export default function LostFoundPosterPage() {
       const message = buildShareText();
 
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'שיתוף פוסטר' });
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: t('שיתוף פוסטר') });
       } else {
-        await Share.share({ message, title: 'PetUp — כלב אבוד/נמצא' });
+        await Share.share({ message, title: t('PetUp — כלב אבוד/נמצא') });
       }
     } catch (e) {
       await Share.share({ message: buildShareText() });

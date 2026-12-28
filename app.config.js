@@ -5,7 +5,7 @@ module.exports = {
   expo: {
     name: 'PetUp',
     slug: 'petup',
-    version: '1.0.9',
+    version: '1.1.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
     scheme: 'myapp',
@@ -19,6 +19,11 @@ module.exports = {
       package: 'com.petup.app',
       supportsRTL: false,
       softwareKeyboardLayoutMode: 'resize',
+      // Added by expo-audio; music only plays while the app is open.
+      blockedPermissions: [
+        'android.permission.FOREGROUND_SERVICE',
+        'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+      ],
       adaptiveIcon: {
         foregroundImage: './assets/images/adaptive-icon.png',
         backgroundColor: '#E4D0EF',
@@ -39,7 +44,8 @@ module.exports = {
         {
           backgroundColor: '#E4D0EF',
           image: './assets/images/logo-splash.png',
-          imageWidth: 380,
+          // Android 12+ shows only a 192dp circle; a wider image is cropped.
+          imageWidth: 240,
           resizeMode: 'contain',
         },
       ],

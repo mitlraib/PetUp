@@ -1,6 +1,14 @@
 import {
-  View, Image, Text, TextInput, StyleSheet, Pressable, StatusBar, Platform,
-  TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+  View,
+  Image,
+  Pressable,
+  StatusBar,
+  Platform,
+  TouchableOpacity,
+  ScrollView,
+  ImageBackground,
+} from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import React, { useState, useEffect } from 'react';
 import * as ImagePicker from 'expo-image-picker';
@@ -79,10 +87,10 @@ export default function UserProfile() {
         );
       })()}
 
-          <Text style={styles.menuHeader} >{" ניסיון עם כלבים: " + userOther?.experience + "  "}</Text>
+          <Text style={styles.menuHeader} >{' ניסיון עם כלבים: '}{userOther?.experience}</Text>
 
      
-          <Text style={styles.menuHeader} > {"  משהו עליי : " + userOther?.aboutYou + "  "} </Text>
+          <Text style={styles.menuHeader} >{' משהו עליי : '}{userOther?.aboutYou}</Text>
           
       
     </View>

@@ -1,3 +1,5 @@
+import { t } from '@/src/i18n';
+
 const MIN_PHONE_DIGITS = 9;
 const MAX_PHONE_DIGITS = 13;
 
@@ -16,10 +18,10 @@ export function getPhoneValidationError(phone) {
 
   const digits = normalizePhoneDigits(trimmed);
   if (digits.length < MIN_PHONE_DIGITS) {
-    return `מספר הטלפון קצר מדי (נדרשות לפחות ${MIN_PHONE_DIGITS} ספרות).`;
+    return t('מספר הטלפון קצר מדי (נדרשות לפחות {min} ספרות).', { min: MIN_PHONE_DIGITS });
   }
   if (digits.length > MAX_PHONE_DIGITS) {
-    return `מספר הטלפון ארוך מדי (מקסימום ${MAX_PHONE_DIGITS} ספרות).`;
+    return t('מספר הטלפון ארוך מדי (מקסימום {max} ספרות).', { max: MAX_PHONE_DIGITS });
   }
   return null;
 }

@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 

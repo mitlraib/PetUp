@@ -1,17 +1,15 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
   Pressable,
   ScrollView,
-  TextInput,
   Image,
   KeyboardAvoidingView,
   Platform,
   Keyboard,
   Dimensions,
 } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
@@ -155,7 +153,7 @@ export default function LostFoundFormPage() {
         params: { postId: String(post._id) },
       });
     } catch (e) {
-      Alert.alert('שגיאה', getApiErrorMessage(e, true));
+      Alert.alert('שגיאה', getApiErrorMessage(e));
     } finally {
       setSaving(false);
     }

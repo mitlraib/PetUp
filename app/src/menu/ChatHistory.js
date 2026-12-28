@@ -1,7 +1,5 @@
-import {
-  View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable,
-  TouchableOpacity, ScrollView, ImageBackground
-} from 'react-native';
+import { View, Image, Dimensions, Pressable, TouchableOpacity, ScrollView, ImageBackground } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'expo-router';

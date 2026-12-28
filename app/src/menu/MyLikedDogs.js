@@ -1,6 +1,15 @@
 import {
-  View, Image, Text, TextInput, StyleSheet, Dimensions, Pressable, Alert,
-  TouchableOpacity, ScrollView, ImageBackground} from 'react-native';
+  View,
+  Image,
+  Dimensions,
+  Pressable,
+  Alert,
+  TouchableOpacity,
+  ScrollView,
+  ImageBackground,
+} from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
+import { t } from '@/src/i18n';
 import React, { useState, useEffect,useCallback } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { useRouter } from 'expo-router';
@@ -75,7 +84,7 @@ export default function MyLikedDogs() {
 
         {(likedDogs.length > 0) ? (
           <View>
-            <Text style={styles.name}>{"שלום, " + user?.firstName + " !"}</Text>
+            <Text style={styles.name}>{t('שלום, {name} !', { name: user?.firstName || '' })}</Text>
             <Text style={styles.name}>{"הנה כל הכלבים שסומנו בלייק : "}</Text>
             {React.Children.toArray(likedDogs.map(liked =>
               <Pressable key={liked._id} onPress={() => whenDogClicked(liked._id)}>

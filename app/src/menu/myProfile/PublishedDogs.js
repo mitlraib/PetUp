@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, Pressable, FlatList, Platform, StatusBar, ActivityIndicator } from 'react-native'
+import { View, Pressable, FlatList, Platform, StatusBar, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import React, { useCallback, useEffect, useState } from 'react'
 import axios from 'axios';
 import colors from '@/src/utils/colors';

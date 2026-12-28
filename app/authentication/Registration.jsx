@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  Text, View, ScrollView, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, Linking,
-  KeyboardAvoidingView, Keyboard, Dimensions,
+  View,
+  ScrollView,
+  StatusBar,
+  Platform,
+  Image,
+  Pressable,
+  Linking,
+  KeyboardAvoidingView,
+  Keyboard,
+  Dimensions,
 } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,14 +20,14 @@ import { colors } from '@/src/utils/colors';
 import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getRegistrationAlert } from '@/src/utils/apiError';
-import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
 import { PRIVACY_POLICY_URL } from '@/constants/Legal';
+import LanguageToggle from '@/src/components/LanguageToggle';
+import { isHebrew } from '@/src/i18n';
 
 
 export const Registration = ({ }) => {
-  const [english, setEnglish] = useState(false);
-  const [hebrew, setHebrew] = useState(true);
+  const hebrew = isHebrew();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');
@@ -97,14 +106,6 @@ export const Registration = ({ }) => {
   const moveToLoginPage = () => {
     router.navigate('/authentication/Login')
     };
-
-  const englishPress = () => {
-    setEnglish(true);
-    setHebrew(false);  };
-
-  const hebrewPress = () => {
-    setHebrew(true);
-    setEnglish(false);  };
 
   const openPrivacyPolicy = () => {
     Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
@@ -275,11 +276,7 @@ export const Registration = ({ }) => {
         <>
 
           <View style={styles.langSwitcher}>
-            <Text onPress={hebrewPress}>עב </Text>
-            <Text>  |</Text>
-            <Pressable onPress={englishPress}>
-              <Image source={englishIconImage} style={styles.langIcon} />
-            </Pressable>
+            <LanguageToggle />
           </View>
           
             {/* כותרת */}
@@ -523,12 +520,8 @@ function createRegistrationStyles(textScale) {
   langSwitcher: {
     flexDirection: 'row-reverse',
     alignSelf: 'flex-end',
-    paddingRight: 15,
+    marginHorizontal: 15,
     alignItems: 'center',
-  },
-  langIcon: {
-    width: 20,
-    height: 20,
   },
   textInput: {
     marginTop: spacing.sm,

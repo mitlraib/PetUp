@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, ImageBackground, StyleSheet } from 'react-native';
+import { View, ImageBackground } from 'react-native';
+import { StyleSheet } from '@/src/i18n/ui';
 
 const bonePanelImage = require('../../assets/images/bone-panel.png');
 

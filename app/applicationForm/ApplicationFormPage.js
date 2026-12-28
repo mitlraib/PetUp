@@ -3,7 +3,19 @@
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity, ScrollView, TextInput, Image, Pressable, KeyboardAvoidingView, Platform, Keyboard, Dimensions, ActivityIndicator } from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Image,
+  Pressable,
+  KeyboardAvoidingView,
+  Platform,
+  Keyboard,
+  Dimensions,
+  ActivityIndicator,
+} from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -13,6 +25,7 @@ import { getApiBaseUrl } from '@/constants/Network';
 import { useDogs } from '@/src/context/DogContext';
 import { getApiErrorMessage } from '@/src/utils/apiError';
 import { uploadImageUri } from '@/src/utils/uploadServerImage';
+import { isHebrew } from '@/src/i18n';
 
 function triStateValue(yes, no, unknown) {
   if (unknown) return null;
@@ -880,7 +893,7 @@ export const ApplicationFormPage = () => {
           />
         ) : null}
 
-        <View style={{ flexDirection: "row-reverse" }}>
+        <View style={{ flexDirection: isHebrew() ? "row-reverse" : "row" }}>
 
           <Text style={styles.warningText}>{ageInNumbersUnfil}</Text>
           <Text style={styles.warningText}>{monthsCheckedUnfil}</Text>

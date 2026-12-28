@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import React, { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext';
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';
+import { t } from '@/src/i18n';
 
 export default function DislikedDogsHistory() {
   const { user } = useAuth();
@@ -40,7 +42,7 @@ export default function DislikedDogsHistory() {
 
         {dislikedDogs.length > 0 ? (
           <View>
-            <Text style={styles.name}>{`שלום, ${user?.firstName || ''} !`}</Text>
+            <Text style={styles.name}>{t('שלום, {name} !', { name: user?.firstName || '' })}</Text>
             <Text style={styles.name}>הנה כל הכלבים שסומנו ב-X:</Text>
             {React.Children.toArray(
               dislikedDogs.map((dog) => (

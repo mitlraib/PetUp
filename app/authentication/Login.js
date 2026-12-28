@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Text, View, TextInput, StyleSheet, StatusBar, Platform, Image, Pressable, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { View, StatusBar, Platform, Image, Pressable, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { StyleSheet, Text, TextInput } from '@/src/i18n/ui';
 import { Alert } from '@/src/utils/crossPlatformAlert';
 import { useRouter } from 'expo-router';
 
@@ -10,9 +11,10 @@ import { buildScaledFontSizes, spacing, radii } from '@/src/utils/sizes';
 import { useTypography } from '@/src/context/TypographyContext';
 import { getApiErrorMessage } from '@/src/utils/apiError';
 
-import englishIconImage from '../../assets/images/americanFlag.jpg';
 import { useAuth } from '@/src/context/AuthContext';
 import SoundToggleButton from '@/src/components/SoundToggleButton';
+import LanguageToggle from '@/src/components/LanguageToggle';
+import { isHebrew } from '@/src/i18n';
 
 const logoImage = require('../../assets/images/logo.png');
 
@@ -26,8 +28,7 @@ export const Login = () => {
     [textScale],
   );
 
-  const [english, setEnglish] = useState(false);
-  const [hebrew, setHebrew] = useState(true);
+  const hebrew = isHebrew();
 
   const [mail, setMail] = useState('');
   const [password, setPassword] = useState('');
@@ -84,16 +85,6 @@ export const Login = () => {
     };
 
 
-  const englishPress = () => {
-    setEnglish(true);
-    setHebrew(false);
-  };
-
-  const hebrewPress = () => {
-    setHebrew(true);
-    setEnglish(false);
-  };
-
   return (
     <KeyboardAvoidingView
       style={styles.keyboardAvoid}
@@ -112,13 +103,7 @@ export const Login = () => {
 
           <View style={styles.topActions}>
             <SoundToggleButton />
-            <View style={styles.langSwitcher}>
-              <Text onPress={hebrewPress}>עב </Text>
-              <Text>  |</Text>
-              <Pressable onPress={englishPress}>
-                <Image source={englishIconImage} style={styles.langIcon} />
-              </Pressable>
-            </View>
+            <LanguageToggle />
           </View>
 
           <Image source={logoImage} style={styles.logo} resizeMode="contain" />
@@ -137,7 +122,7 @@ export const Login = () => {
               },
             ]}
             onChangeText={setMail}
-            placeholder={hebrew ? 'אימייל:' : 'mail:'}
+            placeholder={hebrew ? 'אימייל:' : 'Email:'}
             placeholderTextColor={colors.inputPlaceholder}
             value={mail}
           />
@@ -163,7 +148,7 @@ export const Login = () => {
                 },
               ]}
               onChangeText={setPassword}
-              placeholder={hebrew ? '' : 'password:'}
+              placeholder={hebrew ? '' : 'Password:'}
               placeholderTextColor={colors.inputPlaceholder}
               secureTextEntry={!showPassword}
               value={password}
@@ -224,7 +209,7 @@ export const Login = () => {
               </>
             ) : (
               <>
-                {"don't have an account yet? "}
+                {"Don't have an account yet? "}
                 <Text onPress={moveToRegistration} style={styles.registerLink}>
                   Register here!
                 </Text>

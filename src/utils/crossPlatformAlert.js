@@ -1,4 +1,5 @@
 import { Alert as NativeAlert, Platform } from 'react-native';
+import { t } from '@/src/i18n';
 
 /**
  * react-native-web's Alert.alert() is a no-op stub (does nothing visible in the
@@ -6,7 +7,11 @@ import { Alert as NativeAlert, Platform } from 'react-native';
  * web — errors, confirmations, everything. This wraps native Alert but falls back
  * to window.alert/confirm on web, keeping the same call signature everywhere else.
  */
-function alert(title, message, buttons) {
+function alert(rawTitle, rawMessage, rawButtons) {
+  const title = t(rawTitle);
+  const message = t(rawMessage);
+  const buttons = rawButtons?.map((button) => ({ ...button, text: t(button.text) }));
+
   if (Platform.OS !== 'web') {
     NativeAlert.alert(title, message, buttons);
     return;

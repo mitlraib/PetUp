@@ -1,4 +1,5 @@
-import { ScrollView, Text, StyleSheet, Pressable, View } from 'react-native'
+import { ScrollView, Pressable, View } from 'react-native';
+import { StyleSheet, Text } from '@/src/i18n/ui';
 import React, { useState, useCallback } from 'react';
 import colors from '@/src/utils/colors';
 import { radii } from '@/src/utils/sizes';

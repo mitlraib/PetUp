@@ -1,9 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, Platform } from 'react-native';
+import { Pressable, Platform } from 'react-native';
+import { StyleSheet } from '@/src/i18n/ui';
 import Icon from 'react-native-vector-icons/Entypo';
 
 import colors from '@/src/utils/colors';
 import { useBackgroundMusic } from '@/src/context/BackgroundMusicContext';
+import { t } from '@/src/i18n';
 
 export default function SoundToggleButton({ style }) {
   const { muted, toggleMute } = useBackgroundMusic();
@@ -15,7 +17,7 @@ export default function SoundToggleButton({ style }) {
       onPress={toggleMute}
       style={[styles.btn, style]}
       accessibilityRole="button"
-      accessibilityLabel={muted ? 'הפעלת מוזיקה' : 'השתקת מוזיקה'}
+      accessibilityLabel={t(muted ? 'הפעלת מוזיקה' : 'השתקת מוזיקה')}
       hitSlop={10}
     >
       <Icon

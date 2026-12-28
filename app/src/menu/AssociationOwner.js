@@ -1,4 +1,5 @@
-import { View, Text } from 'react-native'
+import { View } from 'react-native';
+import { Text } from '@/src/i18n/ui';
 import React from 'react'
 
 export default function AssociationOwnerLayout() {

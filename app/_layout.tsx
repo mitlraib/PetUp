@@ -20,6 +20,7 @@ import { hasCompletedOnboarding, resetAllIntros } from '@/src/utils/onboarding';
 import axios from 'axios';
 import { getStoredString } from '@/src/utils/storage';
 import colors from '@/src/utils/colors';
+import { LanguageProvider, useLanguage } from '@/src/i18n';
 
 const PetUpTheme = {
   ...DefaultTheme,
@@ -66,23 +67,26 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthContextProvider>
-        <DogContextProvider>
-          <TypographyProvider>
-            <BackgroundMusicProvider>
-              <ThemeProvider value={PetUpTheme}>
-                <AppWithOnboarding />
-              </ThemeProvider>
-            </BackgroundMusicProvider>
-          </TypographyProvider>
-        </DogContextProvider>
-      </AuthContextProvider>
+      <LanguageProvider>
+        <AuthContextProvider>
+          <DogContextProvider>
+            <TypographyProvider>
+              <BackgroundMusicProvider>
+                <ThemeProvider value={PetUpTheme}>
+                  <AppWithOnboarding />
+                </ThemeProvider>
+              </BackgroundMusicProvider>
+            </TypographyProvider>
+          </DogContextProvider>
+        </AuthContextProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }
 
 function AppWithOnboarding() {
   const { user, token, loading } = useAuth();
+  const { language } = useLanguage();
   const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
   const onboardingUserId = user?._id ?? null;
 
@@ -122,7 +126,8 @@ function AppWithOnboarding() {
 
   return (
     <OnboardingGateContext.Provider value={onboardingGateValue}>
-      <RootSafeFrame>
+      {/* Remount on language change so every screen picks up the new texts and styles. */}
+      <RootSafeFrame key={language}>
         {onboardingDone ? (
           <Stack
             screenOptions={{
@@ -146,12 +151,14 @@ function AppWithOnboarding() {
 function AppLoadingScreen() {
   return (
     <View style={styles.bootScreen}>
-      <Image
-        source={require('../assets/images/logo.png')}
-        style={styles.bootLogo}
-        resizeMode="contain"
-        accessibilityLabel="PetUp"
-      />
+      <View style={styles.bootLogoFrame}>
+        <Image
+          source={require('../assets/images/logo.png')}
+          style={styles.bootLogo}
+          resizeMode="contain"
+          accessibilityLabel="PetUp"
+        />
+      </View>
       <ActivityIndicator size="large" color={colors.darkPurple} style={styles.bootSpinner} />
     </View>
   );
@@ -177,9 +184,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 32,
   },
+  bootLogoFrame: {
+    width: 240,
+    height: 240,
+    borderRadius: 40,
+    backgroundColor: '#E4D0EF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bootLogo: {
-    width: 220,
-    height: 220,
+    width: 190,
+    height: 190,
   },
   bootSpinner: {
     marginTop: 28,
