@@ -34,6 +34,15 @@ const UserSchema = new mongoose.Schema<User>({
     dislikes: [{ type: Schema.Types.ObjectId, ref: "dogs" }],
     blockedUsers: [{ type: Schema.Types.ObjectId, ref: "users" }]
 })
+
+// Never send the password hash to the client — applies to every JSON response
+// (including populated users) and to toObject().
+function stripPassword(_doc: unknown, ret: Record<string, any>) {
+    delete ret.password
+    return ret
+}
+UserSchema.set("toJSON", { transform: stripPassword })
+UserSchema.set("toObject", { transform: stripPassword })
 UserSchema.pre('save', function () {
     if (this.isModified("password")) {
         this.password = hashPassword(this.password)

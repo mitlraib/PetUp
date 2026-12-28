@@ -9,6 +9,7 @@ import petRouter from "./routes/pet.routes"
 import lostFoundRouter from "./routes/lostFound.routes"
 import multer from 'multer'
 import { isCloudinaryConfigured, uploadImageBuffer } from './utils/cloudinary'
+import { authMiddleware } from './middleware/auth.middleware'
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -78,7 +79,7 @@ app.use('/api/lost-found', lostFoundRouter)
 // and wipes on every deploy, which previously made uploaded photos vanish.
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 
-app.post('/api/upload', upload.single('file'), async (req, res) => {
+app.post('/api/upload', authMiddleware, upload.single('file'), async (req, res) => {
   if (!req.file) {
       res.status(400).send('No file uploaded.');
       return

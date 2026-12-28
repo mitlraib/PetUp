@@ -52,6 +52,21 @@ function isAdminEmail(email: string): boolean {
     return allowedEmails.length > 0 && allowedEmails.includes(email.toLowerCase())
 }
 
+function escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+/** Case-insensitive exact match on email (no regex injection). */
+function emailExactMatch(email: string) {
+    return { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") }
+}
+
+/** Fields a user may change on their own profile via /updateDetails. */
+const UPDATABLE_PROFILE_FIELDS = ["firstName", "lastName", "email", "aboutYou", "experience", "image", "tel"] as const
+
+/** Fields of another user that are safe to show publicly. */
+const PUBLIC_PROFILE_FIELDS = "firstName lastName image aboutYou experience dogs"
+
 async function requireModerator(req: express.Request) {
     const currentUser = await getCurrentUser(req)
 
@@ -66,16 +81,19 @@ async function requireModerator(req: express.Request) {
 //defines a POST route for the /login endpoint. 
 //The callback function inside this block is executed asynchronously.
 router.post("/login", async (req, res) => {
-    console.log(req.body.email)
     try {
-        const existingUser = await UserModel.findOne({ email: { $regex: new RegExp(req.body.email, "i") } })
-        
-        console.log(existingUser)
+        const email = typeof req.body?.email === "string" ? req.body.email.trim() : ""
+        const password = typeof req.body?.password === "string" ? req.body.password : ""
+        if (!email || !password) {
+            throw new Error("email_or_password_incorrect")
+        }
+
+        const existingUser = await UserModel.findOne({ email: emailExactMatch(email) })
         if (!existingUser) {
             throw new Error("user_not_found")
         }
 
-        if (!existingUser.comparePassword(req.body.password)) {
+        if (!existingUser.comparePassword(password)) {
             throw new Error("email_or_password_incorrect")
         }
 
@@ -291,8 +309,14 @@ router.post("/message", authMiddleware, async (req, res) => {
             return
         }
 
+        const content = typeof req.body?.content === "string" ? req.body.content : ""
+        if (!content.trim()) {
+            throw new Error("Message content is required")
+        }
+
         const newMessage = await MessageModel.create({
-            ...req.body,
+            recepient,
+            content,
             sender,
             date: new Date().getTime()
         })
@@ -316,8 +340,31 @@ router.post("/message", authMiddleware, async (req, res) => {
 router.put("/updateDetails", authMiddleware, async (req, res) => {
     try {
         const userId = (req as any).user._id
+
+        // Whitelist: password, likes, dogs, blockedUsers etc. can't be changed here.
+        const updates: Record<string, unknown> = {}
+        for (const field of UPDATABLE_PROFILE_FIELDS) {
+            if (req.body?.[field] !== undefined) {
+                updates[field] = req.body[field]
+            }
+        }
+
+        if (updates.email !== undefined) {
+            const email = typeof updates.email === "string" ? updates.email.trim() : ""
+            if (!email || !email.includes("@")) {
+                res.status(400).json({ data: null, error: "invalid_email", status: 400 })
+                return
+            }
+            const taken = await UserModel.findOne({ email: emailExactMatch(email), _id: { $ne: userId } })
+            if (taken) {
+                res.status(409).json({ data: null, error: "email_already_exists", status: 409 })
+                return
+            }
+            updates.email = email
+        }
+
         const userAfterUpdate = await UserModel
-                                        .findByIdAndUpdate(userId, req.body, { new: true })
+                                        .findByIdAndUpdate(userId, updates, { new: true, runValidators: true })
                                         .populate("likes")
                                         .populate("dogs")
                                         .populate("dislikes")
@@ -339,8 +386,8 @@ router.put("/updateDetails", authMiddleware, async (req, res) => {
 router.get("/user/:uid", async (req, res) => {
     try {
         const uid = req.params.uid
-        const user = await UserModel.findById(uid).populate("dogs").populate("likes").populate("dislikes"); // שליפת כל ההודעות
-        console.log(user)
+        // Public profile: no email, phone, password, likes/dislikes or blocked list.
+        const user = await UserModel.findById(uid).select(PUBLIC_PROFILE_FIELDS).populate("dogs")
         res.status(200).json({
           data: user,
           error: null,
@@ -367,8 +414,8 @@ router.get("/messages",authMiddleware, async (req, res) => {
 
       const blockedUsers = new Set((currentUser.blockedUsers || []).map((blockedId) => String(blockedId)))
       const messages = await MessageModel.find({$or: [{ recepient: userId}, {sender: userId}]})
-        .populate("sender")
-        .populate("recepient");
+        .populate("sender", "firstName lastName image")
+        .populate("recepient", "firstName lastName image");
       const filteredMessages = messages.filter((message: any) => {
         const senderId = String(message.sender?._id || message.sender)
         const recipientId = String(message.recepient?._id || message.recepient)
@@ -391,7 +438,7 @@ router.get("/messages",authMiddleware, async (req, res) => {
 router.get("/blocked-users", authMiddleware, async (req, res) => {
     try {
         const currentUser = await UserModel.findById((req as any).user._id)
-            .populate("blockedUsers", "firstName lastName email image")
+            .populate("blockedUsers", "firstName lastName image")
 
         if (!currentUser) {
             throw new Error("User not found")
@@ -505,7 +552,7 @@ router.post("/block/:userId", authMiddleware, async (req, res) => {
             .populate("dogs")
             .populate("likes")
             .populate("dislikes")
-            .populate("blockedUsers", "firstName lastName email image")
+            .populate("blockedUsers", "firstName lastName image")
 
         res.status(200).json({
             data: updatedUser,
@@ -534,7 +581,7 @@ router.delete("/block/:userId", authMiddleware, async (req, res) => {
             .populate("dogs")
             .populate("likes")
             .populate("dislikes")
-            .populate("blockedUsers", "firstName lastName email image")
+            .populate("blockedUsers", "firstName lastName image")
 
         res.status(200).json({
             data: updatedUser,
@@ -636,7 +683,7 @@ router.post("/register", async (req, res) => {
     try {
         const email = typeof req.body?.email === "string" ? req.body.email.trim() : ""
         if (email) {
-            const existing = await UserModel.findOne({ email })
+            const existing = await UserModel.findOne({ email: emailExactMatch(email) })
             if (existing) {
                 return res.status(409).json({
                     data: null,
@@ -646,8 +693,14 @@ router.post("/register", async (req, res) => {
             }
         }
 
+        // Only registration fields — likes, dogs, blockedUsers etc. can't be injected.
         const newUser = await UserModel.create({
-            ...req.body,
+            firstName: req.body?.firstName,
+            lastName: req.body?.lastName,
+            email,
+            password: req.body?.password,
+            tel: req.body?.tel,
+            image: typeof req.body?.image === "string" ? req.body.image : "",
             experience: typeof req.body?.experience === "string" ? req.body.experience.trim() : "",
             aboutYou: typeof req.body?.aboutYou === "string" ? req.body.aboutYou.trim() : "",
         })
@@ -682,7 +735,7 @@ router.get("/me", authMiddleware, async (req, res) => {
             .populate("dogs")
             .populate("likes")
             .populate("dislikes")
-            .populate("blockedUsers", "firstName lastName email image")
+            .populate("blockedUsers", "firstName lastName image")
         const data = user ? { ...user.toObject(), isAdmin: isAdminEmail(user.email) } : null
         res.status(200).json({
             data,
